@@ -19,3 +19,84 @@ El core del negocio consiste en la gestión integral de los procesos productivos
 **5. CUN 5 - Gestionar inventario y distribución**
 
 !["PrimeraDescomposicion"](./imgs/primeraDescomposicion.svg)
+
+# **Tabla de Objetivos de Negocio (ON)**
+
+| **ID**    | **Descripción del objetivo de negocio**                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ON-01** | Garantizar la trazabilidad completa de los productos farmacéuticos desde la planificación hasta la entrega al cliente final.                |
+| **ON-02** | Optimizar los procesos de producción reduciendo tiempos de espera y mejorando la eficiencia operativa.                                      |
+| **ON-03** | Asegurar el cumplimiento de estándares de calidad farmacéutica mediante control riguroso de lotes y documentación completa.                 |
+| **ON-04** | Facilitar la gestión de inventario en tiempo real para evitar desabastecimiento y reducir mermas por caducidad.                             |
+| **ON-05** | Expandir los canales de venta mediante una plataforma de e-commerce integrada con la gestión de inventario y distribución.                  |
+| **ON-06** | Garantizar la seguridad de la información mediante autenticación robusta, control de acceso basado en roles y auditoría de actividades.     |
+| **ON-07** | Implementar una arquitectura escalable basada en microservicios que permita el crecimiento del negocio sin afectar la disponibilidad.       |
+
+---
+
+# **Tabla de Características del Negocio / Sistema (CAR)**
+
+| **ID**     | **Descripción**                                                                                         | **Prioridad** | **Objetivo de negocio asociado** |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------- |
+| **CAR-01** | El sistema debe permitir la gestión de usuarios con roles y permisos diferenciados.                    | Alta          | ON-06                            |
+| **CAR-02** | El sistema debe permitir la autenticación segura mediante JWT/OAuth2.                                  | Alta          | ON-06                            |
+| **CAR-03** | El sistema debe permitir la creación y seguimiento de órdenes de producción.                           | Alta          | ON-01, ON-02                     |
+| **CAR-04** | El sistema debe permitir la gestión de lotes con trazabilidad completa.                                | Alta          | ON-01, ON-03                     |
+| **CAR-05** | El sistema debe permitir la gestión de fórmulas farmacéuticas.                                         | Alta          | ON-01, ON-02                     |
+| **CAR-06** | El sistema debe permitir el análisis y aprobación/rechazo de lotes por control de calidad.             | Alta          | ON-03                            |
+| **CAR-07** | El sistema debe permitir la gestión de inventario en tiempo real.                                      | Alta          | ON-04                            |
+| **CAR-08** | El sistema debe permitir la gestión de distribución y seguimiento de pedidos.                          | Alta          | ON-04, ON-05                     |
+| **CAR-09** | El sistema debe ofrecer un catálogo de productos accesible públicamente.                               | Media         | ON-05                            |
+| **CAR-10** | El sistema debe permitir la compra de productos mediante e-commerce con pasarela de pago.              | Media         | ON-05                            |
+| **CAR-11** | El sistema debe registrar todas las actividades de usuarios para auditoría (logs).                     | Alta          | ON-06                            |
+| **CAR-12** | El sistema debe estar desplegado en una arquitectura de microservicios con Kubernetes.                 | Alta          | ON-07                            |
+| **CAR-13** | El sistema debe enviar notificaciones por correo electrónico para eventos críticos.                    | Media         | ON-02, ON-06                     |
+| **CAR-14** | El sistema debe validar roles tanto en frontend como en backend para garantizar seguridad.             | Alta          | ON-06                            |
+
+---
+
+# **CDU EXPANDIDOS**
+
+## **CU1 - Gestión de Usuarios y Seguridad**
+
+Este proceso de negocio se encarga de la gestión integral de usuarios del sistema, incluyendo la creación de credenciales, autenticación, autorización, gestión de perfiles y auditoría de actividades. Garantiza que cada usuario tenga acceso únicamente a las funcionalidades que corresponden a su rol, protegiendo la integridad y confidencialidad de la información.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Registro de empleados por parte del departamento de TI
+- Registro de clientes para compras por mayor
+- Autenticación segura mediante JWT/OAuth2
+- Confirmación de correo electrónico con token de caducidad
+- Gestión de perfiles de usuario
+- Control de acceso basado en roles y perfiles
+- Recuperación y restablecimiento de contraseña
+- Consulta y gestión de usuarios por administradores
+- Eliminación lógica de usuarios (inactivación)
+- Registro de actividad del usuario (logs)
+
+### **Diagrama de Casos de Uso Expandido - CU1**
+
+!["cu1"](./imgs/cu1.png)
+
+
+
+
+### **Actores**
+
+- **Administrador (TI)**: Responsable de crear usuarios internos, asignar roles, consultar usuarios y gestionar su estado.
+- **Usuario Interno**: Empleado de la empresa que accede al sistema según su rol (Supervisor/Operador de Producción, QC, Planificación, Inventario).
+- **Cliente**: Usuario externo que se registra para realizar compras por mayor.
+
+---
+
+### **Diagrama de Casos de Uso Expandido - CU2**
+!["cu2"](./imgs/cu2.png)
+
+
+### **Actores**
+- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
+- **Supervisor de Producción**: Responsable de gestionar órdenes de producción, finalizar lotes y administrar fórmulas.
+- **Asistente de Planta de Producción**: Operador responsable de crear y modificar lotes.
+
+---
