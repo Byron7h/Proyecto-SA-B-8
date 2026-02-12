@@ -100,3 +100,77 @@ El proceso incluye:
 - **Asistente de Planta de Producción**: Operador responsable de crear y modificar lotes.
 
 ---
+
+## **CU3 - Gestión de Control de Calidad**
+
+Este proceso de negocio se encarga del control de calidad de los lotes producidos mediante muestreo, análisis y liberación de productos. Garantiza que solo los lotes que cumplen con los estándares de calidad sean trasladados a inventario para su distribución.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Muestreo de lotes finalizados
+- Asignación de análisis a operadores
+- Análisis y documentación de resultados
+- Aprobación o rechazo de lotes
+- Liberación de lotes para inventario
+
+### **Diagrama de Casos de Uso Expandido - CU3**
+
+!["Core"](./imgs/3.svg)
+
+### **Actores**
+- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
+- **Supervisor de Control de Calidad**: Responsable de asignar análisis y liberar lotes aprobados.
+- **Operador de Control de Calidad**: Responsable de realizar análisis y aprobar/rechazar lotes.
+
+---
+
+## **CU4 - Gestión de Planificación de Producción**
+
+Este proceso de negocio se encarga de la planificación de la producción mediante la creación y gestión de órdenes de producción. Garantiza que las necesidades de producción estén adecuadamente programadas y comunicadas al área de producción.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Creación de órdenes de producción
+- Modificación de órdenes creadas
+- Envío de órdenes a producción
+- Gestión de órdenes caducadas
+- Regeneración de órdenes eliminadas
+
+### **Diagrama de Casos de Uso Expandido - CU4**
+
+!["Core"](./imgs/4.svg)
+
+### **Actores**
+
+- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
+- **Jefe de Planificación**: Responsable de crear, modificar y enviar órdenes de producción.
+- **Asistente de Planificación**: Responsable de gestionar órdenes caducadas.
+
+---
+
+## **CU5 - Gestión de Inventario y Distribución**
+
+Este proceso de negocio se encarga de la gestión del inventario de productos terminados y la distribución de pedidos a clientes. Garantiza el control del stock en tiempo real, la preparación adecuada de pedidos y el seguimiento de distribución.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Traslado de lotes liberados a inventario
+- Consulta de stock con alertas de bajo inventario
+- Notificación a planificación sobre productos con bajo stock
+- Creación y gestión de pedidos de distribución
+- Seguimiento de envíos
+
+### **Diagrama de Casos de Uso Expandido - CU5**
+
+!["Core"](./imgs/5.svg)
+
+### **Actores**
+
+- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
+- **Supervisor de Inventario**: Responsable de trasladar lotes a inventario y supervisar el stock.
+- **Operador de Inventario**: Responsable de preparar y enviar pedidos.
+
+---
