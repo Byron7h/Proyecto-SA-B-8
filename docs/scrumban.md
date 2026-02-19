@@ -65,3 +65,63 @@ El tablero Scrumban del equipo está organizado en las siguientes columnas, en o
 | **Done** | Tareas completadas, revisadas y mergeadas a `develop` | Done |
 
 ---
+## 3. Calendario de Eventos Ágiles
+
+### Vista General del Calendario
+
+![image](imgs/sprint0_1.png)
+![image](imgs/sprint0_2.png)
+
+
+| Fecha | Día | Evento | Sprint |
+|---|---|---|---|
+| 5 feb | Jue | Asignación del proyecto | — |
+| 8 feb | Dom | **Sprint Planning** | Sprint 0 |
+| 9 feb | Lun | Daily | Sprint 0 |
+| 10 feb | Mar | Daily | Sprint 0 |
+| 11 feb | Mié | Daily | Sprint 0 |
+| 13 feb | Vie | **Sprint Retrospective + Sprint Planning** | Sprint 0 → Sprint 1 |
+| 16 feb | Lun | Daily | Sprint 1 |
+| 17 feb | Mar | Daily | Sprint 1 |
+| 18 feb | Mié | Daily | Sprint 1 |
+| 19 feb | Jue | Daily | Sprint 1 |
+| 20 feb | Vie | Daily | Sprint 1 |
+| 23 feb | Lun | Daily | Sprint 1 |
+| 24 feb | Mar | **Sprint Retrospective + Sprint Planning** | Sprint 1 → Sprint 2 |
+| 25 feb | Mié | Daily | Sprint 2 |
+| 26 feb | Jue | Daily | Sprint 2 |
+| 27 feb | Vie | Daily | Sprint 2 |
+| 2 mar | Lun | Daily | Sprint 2 |
+| 3 mar | Mar | Daily | Sprint 2 |
+| 4 mar | Mié | **Sprint Retrospective** + **Entrega** | Sprint 2 
+
+> **Horario de todas las reuniones:** ~9:00 PM (GMT-6, Guatemala)  
+> **Plataforma:** Google Meet
+
+---
+
+## 4. Sprint 0 — Análisis e Infraestructura
+
+**Periodo:** 5 feb 2026 — 13 feb 2026 (9 días)  
+**Objetivo:** Completar el análisis del sistema, definir la arquitectura, documentar casos de uso, requerimientos y contratos de microservicios. Preparar la estructura base del repositorio.
+
+### Sprint 0 Backlog
+
+| Tarea | Prioridad | Responsable | Estado al final del Sprint |
+|---|---|---|---|
+| Análisis del enunciado y comprensión del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Definición de arquitectura de microservicios | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Elección y justificación de tecnologías | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Casos de uso del core y primera descomposición | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Casos de uso expandidos CU1 y CU2 — características | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Casos de uso expandidos CU3 y CU5 | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Requerimientos funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Requerimientos no funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Contratos de microservicios y tópicos NATS | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Asignación de microservicios por integrante | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Diagrama de arquitectura del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
+
+### Imagen del Tablero — Inicio Sprint 0
+![image](imgs/tablero0.png)
+![image](imgs/sprint0.png)
+
