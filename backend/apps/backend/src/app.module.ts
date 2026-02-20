@@ -1,13 +1,19 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { DatabaseModule } from '../../ms-planning/src/database/database.module';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { PlanningController } from './app.controller';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
-    DatabaseModule,
+    ClientsModule.register([
+      {
+        name: 'PLANNING_SERVICE',
+        transport: Transport.NATS,
+        options: {
+          servers: ['nats://localhost:4222'],
+        },
+      },
+    ]),
   ],
+  controllers: [PlanningController],
 })
 export class AppModule {}

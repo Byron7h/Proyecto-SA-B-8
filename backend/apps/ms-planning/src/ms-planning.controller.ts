@@ -1,19 +1,16 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller} from '@nestjs/common';
 import { PlanningService } from './ms-planning.service';
-import { Body, Post } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import { CreatePlanificacionDto } from './domain/dto/crearPlanificacion.dto';
 
 
 
-
-@Controller('planning')
+@Controller()
 export class PlanningController {
-
   constructor(private readonly planningService: PlanningService) {}
 
-  @Post()
-  create(@Body() dto: CreatePlanificacionDto) {
-    const userId = 1; // temporal
-    return this.planningService.create(dto, userId);
+  @MessagePattern('planning.create')
+  create(@Payload() dto: any) {
+    return this.planningService.create(dto, 1);
   }
 }
