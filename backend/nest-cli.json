@@ -27,6 +27,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/backend/tsconfig.app.json"
       }
+    },
+    "ms-planning": {
+      "type": "application",
+      "root": "apps/ms-planning",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-planning/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-planning/tsconfig.app.json"
+      }
     }
   }
 }
