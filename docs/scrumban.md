@@ -109,19 +109,24 @@ El tablero Scrumban del equipo está organizado en las siguientes columnas, en o
 
 | Tarea | Prioridad | Responsable | Estado al final del Sprint |
 |---|---|---|---|
-| Análisis del enunciado y comprensión del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Definición de arquitectura de microservicios | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Elección y justificación de tecnologías | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Casos de uso del core y primera descomposición | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Casos de uso expandidos CU1 y CU2 — características | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Casos de uso expandidos CU3 y CU5 | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Requerimientos funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Requerimientos no funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Contratos de microservicios y tópicos NATS | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Asignación de microservicios por integrante | 🟥 Alta | Byron, Edmy, Gerson | - |
-| Diagrama de arquitectura del sistema | 🟥 Alta | Byron, Edmy, Gerson | - |
+| Análisis del enunciado y comprensión del sistema | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Definición de arquitectura de microservicios | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Elección y justificación de tecnologías | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Casos de uso del core y primera descomposición | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Casos de uso expandidos CU1 y CU2 — características | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Casos de uso expandidos CU3 y CU5 | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Requerimientos funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Requerimientos no funcionales del sistema | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Contratos de microservicios y tópicos NATS | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Asignación de microservicios por integrante | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Diagrama de arquitectura del sistema | 🟥 Alta | Byron, Edmy, Gerson | En curso |
 
 ### Imagen del Tablero — Inicio Sprint 0
 ![image](imgs/tablero0.png)
+
 ![image](imgs/sprint0.png)
 
+### Imagen del Tablero — Final Sprint 0
+![image](imgs/final.png)
+
+![image](imgs/final_print0_2.png)
