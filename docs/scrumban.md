@@ -4,6 +4,9 @@
 
 1. [Metodología — Justificación Scrumban](#1-metodología--justificación-scrumban)
 2. [Tablero Kanban](#2-tablero-kanban)
+3. [Calendario de Eventos Ágiles](#3-calendario-de-eventos-ágiles)
+4. [Sprint 0 — Análisis e Infraestructura](#4-sprint-0--análisis-e-infraestructura)
+5. [Sprint 1 — Backend Core](#5-sprint-1--backend-core)
 
 ---
 
@@ -130,3 +133,81 @@ El tablero Scrumban del equipo está organizado en las siguientes columnas, en o
 ![image](imgs/final.png)
 
 ![image](imgs/final_print0_2.png)
+
+
+---
+
+## 5. Sprint 1 — Backend Core
+
+**Periodo:** 14 feb 2026 — 24 feb 2026 (11 días)  
+**Objetivo:** Implementar el backend completo: todos los microservicios, API Gateway con NATS, bases de datos independientes y Dockerfiles.
+
+### Sprint 1 Backlog
+
+#### Compartidas — API Gateway e Infraestructura
+
+| Tarea                                                       | Prioridad | Responsable         | Estado |
+| ----------------------------------------------------------- | --------- | ------------------- | ------ |
+| Scaffold y configuración del API Gateway                    | 🟥 Alta   | Byron, Edmy, Gerson | -      |
+| Monorepo base del backend                                   | 🟥 Alta   | Byron, Edmy, Gerson | -      |
+| Configuración NATS en API Gateway — guards y rutas          | 🟥 Alta   | Byron, Edmy, Gerson | -      |
+| Configuración de 5 bases de datos PostgreSQL independientes | 🟥 Alta   | Byron, Edmy, Gerson | -      |
+| docker-compose.yml para desarrollo local                    | 🟥 Alta   | Byron, Edmy, Gerson | -      |
+
+#### Edmy — ms-users + ms-quality
+
+| Tarea | Prioridad | Responsable | Estado |
+|---|---|---|---|
+| [ms-users] Scaffold del microservicio con NATS | 🟥 Alta | Edmy | - |
+| [ms-users] Base de datos y ERD | 🟥 Alta | Edmy | - |
+| [ms-users] Módulo de autenticación JWT | 🟥 Alta | Edmy | - |
+| [ms-users] Registro de empleados por TI | 🟥 Alta | Edmy | - |
+| [ms-users] Registro de clientes externos | 🟥 Alta | Edmy | - |
+| [ms-users] Verificación de email con token | 🟥 Alta | Edmy | - |
+| [ms-users] Recuperación y restablecimiento de contraseña | 🟨 Media | Edmy | - |
+| [ms-users] Perfil de usuario y actualización de datos | 🟨 Media | Edmy | - |
+| [ms-users] Gestión de usuarios por Admin | 🟨 Media | Edmy | - |
+| [ms-users] Logging de actividad del sistema | 🟨 Media | Edmy | - |
+| [ms-users] Dockerfile | 🟥 Alta | Edmy | - |
+| [ms-quality] Scaffold del microservicio con NATS | 🟥 Alta | Edmy | - |
+| [ms-quality] Base de datos y ERD | 🟥 Alta | Edmy | - |
+| [ms-quality] Recepción de lotes finalizados | 🟥 Alta | Edmy | - |
+| [ms-quality] Asignación y análisis de lotes | 🟥 Alta | Edmy | - |
+| [ms-quality] Dockerfile | 🟥 Alta | Edmy | - |
+
+#### Byron — ms-production
+
+| Tarea | Prioridad | Responsable | Estado |
+|---|---|---|---|
+| [ms-production] Scaffold del microservicio con NATS | 🟥 Alta | Byron | - |
+| [ms-production] Base de datos y ERD | 🟥 Alta | Byron | - |
+| [ms-production] Módulo de fórmulas | 🟥 Alta | Byron | - |
+| [ms-production] Módulo de órdenes de producción | 🟥 Alta | Byron | - |
+| [ms-production] Módulo de lotes | 🟥 Alta | Byron | - |
+| [ms-production] Lógica de caducidad de órdenes | 🟨 Media | Byron | - |
+| [ms-production] Notificación a ms-quality al finalizar lote | 🟥 Alta | Byron | - |
+| [ms-production] Recibir rechazo de lote desde ms-quality | 🟥 Alta | Byron | - |
+| [ms-production] Dockerfile | 🟥 Alta | Byron | - |
+
+#### Gerson — ms-planning + ms-inventory
+
+| Tarea | Prioridad | Responsable | Estado |
+|---|---|---|---|
+| [ms-planning] Scaffold del microservicio con NATS | 🟥 Alta | Gerson | - |
+| [ms-planning] Base de datos | 🟥 Alta | Gerson | - |
+| [ms-planning] Módulo de órdenes de planificación | 🟥 Alta | Gerson | - |
+| [ms-planning] Gestión de órdenes caducadas | 🟨 Media | Gerson | - |
+| [ms-planning] Dockerfile | 🟥 Alta | Gerson | - |
+| [ms-inventory] Scaffold del microservicio con NATS | 🟥 Alta | Gerson | - |
+| [ms-inventory] Base de datos | 🟥 Alta | Gerson | - |
+| [ms-inventory] Módulo de stock | 🟥 Alta | Gerson | - |
+| [ms-inventory] Dockerfile | 🟥 Alta | Gerson | - |
+
+
+### Imagen del Tablero — Inicio Sprint 1 (14 feb)
+
+![image](imgs/s1_1.png)
+![image](imgs/s1_2.png)
+![image](imgs/s1_3.png)
+![image](imgs/s1_4.png)
+![image](imgs/s1_5.png)
