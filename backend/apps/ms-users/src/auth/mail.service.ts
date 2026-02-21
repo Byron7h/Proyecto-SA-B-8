@@ -1,30 +1,32 @@
 import { Injectable } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import nodemailer, { Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailService {
-  private readonly transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: process.env.EMAIL,
-      pass: process.env.PASS_APP,
-    },
-  });
+  private readonly transporter: Transporter;
 
-  async sendConfirmationEmail(
-    to: string,
-    username: string,
-    token: string,
-  ): Promise<void> {
+  constructor() {
+    this.transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: process.env.EMAIL,
+        pass: process.env.PASS_APP,
+      },
+    });
+  }
+
+  async sendConfirmationEmail(to: string, username: string, token: string) {
     const domain = process.env.DOMAIN ?? 'localhost:30080';
-    const confirmationUrl = `http://${domain}/api/auth/confirm?token=${token}`;
+    const confirmationUrl = `http://${domain}/api/auth/verify.email?token=${token}`;
 
     await this.transporter.sendMail({
       from: process.env.EMAIL,
       to,
       subject: 'Confirma tu cuenta',
-      text: `Hola ${username}, por favor confirma tu cuenta haciendo clic en el siguiente enlace: ${confirmationUrl}`,
-      html: `<p>Hola ${username},</p><p>Por favor confirma tu cuenta haciendo clic en el siguiente enlace:</p><a href="${confirmationUrl}">Confirmar cuenta</a>`,
+      text: `Hola ${username}, confirma tu cuenta: ${confirmationUrl}`,
+      html: `<p>Hola ${username},</p><p>Confirma tu cuenta:</p><a href="${confirmationUrl}">Confirmar cuenta</a>`,
     });
   }
 }

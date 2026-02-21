@@ -10,9 +10,10 @@ import { UserStatus, UserType } from '../users/constants/user.constants';
 import { RoleEntity } from '../users/entities/role.entity';
 import { UserRoleEntity } from '../users/entities/user-role.entity';
 import { UserEntity } from '../users/entities/user.entity';
-import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { SetInitialPasswordDto } from './dto/set-initial-password.dto';
 import { LoginDto } from './dto/login.dto';
-import { RegisterEmployeeDto } from './dto/register-employee.dto';
+import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { MailService } from './mail.service';
 
@@ -32,8 +33,8 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
-  async registerEmployee(
-    payload: RegisterEmployeeDto,
+  async createEmployee(
+    payload: CreateEmployeeDto,
   ): Promise<Record<string, unknown>> {
     if (payload.requestedByRole && payload.requestedByRole !== 'ADMIN') {
       this.rpcError(403, 'No autorizado para crear empleados');
@@ -59,7 +60,7 @@ export class AuthService {
       payload.firstName,
       payload.lastName,
     );
-    const password = payload.password ?? this.generateTemporaryPassword();
+    const password = this.generateTemporaryPassword();
     const passwordHash = await bcrypt.hash(password, 10);
 
     const user = await this.userRepository.save(
@@ -128,13 +129,9 @@ export class AuthService {
       createdAt: user.createdAt,
     };
 
-    if (!payload.password) {
-      responseData.temporaryPassword = password;
-    }
-
     return this.success(
       201,
-      'Empleado creado exitosamente. Debe verificar su correo electrónico',
+      'Empleado creado exitosamente. Debe verificar su correo y definir su contraseña para activar la cuenta',
       responseData,
     );
   }
@@ -208,20 +205,20 @@ export class AuthService {
     });
 
     return this.success(200, 'Inicio de sesión exitoso', {
-        accessToken,
-        tokenType: 'Bearer',
-        expiresIn: 86400,
-        user: {
-          id: user.id,
-          username: user.username,
-          email: user.email,
-          role: primaryRole,
-          roles,
-        },
-      });
+      accessToken,
+      tokenType: 'Bearer',
+      expiresIn: 86400,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        role: primaryRole,
+        roles,
+      },
+    });
   }
 
-  async confirmEmail(payload: ConfirmEmailDto): Promise<Record<string, unknown>> {
+  async verifyEmail(payload: VerifyEmailDto): Promise<Record<string, unknown>> {
     const verification = await this.verificationTokenRepository.findOne({
       where: {
         token: payload.token,
@@ -240,8 +237,19 @@ export class AuthService {
     }
 
     verification.user.emailVerified = true;
-    verification.user.status = UserStatus.ACTIVE;
     verification.used = true;
+
+    const setupPasswordToken = randomBytes(32).toString('hex');
+    const setupExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user: verification.user,
+        token: setupPasswordToken,
+        type: 'PASSWORD_SETUP',
+        expiresAt: setupExpiresAt,
+      }),
+    );
 
     await this.userRepository.save(verification.user);
     await this.verificationTokenRepository.save(verification);
@@ -253,11 +261,69 @@ export class AuthService {
       entityId: String(verification.user.id),
     });
 
-    return this.success(200, 'Correo verificado exitosamente', {
-      userId: verification.user.id,
-      emailVerified: verification.user.emailVerified,
-      status: verification.user.status,
+    return this.success(
+      200,
+      'Correo verificado. Ahora debe definir su contraseña',
+      {
+        userId: verification.user.id,
+        emailVerified: verification.user.emailVerified,
+        status: verification.user.status,
+        passwordSetupToken: setupPasswordToken,
+        passwordSetupExpiresAt: setupExpiresAt,
+      },
+    );
+  }
+
+  async setInitialPassword(
+    payload: SetInitialPasswordDto,
+  ): Promise<Record<string, unknown>> {
+    const setupToken = await this.verificationTokenRepository.findOne({
+      where: {
+        token: payload.token,
+        type: 'PASSWORD_SETUP',
+        used: false,
+      },
+      relations: { user: true },
     });
+
+    if (!setupToken) {
+      this.rpcError(404, 'Token para definir contraseña inválido');
+    }
+
+    if (setupToken.expiresAt.getTime() < Date.now()) {
+      this.rpcError(400, 'El token para definir contraseña expiró');
+    }
+
+    if (!setupToken.user.emailVerified) {
+      this.rpcError(
+        403,
+        'Debe verificar su correo antes de definir contraseña',
+      );
+    }
+
+    setupToken.user.passwordHash = await bcrypt.hash(payload.newPassword, 10);
+    setupToken.user.status = UserStatus.ACTIVE;
+    setupToken.used = true;
+
+    await this.userRepository.save(setupToken.user);
+    await this.verificationTokenRepository.save(setupToken);
+
+    await this.logsService.createLog({
+      userId: setupToken.user.id,
+      action: 'USER_INITIAL_PASSWORD_SET',
+      entity: 'USER',
+      entityId: String(setupToken.user.id),
+    });
+
+    return this.success(
+      200,
+      'Contraseña definida exitosamente. Cuenta activada',
+      {
+        userId: setupToken.user.id,
+        emailVerified: setupToken.user.emailVerified,
+        status: setupToken.user.status,
+      },
+    );
   }
 
   async validateToken(token: string): Promise<Record<string, unknown>> {

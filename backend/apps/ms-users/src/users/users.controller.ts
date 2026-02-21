@@ -8,7 +8,7 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @MessagePattern('users.profile.get')
+  @MessagePattern('users.get.profile')
   getProfile(
     @Payload() payload: GetProfileDto,
   ): Promise<Record<string, unknown>> {

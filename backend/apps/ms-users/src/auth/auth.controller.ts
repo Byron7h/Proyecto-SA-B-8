@@ -1,8 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { SetInitialPasswordDto } from './dto/set-initial-password.dto';
 import { LoginDto } from './dto/login.dto';
-import { RegisterEmployeeDto } from './dto/register-employee.dto';
+import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { ValidateTokenDto } from './dto/validate-token.dto';
 import { AuthService } from './auth.service';
 
@@ -10,26 +11,36 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @MessagePattern('users.create.employee')
-  @MessagePattern('users.auth.register-employee')
-  registerEmployee(
-    @Payload() payload: RegisterEmployeeDto,
+  @MessagePattern('users.auth.create.employee')
+  createEmployee(
+    @Payload() payload: CreateEmployeeDto,
   ): Promise<Record<string, unknown>> {
-    return this.authService.registerEmployee(payload);
+    return this.authService.createEmployee(payload);
   }
 
-  @MessagePattern('users.login')
   @MessagePattern('users.auth.login')
   login(@Payload() payload: LoginDto): Promise<Record<string, unknown>> {
     return this.authService.login(payload);
   }
 
-  @MessagePattern('users.verify.email')
-  @MessagePattern('users.auth.confirm-email')
-  confirmEmail(
-    @Payload() payload: ConfirmEmailDto,
+  @MessagePattern('users.auth.verify.email')
+  verifyEmail(
+    @Payload() payload: VerifyEmailDto,
   ): Promise<Record<string, unknown>> {
-    return this.authService.confirmEmail(payload);
+    return this.authService.verifyEmail(payload);
+  }
+
+  @MessagePattern('users.auth.set.initial.password')
+  async setInitialPassword(
+    @Payload() payload: SetInitialPasswordDto,
+  ): Promise<Record<string, unknown>> {
+    const authService = this.authService as {
+      setInitialPassword: (
+        data: SetInitialPasswordDto,
+      ) => Promise<Record<string, unknown>>;
+    };
+
+    return authService.setInitialPassword(payload);
   }
 
   @MessagePattern('users.validate.token')
