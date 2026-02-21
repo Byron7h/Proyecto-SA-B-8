@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Planificacion } from './domain/entities/planificacion.entity';
 import { Estado } from './domain/entities/estado.entity';
 import { LogPlanificacion } from './domain/entities/log_planificacion.entity';
+import { PlanificacionLogService } from './ms-planning-log.service';
 
 
 @Module({
@@ -25,6 +26,9 @@ import { LogPlanificacion } from './domain/entities/log_planificacion.entity';
     ]),
   ],
   controllers: [PlanningController],
-  providers: [PlanningService],
+  providers: [
+    PlanningService,
+    PlanificacionLogService,
+  ],
 })
 export class PlanningModule {}

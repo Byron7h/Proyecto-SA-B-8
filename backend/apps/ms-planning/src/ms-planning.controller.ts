@@ -10,7 +10,22 @@ export class PlanningController {
   constructor(private readonly planningService: PlanningService) {}
 
   @MessagePattern('planning.create')
-  create(@Payload() dto: any) {
-    return this.planningService.create(dto, 1);
+  create(@Payload() data: { dto: CreatePlanificacionDto; userId: number }) {
+    return this.planningService.create(data.dto, data.userId);
+  }
+
+  @MessagePattern('planning.modificar')
+  modificar(@Payload() data: { id: number; userId: number }) {
+    return this.planningService.modificarPlanificacion(data.id, data.userId);
+  }
+
+  @MessagePattern('planning.enviarProduccion')
+  enviarProduccion(@Payload() data: { id: number; userId: number }) {
+    return this.planningService.enviarAProduccion(data.id, data.userId);
+  }
+
+  @MessagePattern('planning.guardarModificacion')
+  guardarModificacion(@Payload() data: { id: number; dto: CreatePlanificacionDto; userId: number }) {
+    return this.planningService.guardarModificacion(data.id, data.dto, data.userId);
   }
 }
