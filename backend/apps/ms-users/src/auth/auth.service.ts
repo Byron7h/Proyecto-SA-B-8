@@ -1,0 +1,371 @@
+import { randomBytes } from 'crypto';
+import { Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { RpcException } from '@nestjs/microservices';
+import { InjectRepository } from '@nestjs/typeorm';
+import * as bcrypt from 'bcrypt';
+import { Repository } from 'typeorm';
+import { LogsService } from '../log/logs.service';
+import { UserStatus, UserType } from '../users/constants/user.constants';
+import { RoleEntity } from '../users/entities/role.entity';
+import { UserRoleEntity } from '../users/entities/user-role.entity';
+import { UserEntity } from '../users/entities/user.entity';
+import { ConfirmEmailDto } from './dto/confirm-email.dto';
+import { LoginDto } from './dto/login.dto';
+import { RegisterEmployeeDto } from './dto/register-employee.dto';
+import { VerificationTokenEntity } from './entities/verification-token.entity';
+import { MailService } from './mail.service';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(RoleEntity)
+    private readonly roleRepository: Repository<RoleEntity>,
+    @InjectRepository(UserRoleEntity)
+    private readonly userRoleRepository: Repository<UserRoleEntity>,
+    @InjectRepository(VerificationTokenEntity)
+    private readonly verificationTokenRepository: Repository<VerificationTokenEntity>,
+    private readonly jwtService: JwtService,
+    private readonly logsService: LogsService,
+    private readonly mailService: MailService,
+  ) {}
+
+  async registerEmployee(
+    payload: RegisterEmployeeDto,
+  ): Promise<Record<string, unknown>> {
+    if (payload.requestedByRole && payload.requestedByRole !== 'ADMIN') {
+      this.rpcError(403, 'No autorizado para crear empleados');
+    }
+
+    const emailExists = await this.userRepository.exists({
+      where: { email: payload.email },
+    });
+
+    if (emailExists) {
+      this.rpcError(409, 'El correo ya está registrado');
+    }
+
+    const role = await this.roleRepository.findOne({
+      where: { name: payload.role },
+    });
+
+    if (!role) {
+      this.rpcError(400, 'El rol indicado no existe');
+    }
+
+    const username = await this.generateUniqueUsername(
+      payload.firstName,
+      payload.lastName,
+    );
+    const password = payload.password ?? this.generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    const user = await this.userRepository.save(
+      this.userRepository.create({
+        username,
+        email: payload.email,
+        passwordHash,
+        firstName: payload.firstName,
+        lastName: payload.lastName,
+        dpi: payload.dpi,
+        phone: payload.phone,
+        address: payload.address,
+        userType: UserType.EMPLOYEE,
+        status: UserStatus.PENDING,
+        emailVerified: false,
+      }),
+    );
+
+    const currentRole = await this.userRoleRepository.findOne({
+      where: { user: { id: user.id } },
+      relations: { role: true, user: true },
+    });
+
+    if (currentRole) {
+      this.rpcError(409, 'El usuario ya tiene un rol asignado');
+    }
+
+    await this.userRoleRepository.save(
+      this.userRoleRepository.create({
+        user,
+        role,
+      }),
+    );
+
+    const verificationToken = randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user,
+        token: verificationToken,
+        type: 'EMAIL_CONFIRMATION',
+        expiresAt,
+      }),
+    );
+
+    await this.mailService.sendConfirmationEmail(
+      user.email,
+      user.username,
+      verificationToken,
+    );
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'USER_REGISTERED_BY_ADMIN',
+      entity: 'USER',
+      entityId: String(user.id),
+      details: { role: role.name },
+    });
+
+    const responseData: Record<string, unknown> = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      status: user.status,
+      createdAt: user.createdAt,
+    };
+
+    if (!payload.password) {
+      responseData.temporaryPassword = password;
+    }
+
+    return this.success(
+      201,
+      'Empleado creado exitosamente. Debe verificar su correo electrónico',
+      responseData,
+    );
+  }
+
+  async login(payload: LoginDto): Promise<Record<string, unknown>> {
+    const user = await this.userRepository.findOne({
+      where: { username: payload.username },
+      relations: { userRoles: { role: true } },
+    });
+
+    if (!user) {
+      await this.logsService.createLog({
+        action: 'LOGIN_FAILED',
+        entity: 'AUTH',
+        details: { username: payload.username, reason: 'USER_NOT_FOUND' },
+      });
+
+      this.rpcError(401, 'Credenciales inválidas');
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      payload.password,
+      user.passwordHash,
+    );
+
+    if (!isPasswordValid) {
+      await this.logsService.createLog({
+        userId: user.id,
+        action: 'LOGIN_FAILED',
+        entity: 'AUTH',
+        entityId: String(user.id),
+        details: { reason: 'INVALID_PASSWORD' },
+      });
+
+      this.rpcError(401, 'Credenciales inválidas');
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      await this.logsService.createLog({
+        userId: user.id,
+        action: 'LOGIN_FAILED',
+        entity: 'AUTH',
+        entityId: String(user.id),
+        details: { reason: `USER_STATUS_${user.status}` },
+      });
+
+      this.rpcError(403, 'Usuario inactivo o pendiente de activación');
+    }
+
+    const primaryRole = user.userRoles[0]?.role?.name;
+
+    if (!primaryRole) {
+      this.rpcError(403, 'Usuario sin rol asignado');
+    }
+
+    const roles = [primaryRole];
+    const tokenPayload = {
+      sub: user.id,
+      username: user.username,
+      email: user.email,
+      roles,
+    };
+
+    const accessToken = await this.jwtService.signAsync(tokenPayload);
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'LOGIN_SUCCESS',
+      entity: 'AUTH',
+      entityId: String(user.id),
+    });
+
+    return this.success(200, 'Inicio de sesión exitoso', {
+        accessToken,
+        tokenType: 'Bearer',
+        expiresIn: 86400,
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          role: primaryRole,
+          roles,
+        },
+      });
+  }
+
+  async confirmEmail(payload: ConfirmEmailDto): Promise<Record<string, unknown>> {
+    const verification = await this.verificationTokenRepository.findOne({
+      where: {
+        token: payload.token,
+        type: 'EMAIL_CONFIRMATION',
+        used: false,
+      },
+      relations: { user: true },
+    });
+
+    if (!verification) {
+      this.rpcError(404, 'Token de verificación inválido');
+    }
+
+    if (verification.expiresAt.getTime() < Date.now()) {
+      this.rpcError(400, 'El token de verificación expiró');
+    }
+
+    verification.user.emailVerified = true;
+    verification.user.status = UserStatus.ACTIVE;
+    verification.used = true;
+
+    await this.userRepository.save(verification.user);
+    await this.verificationTokenRepository.save(verification);
+
+    await this.logsService.createLog({
+      userId: verification.user.id,
+      action: 'USER_EMAIL_VERIFIED',
+      entity: 'USER',
+      entityId: String(verification.user.id),
+    });
+
+    return this.success(200, 'Correo verificado exitosamente', {
+      userId: verification.user.id,
+      emailVerified: verification.user.emailVerified,
+      status: verification.user.status,
+    });
+  }
+
+  async validateToken(token: string): Promise<Record<string, unknown>> {
+    try {
+      const payload = this.jwtService.verify<Record<string, unknown>>(token);
+
+      const userId = Number(payload.sub);
+      const user = await this.userRepository.findOne({
+        where: { id: userId },
+        relations: { userRoles: { role: true } },
+      });
+
+      if (!user) {
+        this.rpcError(401, 'Token inválido o usuario no encontrado');
+      }
+
+      const primaryRole = user.userRoles[0]?.role?.name;
+
+      if (!primaryRole) {
+        this.rpcError(403, 'Usuario sin rol asignado');
+      }
+
+      const refreshedToken = await this.jwtService.signAsync({
+        sub: user.id,
+        username: user.username,
+        email: user.email,
+        roles: [primaryRole],
+      });
+
+      return this.success(200, 'Token válido', {
+        valid: true,
+        userId: user.id,
+        roles: [primaryRole],
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          role: primaryRole,
+          roles: [primaryRole],
+        },
+        token: refreshedToken,
+      });
+    } catch (error) {
+      if (error instanceof RpcException) {
+        throw error;
+      }
+
+      this.rpcError(401, 'Token inválido o expirado');
+    }
+  }
+
+  private async generateUniqueUsername(
+    firstName: string,
+    lastName: string,
+  ): Promise<string> {
+    const first = this.normalizeUsernamePart(firstName);
+    const last = this.normalizeUsernamePart(lastName);
+    const baseUsername = `${first}.${last}`;
+
+    let candidate = baseUsername;
+    let suffix = 1;
+
+    while (
+      await this.userRepository.exists({ where: { username: candidate } })
+    ) {
+      candidate = `${baseUsername}${suffix}`;
+      suffix += 1;
+    }
+
+    return candidate;
+  }
+
+  private normalizeUsernamePart(value: string): string {
+    return value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  private generateTemporaryPassword(): string {
+    const charset =
+      'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%';
+    let result = '';
+
+    for (let index = 0; index < 12; index += 1) {
+      result += charset.charAt(Math.floor(Math.random() * charset.length));
+    }
+
+    return result;
+  }
+
+  private success(
+    statusCode: number,
+    message: string,
+    data?: Record<string, unknown>,
+  ): Record<string, unknown> {
+    return {
+      statusCode,
+      message,
+      ...(data ? { data } : {}),
+    };
+  }
+
+  private rpcError(statusCode: number, message: string): never {
+    throw new RpcException({
+      statusCode,
+      message,
+    });
+  }
+}
