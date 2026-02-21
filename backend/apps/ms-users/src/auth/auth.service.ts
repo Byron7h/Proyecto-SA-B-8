@@ -14,8 +14,11 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { SetInitialPasswordDto } from './dto/set-initial-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { CreateClientDto } from './dto/create-client.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ResendPasswordSetupDto } from './dto/resend-password-setup.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { MailService } from './mail.service';
 
@@ -137,6 +140,117 @@ export class AuthService {
       201,
       'Empleado creado exitosamente. Debe verificar su correo y definir su contraseña para activar la cuenta',
       responseData,
+    );
+  }
+
+  async createClient(
+    payload: CreateClientDto,
+  ): Promise<Record<string, unknown>> {
+    const emailExists = await this.userRepository.exists({
+      where: { email: payload.email },
+    });
+
+    if (emailExists) {
+      this.rpcError(409, 'El correo ya está registrado');
+    }
+
+    const usernameExists = await this.userRepository.exists({
+      where: { username: payload.username },
+    });
+
+    if (usernameExists) {
+      this.rpcError(409, 'El username ya está registrado');
+    }
+
+    const role = await this.roleRepository.findOne({
+      where: { name: 'CLIENT' },
+    });
+
+    if (!role) {
+      this.rpcError(400, 'El rol CLIENT no existe');
+    }
+
+    const password = this.generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(password, 10);
+    const { firstName, lastName } = this.adjustClientName(
+      payload.companyOrPersonName,
+    );
+
+    const user = await this.userRepository.save(
+      this.userRepository.create({
+        username: payload.username,
+        email: payload.email,
+        passwordHash,
+        firstName,
+        lastName,
+        dpi: null,
+        nit: payload.nit,
+        phone: payload.phone,
+        address: payload.address,
+        userType: UserType.CLIENT,
+        status: UserStatus.PENDING,
+        emailVerified: false,
+      }),
+    );
+
+    try {
+      await this.userRoleRepository.save(
+        this.userRoleRepository.create({
+          user,
+          role,
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error as { driverError?: { code?: string; constraint?: string } })
+          .driverError?.code === '23505' &&
+        (error as { driverError?: { code?: string; constraint?: string } })
+          .driverError?.constraint === 'uq_user_roles_user'
+      ) {
+        this.rpcError(409, 'El usuario ya tiene un rol asignado');
+      }
+
+      throw error;
+    }
+
+    const verificationToken = randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user,
+        token: verificationToken,
+        type: 'EMAIL_VERIFICATION',
+        expiresAt,
+      }),
+    );
+
+    await this.mailService.sendConfirmationEmail(
+      user.email,
+      user.username,
+      verificationToken,
+    );
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'USER_REGISTERED_CLIENT',
+      entity: 'USER',
+      entityId: String(user.id),
+      details: { role: role.name, nit: payload.nit },
+      ...this.getLogMeta(payload),
+    });
+
+    return this.success(
+      201,
+      'Cliente registrado exitosamente. Debe verificar su correo y definir su contraseña para activar la cuenta',
+      {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        status: user.status,
+        createdAt: user.createdAt,
+      },
     );
   }
 
@@ -387,6 +501,128 @@ export class AuthService {
     return this.success(200, genericMessage);
   }
 
+  async forgotPassword(
+    payload: ForgotPasswordDto,
+  ): Promise<Record<string, unknown>> {
+    const user = await this.userRepository.findOne({
+      where: { email: payload.email },
+    });
+
+    if (!user) {
+      this.rpcError(404, 'El correo no está registrado');
+    }
+
+    await this.verificationTokenRepository.update(
+      {
+        user: { id: user.id },
+        type: 'PASSWORD_RESET',
+        used: false,
+      },
+      { used: true },
+    );
+
+    const resetToken = await this.jwtService.signAsync(
+      {
+        sub: user.id,
+        purpose: 'PASSWORD_RESET',
+        nonce: randomBytes(8).toString('hex'),
+      },
+      { expiresIn: '2m' },
+    );
+
+    const expiresAt = new Date(Date.now() + 2 * 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user,
+        token: resetToken,
+        type: 'PASSWORD_RESET',
+        expiresAt,
+      }),
+    );
+
+    await this.mailService.sendPasswordRecoveryEmail(
+      user.email,
+      user.username,
+      resetToken,
+    );
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'USER_PASSWORD_RESET_REQUESTED',
+      entity: 'AUTH',
+      entityId: String(user.id),
+      ...this.getLogMeta(payload),
+    });
+
+    return this.success(
+      200,
+      'Se envió un enlace de recuperación al correo registrado',
+    );
+  }
+
+  async resetPassword(
+    payload: ResetPasswordDto,
+  ): Promise<Record<string, unknown>> {
+    if (payload.newPassword !== payload.confirmPassword) {
+      this.rpcError(400, 'La confirmación de contraseña no coincide');
+    }
+
+    const resetToken = await this.verificationTokenRepository.findOne({
+      where: {
+        token: payload.token,
+        type: 'PASSWORD_RESET',
+        used: false,
+      },
+      relations: { user: true },
+    });
+
+    if (!resetToken) {
+      this.rpcError(404, 'Token de recuperación inválido');
+    }
+
+    if (resetToken.expiresAt.getTime() < Date.now()) {
+      this.rpcError(400, 'El token de recuperación expiró');
+    }
+
+    try {
+      const decoded = this.jwtService.verify<{
+        sub: number;
+        purpose?: string;
+      }>(payload.token);
+
+      if (
+        decoded.purpose !== 'PASSWORD_RESET' ||
+        decoded.sub !== resetToken.user.id
+      ) {
+        this.rpcError(401, 'Token de recuperación inválido o expirado');
+      }
+    } catch {
+      this.rpcError(401, 'Token de recuperación inválido o expirado');
+    }
+
+    resetToken.user.passwordHash = await bcrypt.hash(payload.newPassword, 10);
+    resetToken.used = true;
+
+    await this.userRepository.save(resetToken.user);
+    await this.verificationTokenRepository.save(resetToken);
+
+    await this.mailService.sendPasswordChangedConfirmationEmail(
+      resetToken.user.email,
+      resetToken.user.username,
+    );
+
+    await this.logsService.createLog({
+      userId: resetToken.user.id,
+      action: 'USER_PASSWORD_RESET_SUCCESS',
+      entity: 'AUTH',
+      entityId: String(resetToken.user.id),
+      ...this.getLogMeta(payload),
+    });
+
+    return this.success(200, 'Contraseña restablecida exitosamente');
+  }
+
   async setInitialPassword(
     payload: SetInitialPasswordDto,
   ): Promise<Record<string, unknown>> {
@@ -528,6 +764,16 @@ export class AuthService {
     }
 
     return result;
+  }
+
+  private adjustClientName(companyOrPersonName: string): {
+    firstName: string;
+    lastName: string;
+  } {
+    return {
+      firstName: companyOrPersonName.trim().replace(/\s+/g, ' '),
+      lastName: 'N/A',
+    };
   }
 
   private getLogMeta(payload: {

@@ -42,4 +42,27 @@ export class MailService {
       html: `<p>Hola ${username},</p><p>Define tu contraseña inicial:</p><a href="${setupUrl}">Definir contraseña</a>`,
     });
   }
+
+  async sendPasswordRecoveryEmail(to: string, username: string, token: string) {
+    const domain = process.env.DOMAIN ?? 'localhost:30080';
+    const recoveryUrl = `http://${domain}/api/auth/reset.password?token=${token}`;
+
+    await this.transporter.sendMail({
+      from: process.env.EMAIL,
+      to,
+      subject: 'Recuperación de contraseña',
+      text: `Hola ${username}, restablece tu contraseña: ${recoveryUrl}`,
+      html: `<p>Hola ${username},</p><p>Restablece tu contraseña:</p><a href="${recoveryUrl}">Restablecer contraseña</a>`,
+    });
+  }
+
+  async sendPasswordChangedConfirmationEmail(to: string, username: string) {
+    await this.transporter.sendMail({
+      from: process.env.EMAIL,
+      to,
+      subject: 'Contraseña modificada',
+      text: `Hola ${username}, tu contraseña ha sido modificada exitosamente.`,
+      html: `<p>Hola ${username},</p><p>Tu contraseña ha sido modificada exitosamente.</p>`,
+    });
+  }
 }

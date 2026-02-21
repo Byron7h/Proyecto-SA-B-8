@@ -1,4 +1,12 @@
-import { IsString, Matches, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { RequestMetaDto } from './request-meta.dto';
 
 export class SetInitialPasswordDto {
   @IsString()
@@ -17,4 +25,9 @@ export class SetInitialPasswordDto {
     message: 'La contraseña debe tener al menos un caracter especial',
   })
   newPassword: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RequestMetaDto)
+  requestMeta?: RequestMetaDto;
 }
