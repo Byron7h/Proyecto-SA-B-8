@@ -1,4 +1,13 @@
-import { IsEmail, IsInt, IsString, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEmail,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
+import { RequestMetaDto } from './request-meta.dto';
 
 export class CreateEmployeeDto {
   @IsString()
@@ -22,4 +31,9 @@ export class CreateEmployeeDto {
 
   @IsInt()
   roleId: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RequestMetaDto)
+  requestMeta?: RequestMetaDto;
 }

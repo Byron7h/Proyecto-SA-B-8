@@ -1,4 +1,6 @@
-import { IsString, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
+import { RequestMetaDto } from './request-meta.dto';
 
 export class LoginDto {
   @IsString()
@@ -7,4 +9,9 @@ export class LoginDto {
   @IsString()
   @MinLength(8)
   password: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RequestMetaDto)
+  requestMeta?: RequestMetaDto;
 }

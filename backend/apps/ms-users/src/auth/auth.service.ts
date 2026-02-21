@@ -122,6 +122,7 @@ export class AuthService {
       entity: 'USER',
       entityId: String(user.id),
       details: { role: role.name },
+      ...this.getLogMeta(payload),
     });
 
     const responseData: Record<string, unknown> = {
@@ -150,6 +151,7 @@ export class AuthService {
         action: 'LOGIN_FAILED',
         entity: 'AUTH',
         details: { username: payload.username, reason: 'USER_NOT_FOUND' },
+        ...this.getLogMeta(payload),
       });
 
       this.rpcError(401, 'Usuario no encontrado');
@@ -167,6 +169,7 @@ export class AuthService {
         entity: 'AUTH',
         entityId: String(user.id),
         details: { reason: 'INVALID_PASSWORD' },
+        ...this.getLogMeta(payload),
       });
 
       this.rpcError(401, 'Password incorrecta');
@@ -179,6 +182,7 @@ export class AuthService {
         entity: 'AUTH',
         entityId: String(user.id),
         details: { reason: `USER_STATUS_${user.status}` },
+        ...this.getLogMeta(payload),
       });
 
       this.rpcError(403, 'Usuario inactivo o pendiente de activación');
@@ -205,6 +209,7 @@ export class AuthService {
       action: 'LOGIN_SUCCESS',
       entity: 'AUTH',
       entityId: String(user.id),
+      ...this.getLogMeta(payload),
     });
 
     return this.success(200, 'Inicio de sesión exitoso', {
@@ -262,6 +267,7 @@ export class AuthService {
       action: 'USER_EMAIL_VERIFIED',
       entity: 'USER',
       entityId: String(verification.user.id),
+      ...this.getLogMeta(payload),
     });
 
     return this.success(
@@ -323,6 +329,7 @@ export class AuthService {
       action: 'USER_EMAIL_VERIFICATION_RESENT',
       entity: 'USER',
       entityId: String(user.id),
+      ...this.getLogMeta(payload),
     });
 
     return this.success(200, genericMessage);
@@ -374,6 +381,7 @@ export class AuthService {
       action: 'USER_PASSWORD_SETUP_RESENT',
       entity: 'USER',
       entityId: String(user.id),
+      ...this.getLogMeta(payload),
     });
 
     return this.success(200, genericMessage);
@@ -418,6 +426,7 @@ export class AuthService {
       action: 'USER_INITIAL_PASSWORD_SET',
       entity: 'USER',
       entityId: String(setupToken.user.id),
+      ...this.getLogMeta(payload),
     });
 
     return this.success(
@@ -519,6 +528,18 @@ export class AuthService {
     }
 
     return result;
+  }
+
+  private getLogMeta(payload: {
+    requestMeta?: { ipAddress?: string; userAgent?: string };
+  }): {
+    ipAddress?: string;
+    userAgent?: string;
+  } {
+    return {
+      ipAddress: payload.requestMeta?.ipAddress,
+      userAgent: payload.requestMeta?.userAgent,
+    };
   }
 
   private success(
