@@ -6,9 +6,9 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { RequestMetaDto } from './request-meta.dto';
+import { AuthRequestMetaDto } from './request-meta.dto';
 
-export class ResetPasswordDto {
+export class AuthResetPasswordDto {
   @IsString()
   token: string;
 
@@ -31,6 +31,6 @@ export class ResetPasswordDto {
 
   @IsOptional()
   @ValidateNested()
-  @Type(() => RequestMetaDto)
-  requestMeta?: RequestMetaDto;
+  @Type(() => AuthRequestMetaDto)
+  requestMeta?: AuthRequestMetaDto;
 }

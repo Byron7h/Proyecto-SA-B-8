@@ -1,35 +1,39 @@
 import { Type } from 'class-transformer';
 import {
   IsEmail,
+  IsInt,
   IsOptional,
   IsString,
   Matches,
   ValidateNested,
 } from 'class-validator';
-import { RequestMetaDto } from './request-meta.dto';
+import { UsersRequestMetaDto } from './request-meta.dto';
 
-export class CreateClientDto {
+export class UsersCreateEmployeeDto {
   @IsString()
-  companyOrPersonName: string;
-
-  @IsString()
-  nit: string;
+  firstName: string;
 
   @IsString()
-  address: string;
+  lastName: string;
+
+  @IsString()
+  dpi: string;
 
   @IsEmail()
   email: string;
 
   @IsString()
-  username: string;
-
-  @IsString()
   @Matches(/^\d{8}$/, { message: 'El teléfono debe tener 8 dígitos' })
   phone: string;
 
+  @IsString()
+  address: string;
+
+  @IsInt()
+  roleId: number;
+
   @IsOptional()
   @ValidateNested()
-  @Type(() => RequestMetaDto)
-  requestMeta?: RequestMetaDto;
+  @Type(() => UsersRequestMetaDto)
+  requestMeta?: UsersRequestMetaDto;
 }

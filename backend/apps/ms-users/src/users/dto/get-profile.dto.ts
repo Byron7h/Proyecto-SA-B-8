@@ -1,7 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsInt, Min } from 'class-validator';
 
-export class GetProfileDto {
+export class UsersGetProfileDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)

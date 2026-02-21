@@ -2,14 +2,14 @@ import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { UserStatus } from '../constants/user.constants';
 
-export class ListUsersDto {
+export class UsersListUsersDto {
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
 
   @IsOptional()
   @IsString()
-  role?: string;
+  rol?: string;
 
   @IsOptional()
   @IsString()

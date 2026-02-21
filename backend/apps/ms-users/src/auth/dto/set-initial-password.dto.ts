@@ -6,9 +6,9 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { RequestMetaDto } from './request-meta.dto';
+import { AuthRequestMetaDto } from './request-meta.dto';
 
-export class SetInitialPasswordDto {
+export class AuthSetInitialPasswordDto {
   @IsString()
   token: string;
 
@@ -28,6 +28,6 @@ export class SetInitialPasswordDto {
 
   @IsOptional()
   @ValidateNested()
-  @Type(() => RequestMetaDto)
-  requestMeta?: RequestMetaDto;
+  @Type(() => AuthRequestMetaDto)
+  requestMeta?: AuthRequestMetaDto;
 }
