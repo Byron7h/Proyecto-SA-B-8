@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { LogsService } from '../log/logs.service';
 import { UserStatus, UserType } from '../users/constants/user.constants';
 import { RoleEntity } from '../users/entities/role.entity';
@@ -14,6 +14,8 @@ import { VerifyEmailDto } from './dto/verify-email.dto';
 import { SetInitialPasswordDto } from './dto/set-initial-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
+import { ResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { MailService } from './mail.service';
 
@@ -36,10 +38,6 @@ export class AuthService {
   async createEmployee(
     payload: CreateEmployeeDto,
   ): Promise<Record<string, unknown>> {
-    if (payload.requestedByRole && payload.requestedByRole !== 'ADMIN') {
-      this.rpcError(403, 'No autorizado para crear empleados');
-    }
-
     const emailExists = await this.userRepository.exists({
       where: { email: payload.email },
     });
@@ -49,7 +47,7 @@ export class AuthService {
     }
 
     const role = await this.roleRepository.findOne({
-      where: { name: payload.role },
+      where: { id: payload.roleId },
     });
 
     if (!role) {
@@ -79,21 +77,26 @@ export class AuthService {
       }),
     );
 
-    const currentRole = await this.userRoleRepository.findOne({
-      where: { user: { id: user.id } },
-      relations: { role: true, user: true },
-    });
+    try {
+      await this.userRoleRepository.save(
+        this.userRoleRepository.create({
+          user,
+          role,
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error as { driverError?: { code?: string; constraint?: string } })
+          .driverError?.code === '23505' &&
+        (error as { driverError?: { code?: string; constraint?: string } })
+          .driverError?.constraint === 'uq_user_roles_user'
+      ) {
+        this.rpcError(409, 'El usuario ya tiene un rol asignado');
+      }
 
-    if (currentRole) {
-      this.rpcError(409, 'El usuario ya tiene un rol asignado');
+      throw error;
     }
-
-    await this.userRoleRepository.save(
-      this.userRoleRepository.create({
-        user,
-        role,
-      }),
-    );
 
     const verificationToken = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 60 * 1000);
@@ -102,7 +105,7 @@ export class AuthService {
       this.verificationTokenRepository.create({
         user,
         token: verificationToken,
-        type: 'EMAIL_CONFIRMATION',
+        type: 'EMAIL_VERIFICATION',
         expiresAt,
       }),
     );
@@ -149,7 +152,7 @@ export class AuthService {
         details: { username: payload.username, reason: 'USER_NOT_FOUND' },
       });
 
-      this.rpcError(401, 'Credenciales inválidas');
+      this.rpcError(401, 'Usuario no encontrado');
     }
 
     const isPasswordValid = await bcrypt.compare(
@@ -166,7 +169,7 @@ export class AuthService {
         details: { reason: 'INVALID_PASSWORD' },
       });
 
-      this.rpcError(401, 'Credenciales inválidas');
+      this.rpcError(401, 'Password incorrecta');
     }
 
     if (user.status !== UserStatus.ACTIVE) {
@@ -222,7 +225,7 @@ export class AuthService {
     const verification = await this.verificationTokenRepository.findOne({
       where: {
         token: payload.token,
-        type: 'EMAIL_CONFIRMATION',
+        type: 'EMAIL_VERIFICATION',
         used: false,
       },
       relations: { user: true },
@@ -272,6 +275,108 @@ export class AuthService {
         passwordSetupExpiresAt: setupExpiresAt,
       },
     );
+  }
+
+  async resendVerification(
+    payload: ResendVerificationDto,
+  ): Promise<Record<string, unknown>> {
+    const genericMessage =
+      'Si el correo existe, se envió un nuevo token de verificación';
+
+    const user = await this.userRepository.findOne({
+      where: { email: payload.email },
+    });
+
+    if (!user || user.emailVerified) {
+      return this.success(200, genericMessage);
+    }
+
+    await this.verificationTokenRepository.update(
+      {
+        user: { id: user.id },
+        type: 'EMAIL_VERIFICATION',
+        used: false,
+      },
+      { used: true },
+    );
+
+    const verificationToken = randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user,
+        token: verificationToken,
+        type: 'EMAIL_VERIFICATION',
+        expiresAt,
+      }),
+    );
+
+    await this.mailService.sendConfirmationEmail(
+      user.email,
+      user.username,
+      verificationToken,
+    );
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'USER_EMAIL_VERIFICATION_RESENT',
+      entity: 'USER',
+      entityId: String(user.id),
+    });
+
+    return this.success(200, genericMessage);
+  }
+
+  async resendPasswordSetup(
+    payload: ResendPasswordSetupDto,
+  ): Promise<Record<string, unknown>> {
+    const genericMessage =
+      'Si el correo existe, se envió un nuevo token para definir contraseña';
+
+    const user = await this.userRepository.findOne({
+      where: { email: payload.email },
+    });
+
+    if (!user || !user.emailVerified || user.status === UserStatus.ACTIVE) {
+      return this.success(200, genericMessage);
+    }
+
+    await this.verificationTokenRepository.update(
+      {
+        user: { id: user.id },
+        type: 'PASSWORD_SETUP',
+        used: false,
+      },
+      { used: true },
+    );
+
+    const setupPasswordToken = randomBytes(32).toString('hex');
+    const setupExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await this.verificationTokenRepository.save(
+      this.verificationTokenRepository.create({
+        user,
+        token: setupPasswordToken,
+        type: 'PASSWORD_SETUP',
+        expiresAt: setupExpiresAt,
+      }),
+    );
+
+    await this.mailService.sendPasswordSetupEmail(
+      user.email,
+      user.username,
+      setupPasswordToken,
+    );
+
+    await this.logsService.createLog({
+      userId: user.id,
+      action: 'USER_PASSWORD_SETUP_RESENT',
+      entity: 'USER',
+      entityId: String(user.id),
+    });
+
+    return this.success(200, genericMessage);
   }
 
   async setInitialPassword(

@@ -18,7 +18,8 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./apps/backend/test/jest-e2e.json",
-    "start:dev:ms-users": "nest start ms-users --watch"
+    "start:dev:ms-users": "nest start ms-users --watch",
+    "start:dev:api": "nest start api-gateway --watch"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

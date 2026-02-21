@@ -5,6 +5,8 @@ import { SetInitialPasswordDto } from './dto/set-initial-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { ValidateTokenDto } from './dto/validate-token.dto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
+import { ResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
@@ -28,6 +30,20 @@ export class AuthController {
     @Payload() payload: VerifyEmailDto,
   ): Promise<Record<string, unknown>> {
     return this.authService.verifyEmail(payload);
+  }
+
+  @MessagePattern('users.auth.resend.verification')
+  resendVerification(
+    @Payload() payload: ResendVerificationDto,
+  ): Promise<Record<string, unknown>> {
+    return this.authService.resendVerification(payload);
+  }
+
+  @MessagePattern('users.auth.resend.password.setup')
+  resendPasswordSetup(
+    @Payload() payload: ResendPasswordSetupDto,
+  ): Promise<Record<string, unknown>> {
+    return this.authService.resendPasswordSetup(payload);
   }
 
   @MessagePattern('users.auth.set.initial.password')

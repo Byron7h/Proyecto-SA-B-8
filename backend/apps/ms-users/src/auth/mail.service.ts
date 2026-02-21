@@ -29,4 +29,17 @@ export class MailService {
       html: `<p>Hola ${username},</p><p>Confirma tu cuenta:</p><a href="${confirmationUrl}">Confirmar cuenta</a>`,
     });
   }
+
+  async sendPasswordSetupEmail(to: string, username: string, token: string) {
+    const domain = process.env.DOMAIN ?? 'localhost:30080';
+    const setupUrl = `http://${domain}/api/auth/set.initial.password?token=${token}`;
+
+    await this.transporter.sendMail({
+      from: process.env.EMAIL,
+      to,
+      subject: 'Define tu contraseña inicial',
+      text: `Hola ${username}, define tu contraseña inicial: ${setupUrl}`,
+      html: `<p>Hola ${username},</p><p>Define tu contraseña inicial:</p><a href="${setupUrl}">Definir contraseña</a>`,
+    });
+  }
 }

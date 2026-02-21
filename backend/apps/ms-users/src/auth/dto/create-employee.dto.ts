@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { IsEmail, IsInt, IsString, Matches } from 'class-validator';
 
 export class CreateEmployeeDto {
   @IsString()
@@ -20,10 +20,6 @@ export class CreateEmployeeDto {
   @IsString()
   address: string;
 
-  @IsString()
-  role: string;
-
-  @IsOptional()
-  @IsIn(['ADMIN'])
-  requestedByRole?: 'ADMIN';
+  @IsInt()
+  roleId: number;
 }
