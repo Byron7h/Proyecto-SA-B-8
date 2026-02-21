@@ -28,4 +28,19 @@ export class PlanningController {
   guardarModificacion(@Payload() data: { id: number; dto: CreatePlanificacionDto; userId: number }) {
     return this.planningService.guardarModificacion(data.id, data.dto, data.userId);
   }
+
+  @MessagePattern('planning.caducadas')
+  findCaducadas() {
+    return this.planningService.buscarCaducadas();
+  }
+
+  @MessagePattern('planning.generarNueva')
+  generarNueva(data: any) {
+    return this.planningService.generarNueva(data.id);
+  }
+
+  @MessagePattern('planning.eliminar')
+eliminar(@Payload() data: { id: number }) {
+  return this.planningService.eliminar(data.id);
+}
 }

@@ -220,5 +220,79 @@ async guardarModificacion(id: number, dto: CreatePlanificacionDto, userId: numbe
 
 
 
+  async buscarCaducadas() {
+    const estadoCaducada = await this.estadoRepo.findOne({
+      where: { estado: ILike('caducada') },
+    });
+
+    if (!estadoCaducada) {
+      throw new Error('Estado caducada no existe');
+    }
+
+    return this.planificacionRepo.find({
+      where: { estado: { id: estadoCaducada.id } },
+      relations: ['estado'],
+    });
+  }
+
+  async generarNueva(id: number) {
+    const ordenVieja = await this.planificacionRepo.findOne({
+      where: { id },
+      relations: ['estado'],
+    });
+
+    if (!ordenVieja) {
+      throw new Error('Orden no existe');
+    }
+
+    const estadoCreado = await this.estadoRepo.findOne({
+      where: { estado: ILike('creada') },
+    });
+
+    if (!estadoCreado) {
+      throw new Error('Estado creada no existe');
+    }
+
+    const nuevaOrden = this.planificacionRepo.create({
+      numero_orden: ordenVieja.numero_orden + '-R',
+      descripcion: ordenVieja.descripcion,
+      producto: ordenVieja.producto,
+      cantidad: ordenVieja.cantidad,
+      estado: estadoCreado,
+      creado_por: ordenVieja.creado_por,
+      
+    });
+  
+    return this.planificacionRepo.save(nuevaOrden);
+  }
+
+  async eliminar(id: number) {
+  const orden = await this.planificacionRepo.findOne({
+    where: { id },
+    relations: ['estado'],
+  });
+
+  if (!orden) {
+    throw new Error('Orden no existe');
+  }
+
+  const estadoEliminado = await this.estadoRepo.findOne({
+    where: { estado: ILike('eliminada') },
+  });
+
+  if (!estadoEliminado) {
+    throw new Error('Estado eliminado no existe');
+  }
+
+  orden.estado = estadoEliminado;
+
+  return this.planificacionRepo.save(orden);
+}
+
+
+    
+
+
+
 }
 

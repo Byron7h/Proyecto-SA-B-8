@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Inject, Patch, Param } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Patch, Param, Get } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
 @Controller('planning')
@@ -40,6 +40,29 @@ export class PlanningController {
   @Patch(':id/enviar-produccion')
   enviarProduccion(@Param('id') id: number) {
     return this.client.send('planning.enviarProduccion', {
+      id: Number(id),
+      userId: 1,
+    });
+  }
+
+  // Endpoint para obtener órdenes caducadas
+  @Get('caducadas')
+  findCaducadas() {
+    return this.client.send('planning.caducadas', {});
+  }
+
+  // Endpoint para generar una nueva orden a partir de una existente
+  @Post(':id/generar-nueva')
+  generarNueva(@Param('id') id: number) {
+      return this.client.send('planning.generarNueva', {
+      id: Number(id),
+      userId: 1,
+    });
+  }
+
+  @Patch(':id/eliminar')
+    eliminar(@Param('id') id: number) {
+      return this.client.send('planning.eliminar', {
       id: Number(id),
       userId: 1,
     });
