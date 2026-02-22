@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AnalysisController } from './analysis/analysis.controller';
+import { AnalysisService } from './analysis/analysis.service';
+import { BatchReferenceEntity } from './entities/batch-reference.entity';
+import { QualityAnalysisEntity } from './entities/quality-analysis.entity';
+import { QualityActivityLogEntity } from './entities/quality-activity-log.entity';
+import { LogsService } from './logs/logs.service';
+import { SamplingController } from './sampling/sampling.controller';
+import { SamplingService } from './sampling/sampling.service';
+import { DatabaseModule } from './database/database.module';
+
+const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
+  .split(',')
+  .map((server) => server.trim());
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    DatabaseModule,
+    TypeOrmModule.forFeature([
+      BatchReferenceEntity,
+      QualityAnalysisEntity,
+      QualityActivityLogEntity,
+    ]),
+    ClientsModule.register([
+      {
+        name: 'QUALITY_NATS_CLIENT',
+        transport: Transport.NATS,
+        options: {
+          servers: natsServers,
+        },
+      },
+    ]),
+  ],
+  controllers: [SamplingController, AnalysisController],
+  providers: [SamplingService, AnalysisService, LogsService],
+})
+export class MsQualityModule {}

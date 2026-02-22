@@ -1,5 +1,5 @@
 import { IsEnum, IsInt, IsOptional, Min } from 'class-validator';
-import { QualityStatus } from '../constants/quality-status.constants';
+import { QualityStatus } from '../../constants/quality-status.constants';
 
 export class ListBatchesDto {
   @IsOptional()

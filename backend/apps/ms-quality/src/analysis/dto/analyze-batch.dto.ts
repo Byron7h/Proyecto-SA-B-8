@@ -6,7 +6,7 @@ import {
   IsString,
   Min,
 } from 'class-validator';
-import { QualityDecision } from '../constants/quality-status.constants';
+import { QualityDecision } from '../../constants/quality-status.constants';
 
 export class AnalyzeBatchDto {
   @IsInt()
