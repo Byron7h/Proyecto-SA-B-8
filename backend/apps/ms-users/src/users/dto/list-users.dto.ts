@@ -4,8 +4,8 @@ import { UserStatus } from '../constants/user.constants';
 
 export class UsersListUsersDto {
   @IsOptional()
-  @IsEnum(UserStatus)
-  status?: UserStatus;
+  @IsString()
+  estado?: string;
 
   @IsOptional()
   @IsString()
@@ -13,7 +13,11 @@ export class UsersListUsersDto {
 
   @IsOptional()
   @IsString()
-  search?: string;
+  nombre?: string;
+
+  @IsOptional()
+  @IsString()
+  correo?: string;
 
   @IsOptional()
   @Type(() => Number)

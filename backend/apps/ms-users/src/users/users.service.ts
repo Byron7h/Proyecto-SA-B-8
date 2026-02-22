@@ -19,9 +19,10 @@ export type GetProfilePayload = {
 };
 
 export type ListUsersPayload = {
-  status?: UserStatus;
+  estado?: string;
   rol?: string;
-  search?: string;
+  nombre?: string;
+  correo?: string;
   page?: number;
   limit?: number;
 };
@@ -155,7 +156,15 @@ export class UsersService {
       this.rpcError(404, 'Usuario no encontrado');
     }
 
-    const rol = user.userRoles[0]?.role?.name ?? null;
+    const primaryRole = user.userRoles[0]?.role;
+    const rol = primaryRole
+      ? {
+          id: primaryRole.id,
+          name: primaryRole.name,
+          description: primaryRole.description,
+          area: primaryRole.area,
+        }
+      : null;
 
     return this.success(200, 'Perfil obtenido correctamente', {
       id: user.id,
@@ -163,6 +172,7 @@ export class UsersService {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      user_type: user.userType,
       phone: user.phone,
       address: user.address,
       rol,
@@ -180,19 +190,26 @@ export class UsersService {
       .leftJoinAndSelect('user.userRoles', 'userRole')
       .leftJoinAndSelect('userRole.role', 'role');
 
-    if (payload.status) {
-      query.andWhere('user.status = :status', { status: payload.status });
+    const statusFilter = this.parseEstado(payload.estado);
+    if (statusFilter) {
+      query.andWhere('user.status = :status', { status: statusFilter });
     }
 
     if (payload.rol) {
       query.andWhere('role.name = :rol', { rol: payload.rol });
     }
 
-    if (payload.search) {
+    if (payload.nombre) {
       query.andWhere(
-        '(LOWER(user.firstName) LIKE :search OR LOWER(user.lastName) LIKE :search OR LOWER(user.email) LIKE :search)',
-        { search: `%${payload.search.toLowerCase()}%` },
+        '(LOWER(user.firstName) LIKE :nombre OR LOWER(user.lastName) LIKE :nombre)',
+        { nombre: `%${payload.nombre.toLowerCase()}%` },
       );
+    }
+
+    if (payload.correo) {
+      query.andWhere('LOWER(user.email) LIKE :correo', {
+        correo: `%${payload.correo.toLowerCase()}%`,
+      });
     }
 
     query
@@ -206,9 +223,10 @@ export class UsersService {
       action: 'USERS_LISTED',
       entity: 'USER',
       details: {
-        status: payload.status ?? null,
+        estado: payload.estado ?? null,
         rol: payload.rol ?? null,
-        search: payload.search ?? null,
+        nombre: payload.nombre ?? null,
+        correo: payload.correo ?? null,
       },
     });
 
@@ -262,6 +280,24 @@ export class UsersService {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]/g, '');
+  }
+
+  private parseEstado(estado?: string): UserStatus | undefined {
+    if (!estado) {
+      return undefined;
+    }
+
+    const normalized = estado.trim().toUpperCase();
+
+    if (normalized === 'ACTIVO' || normalized === 'ACTIVE') {
+      return UserStatus.ACTIVE;
+    }
+
+    if (normalized === 'INACTIVO' || normalized === 'INACTIVE') {
+      return UserStatus.INACTIVE;
+    }
+
+    this.rpcError(400, 'El estado debe ser Activo o Inactivo');
   }
 
   private generateTemporaryPassword(): string {
