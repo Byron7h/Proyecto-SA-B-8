@@ -416,6 +416,10 @@ export class AuthService {
         this.rpcError(401, 'Token inválido o usuario no encontrado');
       }
 
+      if (user.status !== UserStatus.ACTIVE) {
+        this.rpcError(403, 'Usuario inactivo o pendiente de activación');
+      }
+
       const primaryRole = this.getPrimaryRoleOrFail(user);
 
       const refreshedToken = await this.jwtService.signAsync({

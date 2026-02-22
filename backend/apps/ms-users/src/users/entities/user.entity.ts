@@ -50,6 +50,12 @@ export class UserEntity {
   @Column({ name: 'email_verified', default: false })
   emailVerified: boolean;
 
+  @Column({ name: 'deactivated_at', type: 'timestamp', nullable: true })
+  deactivatedAt: Date | null;
+
+  @Column({ name: 'deactivation_reason', type: 'text', nullable: true })
+  deactivationReason: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

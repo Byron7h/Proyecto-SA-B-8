@@ -18,6 +18,16 @@ export type GetProfilePayload = {
   userId: number;
 };
 
+export type UpdateProfilePayload = {
+  userId: number;
+  email?: string;
+  phone?: string;
+  address?: string;
+  nit?: string;
+  username?: string;
+  requestMeta?: { ipAddress?: string; userAgent?: string };
+};
+
 export type ListUsersPayload = {
   estado?: string;
   rol?: string;
@@ -25,6 +35,21 @@ export type ListUsersPayload = {
   correo?: string;
   page?: number;
   limit?: number;
+};
+
+export type DeactivateUserPayload = {
+  userId: number;
+  reason: string;
+  performedByUserId: number;
+  performedByRol: string;
+  requestMeta?: { ipAddress?: string; userAgent?: string };
+};
+
+export type ReactivateUserPayload = {
+  userId: number;
+  performedByUserId: number;
+  performedByRol: string;
+  requestMeta?: { ipAddress?: string; userAgent?: string };
 };
 
 @Injectable()
@@ -147,38 +172,75 @@ export class UsersService {
   async getProfile(
     payload: GetProfilePayload,
   ): Promise<Record<string, unknown>> {
-    const user = await this.userRepository.findOne({
-      where: { id: payload.userId },
-      relations: { userRoles: { role: true } },
-    });
+    const user = await this.getUserWithRoleOrFail(payload.userId);
 
-    if (!user) {
-      this.rpcError(404, 'Usuario no encontrado');
+    return this.success(
+      200,
+      'Perfil obtenido correctamente',
+      this.buildUserProfileResponse(user),
+    );
+  }
+
+  async updateProfile(
+    payload: UpdateProfilePayload,
+  ): Promise<Record<string, unknown>> {
+    const user = await this.getUserWithRoleOrFail(payload.userId);
+
+    const hasFieldsToUpdate = [
+      payload.email,
+      payload.phone,
+      payload.address,
+      payload.nit,
+      payload.username,
+    ].some((value) => value !== undefined);
+
+    if (!hasFieldsToUpdate) {
+      this.rpcError(400, 'Debe enviar al menos un campo para actualizar');
     }
 
-    const primaryRole = user.userRoles[0]?.role;
-    const rol = primaryRole
-      ? {
-          id: primaryRole.id,
-          name: primaryRole.name,
-          description: primaryRole.description,
-          area: primaryRole.area,
-        }
-      : null;
+    this.validateProfileUpdatePermissions(user.userType, payload);
 
-    return this.success(200, 'Perfil obtenido correctamente', {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      user_type: user.userType,
-      phone: user.phone,
-      address: user.address,
-      rol,
-      status: user.status,
-      emailVerified: user.emailVerified,
+    if (payload.email !== undefined && payload.email !== user.email) {
+      await this.ensureEmailAvailable(payload.email);
+      user.email = payload.email;
+      user.emailVerified = false;
+    }
+
+    if (payload.phone !== undefined) {
+      user.phone = payload.phone;
+    }
+
+    if (payload.address !== undefined) {
+      user.address = payload.address;
+    }
+
+    if (payload.nit !== undefined) {
+      user.nit = payload.nit;
+    }
+
+    if (payload.username !== undefined && payload.username !== user.username) {
+      await this.ensureUsernameAvailable(payload.username);
+      user.username = payload.username;
+    }
+
+    const updatedUser = await this.userRepository.save(user);
+
+    await this.logsService.createLog({
+      userId: updatedUser.id,
+      action: 'USER_PROFILE_UPDATED',
+      entity: 'USER',
+      entityId: String(updatedUser.id),
+      details: {
+        user_type: updatedUser.userType,
+      },
+      ...this.getLogMeta(payload),
     });
+
+    return this.success(
+      200,
+      'Perfil actualizado correctamente',
+      this.buildUserProfileResponse(updatedUser),
+    );
   }
 
   async listUsers(payload: ListUsersPayload): Promise<Record<string, unknown>> {
@@ -242,6 +304,8 @@ export class UsersService {
           lastName: user.lastName,
           rol,
           status: user.status,
+          deactivatedAt: user.deactivatedAt,
+          deactivationReason: user.deactivationReason,
           createdAt: user.createdAt,
         };
       }),
@@ -251,6 +315,75 @@ export class UsersService {
         limit,
       },
     });
+  }
+
+  async deactivateUser(
+    payload: DeactivateUserPayload,
+  ): Promise<Record<string, unknown>> {
+    const user = await this.getUserWithRoleOrFail(payload.userId);
+
+    if (user.status === UserStatus.INACTIVE) {
+      this.rpcError(400, 'El usuario ya se encuentra inactivo');
+    }
+
+    user.status = UserStatus.INACTIVE;
+    user.deactivatedAt = new Date();
+    user.deactivationReason = payload.reason.trim();
+
+    const updatedUser = await this.userRepository.save(user);
+
+    await this.logsService.createLog({
+      userId: payload.performedByUserId,
+      action: 'USER_DEACTIVATED',
+      entity: 'USER',
+      entityId: String(updatedUser.id),
+      details: {
+        targetUserId: updatedUser.id,
+        reason: updatedUser.deactivationReason,
+      },
+      ...this.getLogMeta(payload),
+    });
+
+    return this.success(
+      200,
+      'Usuario desactivado correctamente',
+      this.buildUserProfileResponse(updatedUser),
+    );
+  }
+
+  async reactivateUser(
+    payload: ReactivateUserPayload,
+  ): Promise<Record<string, unknown>> {
+    this.ensureAdminRoleOrFail(payload.performedByRol);
+
+    const user = await this.getUserWithRoleOrFail(payload.userId);
+
+    if (user.status !== UserStatus.INACTIVE) {
+      this.rpcError(400, 'Solo se pueden reactivar usuarios inactivos');
+    }
+
+    user.status = UserStatus.ACTIVE;
+    user.deactivatedAt = null;
+    user.deactivationReason = null;
+
+    const updatedUser = await this.userRepository.save(user);
+
+    await this.logsService.createLog({
+      userId: payload.performedByUserId,
+      action: 'USER_REACTIVATED',
+      entity: 'USER',
+      entityId: String(updatedUser.id),
+      details: {
+        targetUserId: updatedUser.id,
+      },
+      ...this.getLogMeta(payload),
+    });
+
+    return this.success(
+      200,
+      'Usuario reactivado correctamente',
+      this.buildUserProfileResponse(updatedUser),
+    );
   }
 
   private async generateUniqueUsername(
@@ -280,6 +413,76 @@ export class UsersService {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]/g, '');
+  }
+
+  private async getUserWithRoleOrFail(userId: number): Promise<UserEntity> {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: { userRoles: { role: true } },
+    });
+
+    if (!user) {
+      this.rpcError(404, 'Usuario no encontrado');
+    }
+
+    return user;
+  }
+
+  private buildUserProfileResponse(user: UserEntity): Record<string, unknown> {
+    const primaryRole = user.userRoles[0]?.role;
+    const rol = primaryRole
+      ? {
+          id: primaryRole.id,
+          name: primaryRole.name,
+          description: primaryRole.description,
+          area: primaryRole.area,
+        }
+      : null;
+
+    return {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      user_type: user.userType,
+      nit: user.nit,
+      phone: user.phone,
+      address: user.address,
+      rol,
+      status: user.status,
+      deactivatedAt: user.deactivatedAt,
+      deactivationReason: user.deactivationReason,
+      emailVerified: user.emailVerified,
+    };
+  }
+
+  private ensureAdminRoleOrFail(roleName: string): void {
+    if (roleName !== 'ADMIN') {
+      this.rpcError(403, 'Solo un administrador puede reactivar usuarios');
+    }
+  }
+
+  private validateProfileUpdatePermissions(
+    userType: UserType,
+    payload: UpdateProfilePayload,
+  ): void {
+    const internalForbidden: Array<
+      keyof Pick<UpdateProfilePayload, 'nit' | 'username'>
+    > = ['nit', 'username'];
+
+    if (userType !== UserType.CLIENT) {
+      const invalidField = internalForbidden.find(
+        (field) => payload[field] !== undefined,
+      );
+
+      if (invalidField) {
+        this.rpcError(
+          400,
+          'Para usuarios internos solo se permite actualizar correo, teléfono y dirección',
+        );
+      }
+    }
   }
 
   private parseEstado(estado?: string): UserStatus | undefined {

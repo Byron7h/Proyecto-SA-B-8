@@ -17,49 +17,37 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @MessagePattern('users.auth.login')
-  login(@Payload() payload: AuthLoginDto): Promise<Record<string, unknown>> {
+  login(@Payload() payload: AuthLoginDto) {
     return this.authService.login(payload);
   }
 
   @MessagePattern('users.auth.verify.email')
-  verifyEmail(
-    @Payload() payload: AuthVerifyEmailDto,
-  ): Promise<Record<string, unknown>> {
+  verifyEmail(@Payload() payload: AuthVerifyEmailDto) {
     return this.authService.verifyEmail(payload);
   }
 
   @MessagePattern('users.auth.resend.verification')
-  resendVerification(
-    @Payload() payload: AuthResendVerificationDto,
-  ): Promise<Record<string, unknown>> {
+  resendVerification(@Payload() payload: AuthResendVerificationDto) {
     return this.authService.resendVerification(payload);
   }
 
   @MessagePattern('users.auth.resend.password.setup')
-  resendPasswordSetup(
-    @Payload() payload: AuthResendPasswordSetupDto,
-  ): Promise<Record<string, unknown>> {
+  resendPasswordSetup(@Payload() payload: AuthResendPasswordSetupDto) {
     return this.authService.resendPasswordSetup(payload);
   }
 
   @MessagePattern('users.auth.forgot.password')
-  forgotPassword(
-    @Payload() payload: AuthForgotPasswordDto,
-  ): Promise<Record<string, unknown>> {
+  forgotPassword(@Payload() payload: AuthForgotPasswordDto) {
     return this.authService.forgotPassword(payload);
   }
 
   @MessagePattern('users.auth.reset.password')
-  resetPassword(
-    @Payload() payload: ResetPasswordPayload,
-  ): Promise<Record<string, unknown>> {
+  resetPassword(@Payload() payload: ResetPasswordPayload) {
     return this.authService.resetPassword(payload);
   }
 
   @MessagePattern('users.auth.set.initial.password')
-  async setInitialPassword(
-    @Payload() payload: AuthSetInitialPasswordDto,
-  ): Promise<Record<string, unknown>> {
+  async setInitialPassword(@Payload() payload: AuthSetInitialPasswordDto) {
     const authService = this.authService as {
       setInitialPassword: (
         data: AuthSetInitialPasswordDto,
@@ -70,9 +58,7 @@ export class AuthController {
   }
 
   @MessagePattern('users.auth.validate.token')
-  validateToken(
-    @Payload() payload: ValidateTokenPayload,
-  ): Promise<Record<string, unknown>> {
+  validateToken(@Payload() payload: ValidateTokenPayload) {
     return this.authService.validateToken(payload.token);
   }
 }

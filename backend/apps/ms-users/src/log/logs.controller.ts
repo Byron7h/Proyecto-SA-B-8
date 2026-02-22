@@ -8,9 +8,7 @@ export class LogsController {
   constructor(private readonly logsService: LogsService) {}
 
   @MessagePattern('users.log.activity')
-  async createLog(
-    @Payload() payload: CreateLogDto,
-  ): Promise<{ success: boolean }> {
+  async createLog(@Payload() payload: CreateLogDto) {
     await this.logsService.createLog(payload);
     return { success: true };
   }
