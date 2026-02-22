@@ -9,7 +9,7 @@ import {
 } from '../constants/quality-status.constants';
 import { BatchReferenceEntity } from '../entities/batch-reference.entity';
 import { QualityAnalysisEntity } from '../entities/quality-analysis.entity';
-import { LogsService } from '../logs/logs.service';
+import { LogsService } from '../log/logs.service';
 import { AnalyzeBatchDto } from './dto/analyze-batch.dto';
 import { ReleaseBatchDto } from './dto/release-batch.dto';
 

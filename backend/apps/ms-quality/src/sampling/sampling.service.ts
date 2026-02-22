@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { QualityStatus } from '../constants/quality-status.constants';
 import { BatchReferenceEntity } from '../entities/batch-reference.entity';
-import { LogsService } from '../logs/logs.service';
+import { LogsService } from '../log/logs.service';
 import { AssignBatchDto } from './dto/assign-batch.dto';
 import { ListBatchesDto } from './dto/list-batches.dto';
 import { NotifyBatchDto } from './dto/notify-batch.dto';
