@@ -15,6 +15,10 @@ import {
 } from './users.service';
 
 @Controller('users')
+/**
+ * Controlador de gestión de usuarios del microservicio.
+ * Maneja creación, perfil, actualización, desactivación/reactivación y listados.
+ */
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 

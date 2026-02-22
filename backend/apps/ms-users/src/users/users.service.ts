@@ -67,6 +67,7 @@ export class UsersService {
     private readonly mailService: MailService,
   ) {}
 
+  /** Crea un usuario interno con rol asignado y envío de verificación por correo. */
   async createEmployee(
     payload: UsersCreateEmployeeDto,
   ): Promise<Record<string, unknown>> {
@@ -116,6 +117,7 @@ export class UsersService {
     );
   }
 
+  /** Registra un cliente externo con rol CLIENT y flujo de activación inicial. */
   async createClient(
     payload: UsersCreateClientDto,
   ): Promise<Record<string, unknown>> {
@@ -169,6 +171,7 @@ export class UsersService {
     );
   }
 
+  /** Obtiene el perfil del usuario junto con su rol principal y metadatos de estado. */
   async getProfile(
     payload: GetProfilePayload,
   ): Promise<Record<string, unknown>> {
@@ -181,6 +184,7 @@ export class UsersService {
     );
   }
 
+  /** Actualiza el perfil aplicando reglas por tipo de usuario y validaciones de unicidad. */
   async updateProfile(
     payload: UpdateProfilePayload,
   ): Promise<Record<string, unknown>> {
@@ -243,6 +247,7 @@ export class UsersService {
     );
   }
 
+  /** Lista usuarios con filtros opcionales, paginación y auditoría de consulta. */
   async listUsers(payload: ListUsersPayload): Promise<Record<string, unknown>> {
     const page = payload.page ?? 1;
     const limit = payload.limit ?? 20;
@@ -317,6 +322,7 @@ export class UsersService {
     });
   }
 
+  /** Desactiva un usuario sin eliminarlo físicamente, guardando fecha y motivo. */
   async deactivateUser(
     payload: DeactivateUserPayload,
   ): Promise<Record<string, unknown>> {
@@ -351,6 +357,7 @@ export class UsersService {
     );
   }
 
+  /** Reactiva un usuario inactivo; operación permitida únicamente para rol ADMIN. */
   async reactivateUser(
     payload: ReactivateUserPayload,
   ): Promise<Record<string, unknown>> {
@@ -386,6 +393,7 @@ export class UsersService {
     );
   }
 
+  /** Genera un username único a partir de nombre y apellido. */
   private async generateUniqueUsername(
     firstName: string,
     lastName: string,
@@ -407,6 +415,7 @@ export class UsersService {
     return candidate;
   }
 
+  /** Normaliza una porción de texto para formar usernames seguros y consistentes. */
   private normalizeUsernamePart(value: string): string {
     return value
       .toLowerCase()
@@ -415,6 +424,7 @@ export class UsersService {
       .replace(/[^a-z0-9]/g, '');
   }
 
+  /** Busca un usuario con su rol principal o lanza error 404 si no existe. */
   private async getUserWithRoleOrFail(userId: number): Promise<UserEntity> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
@@ -428,6 +438,7 @@ export class UsersService {
     return user;
   }
 
+  /** Construye la respuesta de perfil unificada para endpoints de usuario. */
   private buildUserProfileResponse(user: UserEntity): Record<string, unknown> {
     const primaryRole = user.userRoles[0]?.role;
     const rol = primaryRole
@@ -457,12 +468,14 @@ export class UsersService {
     };
   }
 
+  /** Valida que la operación solicitada sea ejecutada por un administrador. */
   private ensureAdminRoleOrFail(roleName: string): void {
     if (roleName !== 'ADMIN') {
       this.rpcError(403, 'Solo un administrador puede reactivar usuarios');
     }
   }
 
+  /** Restringe los campos editables según el tipo de usuario. */
   private validateProfileUpdatePermissions(
     userType: UserType,
     payload: UpdateProfilePayload,
@@ -485,6 +498,7 @@ export class UsersService {
     }
   }
 
+  /** Convierte el filtro de estado de entrada al enum interno permitido. */
   private parseEstado(estado?: string): UserStatus | undefined {
     if (!estado) {
       return undefined;
@@ -503,6 +517,7 @@ export class UsersService {
     this.rpcError(400, 'El estado debe ser Activo o Inactivo');
   }
 
+  /** Genera una contraseña temporal aleatoria para usuarios recién creados. */
   private generateTemporaryPassword(): string {
     const charset =
       'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%';
@@ -515,6 +530,7 @@ export class UsersService {
     return result;
   }
 
+  /** Verifica que el correo no exista previamente en el sistema. */
   private async ensureEmailAvailable(email: string): Promise<void> {
     const emailExists = await this.userRepository.exists({ where: { email } });
 
@@ -523,6 +539,7 @@ export class UsersService {
     }
   }
 
+  /** Verifica que el username no esté ocupado por otro usuario. */
   private async ensureUsernameAvailable(username: string): Promise<void> {
     const usernameExists = await this.userRepository.exists({
       where: { username },
@@ -533,6 +550,7 @@ export class UsersService {
     }
   }
 
+  /** Obtiene un rol por ID o lanza error si no existe. */
   private async getRoleByIdOrFail(roleId: number): Promise<RoleEntity> {
     const role = await this.roleRepository.findOne({
       where: { id: roleId },
@@ -545,6 +563,7 @@ export class UsersService {
     return role;
   }
 
+  /** Obtiene un rol por nombre o retorna el mensaje de error indicado. */
   private async getRoleByNameOrFail(
     roleName: string,
     errorMessage: string,
@@ -560,6 +579,7 @@ export class UsersService {
     return role;
   }
 
+  /** Asigna un rol al usuario controlando conflictos de unicidad en user_roles. */
   private async assignRoleToUserOrFail(
     user: UserEntity,
     role: RoleEntity,
@@ -586,6 +606,7 @@ export class UsersService {
     }
   }
 
+  /** Genera y envía token de verificación de correo con expiración configurable. */
   private async createAndSendEmailVerification(
     user: UserEntity,
     expiresInMs: number,
@@ -609,6 +630,7 @@ export class UsersService {
     );
   }
 
+  /** Construye la respuesta estándar al crear un usuario. */
   private buildCreatedUserResponse(
     user: Pick<
       UserEntity,
@@ -624,6 +646,7 @@ export class UsersService {
     };
   }
 
+  /** Ajusta el nombre de cliente para guardar firstName/lastName en formato interno. */
   private adjustClientName(companyOrPersonName: string): {
     firstName: string;
     lastName: string;
@@ -634,6 +657,7 @@ export class UsersService {
     };
   }
 
+  /** Extrae metadatos de request para auditoría. */
   private getLogMeta(payload: {
     requestMeta?: { ipAddress?: string; userAgent?: string };
   }): {
@@ -646,6 +670,7 @@ export class UsersService {
     };
   }
 
+  /** Estandariza respuestas exitosas del servicio. */
   private success(
     statusCode: number,
     message: string,
@@ -658,6 +683,7 @@ export class UsersService {
     };
   }
 
+  /** Lanza errores RPC con formato uniforme para el gateway. */
   private rpcError(statusCode: number, message: string): never {
     throw new RpcException({
       statusCode,

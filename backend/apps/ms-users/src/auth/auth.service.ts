@@ -41,6 +41,7 @@ export class AuthService {
     private readonly mailService: MailService,
   ) {}
 
+  /** Autentica usuario activo y emite JWT de acceso. */
   async login(payload: AuthLoginDto): Promise<Record<string, unknown>> {
     const user = await this.userRepository.findOne({
       where: { username: payload.username },
@@ -116,6 +117,7 @@ export class AuthService {
     });
   }
 
+  /** Verifica correo usando token y genera token para definir contraseña inicial. */
   async verifyEmail(
     payload: AuthVerifyEmailDto,
   ): Promise<Record<string, unknown>> {
@@ -162,6 +164,7 @@ export class AuthService {
     );
   }
 
+  /** Reenvía token de verificación de correo cuando corresponde. */
   async resendVerification(
     payload: AuthResendVerificationDto,
   ): Promise<Record<string, unknown>> {
@@ -200,6 +203,7 @@ export class AuthService {
     return this.success(200, genericMessage);
   }
 
+  /** Reenvía token para configuración de contraseña inicial. */
   async resendPasswordSetup(
     payload: AuthResendPasswordSetupDto,
   ): Promise<Record<string, unknown>> {
@@ -238,6 +242,7 @@ export class AuthService {
     return this.success(200, genericMessage);
   }
 
+  /** Inicia flujo de recuperación de contraseña por correo. */
   async forgotPassword(
     payload: AuthForgotPasswordDto,
   ): Promise<Record<string, unknown>> {
@@ -285,6 +290,7 @@ export class AuthService {
     );
   }
 
+  /** Restablece contraseña validando token, expiración y confirmación. */
   async resetPassword(
     payload: ResetPasswordPayload,
   ): Promise<Record<string, unknown>> {
@@ -347,6 +353,7 @@ export class AuthService {
     return this.success(200, 'Contraseña restablecida exitosamente');
   }
 
+  /** Define contraseña inicial y activa cuenta pendiente. */
   async setInitialPassword(
     payload: AuthSetInitialPasswordDto,
   ): Promise<Record<string, unknown>> {
@@ -402,6 +409,7 @@ export class AuthService {
     );
   }
 
+  /** Valida JWT y devuelve token renovado junto a los datos mínimos del usuario. */
   async validateToken(token: string): Promise<Record<string, unknown>> {
     try {
       const payload = this.jwtService.verify<Record<string, unknown>>(token);
@@ -443,6 +451,7 @@ export class AuthService {
     }
   }
 
+  /** Construye la estructura de usuario para respuestas de autenticación. */
   private buildAuthUser(
     user: Pick<UserEntity, 'id' | 'username' | 'email'>,
     rol: string,
@@ -460,12 +469,14 @@ export class AuthService {
     };
   }
 
+  /** Busca usuario por correo electrónico. */
   private async findUserByEmail(email: string): Promise<UserEntity | null> {
     return this.userRepository.findOne({
       where: { email },
     });
   }
 
+  /** Obtiene el rol principal del usuario o lanza error si no tiene asignación. */
   private getPrimaryRoleOrFail(user: UserEntity): string {
     const primaryRole = user.userRoles[0]?.role?.name;
 
@@ -476,6 +487,7 @@ export class AuthService {
     return primaryRole;
   }
 
+  /** Marca como usados todos los tokens activos de un tipo para un usuario. */
   private async markUnusedTokensAsUsed(
     userId: number,
     type: VerificationTokenType,
@@ -490,6 +502,7 @@ export class AuthService {
     );
   }
 
+  /** Crea y persiste un token de verificación/recuperación con fecha de expiración. */
   private async createAndStoreVerificationToken(
     user: UserEntity,
     type: VerificationTokenType,
@@ -510,6 +523,7 @@ export class AuthService {
     return { token, expiresAt };
   }
 
+  /** Obtiene token activo válido o lanza error de inválido/expirado según corresponda. */
   private async findActiveTokenOrFail(
     token: string,
     type: VerificationTokenType,
@@ -536,6 +550,7 @@ export class AuthService {
     return verificationToken;
   }
 
+  /** Extrae metadatos de request para trazabilidad de auditoría. */
   private getLogMeta(payload: {
     requestMeta?: { ipAddress?: string; userAgent?: string };
   }): {
@@ -548,6 +563,7 @@ export class AuthService {
     };
   }
 
+  /** Estructura una respuesta exitosa estándar del servicio. */
   private success(
     statusCode: number,
     message: string,
@@ -560,6 +576,7 @@ export class AuthService {
     };
   }
 
+  /** Lanza error RPC con formato uniforme consumido por el gateway. */
   private rpcError(statusCode: number, message: string): never {
     throw new RpcException({
       statusCode,

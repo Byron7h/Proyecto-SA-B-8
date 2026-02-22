@@ -13,6 +13,10 @@ type ValidateTokenPayload = {
 };
 
 @Controller('auth')
+/**
+ * Controlador de autenticación del microservicio de usuarios.
+ * Expone los patrones de login, verificación de correo y gestión de contraseñas/tokens.
+ */
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
