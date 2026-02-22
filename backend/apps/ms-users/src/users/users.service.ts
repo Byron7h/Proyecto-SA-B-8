@@ -322,6 +322,28 @@ export class UsersService {
     });
   }
 
+  /** Lista el catálogo de roles disponibles en el sistema. */
+  async listRoles(): Promise<Record<string, unknown>> {
+    const roles = await this.roleRepository.find({
+      order: { id: 'ASC' },
+    });
+
+    await this.logsService.createLog({
+      action: 'ROLES_LISTED',
+      entity: 'ROLE',
+    });
+
+    return this.success(200, 'Roles obtenidos correctamente', {
+      roles: roles.map((role) => ({
+        id: role.id,
+        name: role.name,
+        description: role.description,
+        area: role.area,
+        createdAt: role.createdAt,
+      })),
+    });
+  }
+
   /** Desactiva un usuario sin eliminarlo físicamente, guardando fecha y motivo. */
   async deactivateUser(
     payload: DeactivateUserPayload,

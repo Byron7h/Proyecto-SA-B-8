@@ -74,4 +74,9 @@ export class UsersController {
   listUsers(@Payload() payload: ListUsersPayload) {
     return this.usersService.listUsers(payload);
   }
+
+  @MessagePattern('users.roles.list')
+  listRoles() {
+    return this.usersService.listRoles();
+  }
 }
