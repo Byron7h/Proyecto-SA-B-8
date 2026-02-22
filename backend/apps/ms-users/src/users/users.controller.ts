@@ -2,10 +2,12 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
+import { UsersUpdateProfileDto } from './dto/update-profile.dto';
 import {
   UsersService,
   type GetProfilePayload,
   type ListUsersPayload,
+  type UpdateProfilePayload,
 } from './users.service';
 
 @Controller('users')
@@ -43,6 +45,13 @@ export class UsersController {
     @Payload() payload: GetProfilePayload,
   ): Promise<Record<string, unknown>> {
     return this.usersService.getProfile(payload);
+  }
+
+  @MessagePattern('users.update.profile')
+  updateProfile(
+    @Payload() payload: UsersUpdateProfileDto & UpdateProfilePayload,
+  ): Promise<Record<string, unknown>> {
+    return this.usersService.updateProfile(payload);
   }
 
   @MessagePattern('users.list')
