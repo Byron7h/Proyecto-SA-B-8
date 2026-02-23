@@ -12,6 +12,7 @@ import { PlanningController } from './app.controller';
           servers: ['nats://localhost:4222'],
         },
       },
+      // Otros microservicios
     ]),
   ],
   controllers: [PlanningController],

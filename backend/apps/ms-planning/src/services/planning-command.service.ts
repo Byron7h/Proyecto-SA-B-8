@@ -1,0 +1,239 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, ILike } from 'typeorm';
+import { RpcException } from '@nestjs/microservices';
+
+import { Planificacion } from '../domain/entities/planificacion.entity';
+import { Estado } from '../domain/entities/estado.entity';
+import { PlanificacionLogService } from '../ms-planning-log.service';
+import { CreatePlanificacionDto } from '../domain/dto/crearPlanificacion.dto';
+import { ESTADOS } from '../domain/constants/estados.constants';
+
+@Injectable()
+export class PlanningCommandService {
+
+  // Inyeccion los repositorios y el servicio de logs
+  constructor(
+    @InjectRepository(Planificacion)
+    private readonly planificacionRepo: Repository<Planificacion>, 
+
+    @InjectRepository(Estado)
+    private readonly estadoRepo: Repository<Estado>,
+
+    private readonly logService: PlanificacionLogService,
+  ) {}
+
+  // ===============================
+  // MÉTODOS PRIVADOS
+  // ===============================
+
+  private async buscarOrden(id: number): Promise<Planificacion> {
+    const orden = await this.planificacionRepo.findOne({
+      where: { id },
+      relations: ['estado'],
+    });
+
+    if (!orden) {
+      throw new RpcException({
+        statusCode: 404,
+        message: 'Orden no encontrada',
+      });
+    }
+
+    return orden;
+  }
+
+  private async obtenerEstado(nombre: string): Promise<Estado> {
+    const estado = await this.estadoRepo.findOne({
+      where: { estado: ILike(nombre) },
+    });
+
+    if (!estado) {
+      throw new RpcException({
+        statusCode: 500,
+        message: `Estado ${nombre} no existe`,
+      });
+    }
+
+    return estado;
+  }
+
+  // crear planificaciones
+  async create(dto: CreatePlanificacionDto, userId: number) {
+    try {
+      const year = new Date().getFullYear();
+      const total = await this.planificacionRepo.count();
+      //crear el numero de orden con el formato PLN-<total>-<year>
+      const numeroOrden = `PLN-${total + 1}-${year}`;
+
+      const estadoCreado = await this.obtenerEstado(ESTADOS.CREADA);
+
+      const nuevaOrden = this.planificacionRepo.create({
+        numero_orden: numeroOrden,
+        descripcion: dto.descripcion,
+        producto: dto.producto,
+        cantidad: dto.cantidad,
+        estado: estadoCreado,
+        creado_por: userId,
+        fecha_vencimiento: dto.fecha_vencimiento,
+      });
+
+      const ordenGuardada = await this.planificacionRepo.save(nuevaOrden);
+
+      await this.logService.registrar({
+        orden: ordenGuardada,
+        estadoAnterior: null,
+        estadoNuevo: estadoCreado,
+        accion: 'CREACION',
+        userId,
+        comentario: 'Orden creada',
+      });
+
+      return ordenGuardada;
+    } catch (error) {
+      throw new RpcException({
+        statusCode: 500,
+        message: error.message || 'Error al crear la orden',
+      });
+    }
+  }
+
+  // metodo para enviar a produccion
+  async enviarAProduccion(id: number, userId: number) {
+    const orden = await this.buscarOrden(id);
+
+    if (orden.estado.estado.toLowerCase() !== ESTADOS.CREADA) {
+      throw new RpcException({
+        statusCode: 400,
+        message: 'Solo órdenes creadas pueden enviarse',
+      });
+    }
+
+    const estadoProduccion = await this.obtenerEstado(
+      ESTADOS.PARA_PRODUCIR,
+    );
+
+    const estadoAnterior = orden.estado;
+    orden.estado = estadoProduccion;
+
+    const ordenActualizada = await this.planificacionRepo.save(orden);
+
+    await this.logService.registrar({
+      orden: ordenActualizada,
+      estadoAnterior,
+      estadoNuevo: estadoProduccion,
+      accion: 'CAMBIO_ESTADO',
+      userId,
+      comentario: 'Enviada a producción',
+    });
+
+    return ordenActualizada;
+  }
+
+  // ELIMINAR (CAMBIO DE ESTADO)
+  async eliminar(id: number) {
+    const orden = await this.buscarOrden(id);
+
+    const estadoEliminado = await this.obtenerEstado(
+      ESTADOS.ELIMINADA,
+    );
+
+    orden.estado = estadoEliminado;
+
+    await this.logService.registrar({
+      orden: orden,
+      estadoAnterior: orden.estado,
+      estadoNuevo: estadoEliminado,
+      accion: 'Orden eliminada',
+      userId: 1, // temporal hasta conectar auth
+      comentario: 'La orden ha sido marcada como eliminada',
+    });
+
+
+    return this.planificacionRepo.save(orden);
+  }
+
+  // INICIAR MODIFICACIÓN
+  async iniciarModificacion(id: number, usuarioId: number) {
+    const planificacion = await this.buscarOrden(id);
+
+    const estadoActual = planificacion.estado.estado.toLowerCase();
+
+    if (
+      estadoActual === ESTADOS.ELIMINADA ||
+      estadoActual === ESTADOS.CADUCADA ||
+      estadoActual === ESTADOS.PARA_PRODUCIR
+    ) {
+      throw new RpcException({
+        statusCode: 400,
+        message:
+          'No se puede modificar una orden eliminada, caducada o enviada a producción',
+      });
+    }
+
+    const estadoModificando = await this.obtenerEstado(
+      ESTADOS.MODIFICANDO,
+    );
+
+    const estadoAnterior = planificacion.estado;
+
+    planificacion.estado = estadoModificando;
+
+    await this.planificacionRepo.save(planificacion);
+
+    await this.logService.registrar({
+      orden: planificacion,
+      estadoAnterior,
+      estadoNuevo: estadoModificando,
+      accion: 'INICIO_MODIFICACION',
+      userId: usuarioId,
+      comentario: 'La orden ha sido marcada como modificando',
+    });
+
+    return planificacion;
+  }
+
+  // GUARDAR MODIFICACIÓN
+
+  async guardarModificacion(
+    id: number,
+    dto: CreatePlanificacionDto,
+    usuarioId: number,
+  ) {
+    const planificacion = await this.buscarOrden(id);
+
+    if (
+      planificacion.estado.estado.toLowerCase() !==
+      ESTADOS.MODIFICANDO
+    ) {
+      throw new RpcException({
+        statusCode: 400,
+        message: 'La orden no está en estado modificando',
+      });
+    }
+
+    const estadoCreada = await this.obtenerEstado(
+      ESTADOS.CREADA,
+    );
+
+    const estadoAnterior = planificacion.estado;
+
+    Object.assign(planificacion, dto);
+
+    planificacion.estado = estadoCreada;
+
+    await this.planificacionRepo.save(planificacion);
+
+    await this.logService.registrar({
+      orden: planificacion,
+      estadoAnterior,
+      estadoNuevo: estadoCreada,
+      accion: 'MODIFICACION_GUARDADA',
+      userId: usuarioId,
+      comentario:
+        'La orden ha sido modificada y marcada como creada',
+    });
+
+    return planificacion;
+  }
+}

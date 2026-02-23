@@ -3,6 +3,7 @@ import { ClientProxy } from '@nestjs/microservices';
 
 @Controller('planning')
 export class PlanningController {
+  //enviar mensajes al microservicio planning.
   constructor(
     @Inject('PLANNING_SERVICE')
     private readonly client: ClientProxy,

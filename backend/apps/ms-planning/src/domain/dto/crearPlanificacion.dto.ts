@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsNumber } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsDateString } from 'class-validator';
 
 export class CreatePlanificacionDto {
 
@@ -10,4 +10,8 @@ export class CreatePlanificacionDto {
 
   @IsNumber()
   cantidad: number;
+
+  @IsNotEmpty()
+  @IsDateString()
+  fecha_vencimiento: string;
 }
