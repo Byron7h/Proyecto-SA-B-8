@@ -17,6 +17,7 @@ El core del negocio consiste en la gestión integral de los procesos productivos
 **3. CUN 3 - Gestionar control de calidad**
 **4. CUN 4 - Gestionar planificación de producción**
 **5. CUN 5 - Gestionar inventario y distribución**
+**6. CUN 6 - Gestión de Notificaciones**
 
 !["PrimeraDescomposicion"](./imgs/primeraDescomposicion.svg)
 
@@ -172,5 +173,31 @@ El proceso incluye:
 - **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
 - **Supervisor de Inventario**: Responsable de trasladar lotes a inventario y supervisar el stock.
 - **Operador de Inventario**: Responsable de preparar y enviar pedidos.
+
+---
+
+## **CU6 - Gestión de Notificaciones**
+
+Este proceso de negocio se encarga de centralizar el envío de correos electrónicos para eventos críticos del sistema. Garantiza que las áreas y usuarios reciban notificaciones oportunas relacionadas con credenciales de acceso, confirmación de cuenta, recuperación y cambio de contraseña, y alertas de bajo stock.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Envío de correo de credenciales de acceso
+- Envío de correo de confirmación de cuenta 
+- Envío de correo de recuperación de contraseña
+- Envío de confirmación de cambio de contraseña
+- Notificación de bajo stock
+- Gestión de plantillas de correo
+
+### **Diagrama de Casos de Uso Expandido - CU6**
+
+!["cu6"](./imgs/cu6.png)
+
+### **Actores**
+
+- **Administrador (TI)**: Responsable de gestionar el envío de correos de credenciales de acceso.
+- **Usuario Interno / Cliente**: Responsable de gestionar la confirmación de cuenta, la recuperación de contraseña y la confirmación de cambio de contraseña.
+- **Supervisor de Inventario**: Responsable de gestionar las notificaciones de bajo stock.
 
 ---
