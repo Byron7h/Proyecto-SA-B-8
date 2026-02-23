@@ -5,6 +5,10 @@ import { ReleaseBatchDto } from './dto/release-batch.dto';
 import { AnalysisService } from './analysis.service';
 
 @Controller()
+/**
+ * Controlador de análisis en Quality.
+ * Recibe eventos NATS para registrar resultados de análisis y liberar lotes aprobados.
+ */
 export class AnalysisController {
   constructor(private readonly analysisService: AnalysisService) {}
 

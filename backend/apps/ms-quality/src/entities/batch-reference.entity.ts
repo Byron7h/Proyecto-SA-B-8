@@ -13,7 +13,7 @@ export class BatchReferenceEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'batch_id', type: 'integer' })
+  @Column({ name: 'batch_id', type: 'integer', unique: true })
   batchId: number;
 
   @Column({ name: 'batch_number', type: 'varchar', length: 50, unique: true })
@@ -38,6 +38,9 @@ export class BatchReferenceEntity {
 
   @Column({ name: 'assigned_at', type: 'timestamp', nullable: true })
   assignedAt: Date | null;
+
+  @Column({ name: 'released_at', type: 'timestamp', nullable: true })
+  releasedAt: Date | null;
 
   @OneToMany(() => QualityAnalysisEntity, (analysis) => analysis.batchReference)
   analyses: QualityAnalysisEntity[];

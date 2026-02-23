@@ -6,6 +6,10 @@ import { NotifyBatchDto } from './dto/notify-batch.dto';
 import { SamplingService } from './sampling.service';
 
 @Controller()
+/**
+ * Controlador de muestreo en Quality.
+ * Recibe eventos NATS para registrar lotes, listar lotes y asignarlos a análisis.
+ */
 export class SamplingController {
   constructor(private readonly samplingService: SamplingService) {}
 

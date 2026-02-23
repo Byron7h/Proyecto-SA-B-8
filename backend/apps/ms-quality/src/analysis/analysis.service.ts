@@ -25,6 +25,10 @@ export class AnalysisService {
     private readonly natsClient: ClientProxy,
   ) {}
 
+  /**
+   * Registra el análisis de un lote en estado ANALYZING y lo mueve a APPROVED o REJECTED.
+   * Si se rechaza, emite un evento a Production con el motivo.
+   */
   async analyzeBatch(
     payload: AnalyzeBatchDto,
   ): Promise<Record<string, unknown>> {
@@ -95,6 +99,9 @@ export class AnalysisService {
     });
   }
 
+  /**
+   * Libera un lote aprobado, registra auditoría y notifica a Inventory.
+   */
   async releaseBatch(
     payload: ReleaseBatchDto,
   ): Promise<Record<string, unknown>> {
@@ -109,6 +116,7 @@ export class AnalysisService {
     const previousStatus = batchReference.status;
 
     batchReference.status = QualityStatus.RELEASED;
+    batchReference.releasedAt = new Date();
     const updatedBatchReference =
       await this.batchReferenceRepository.save(batchReference);
 
@@ -134,6 +142,9 @@ export class AnalysisService {
     });
   }
 
+  /**
+   * Obtiene un lote por ID o lanza error RPC 404 si no existe.
+   */
   private async getBatchReferenceOrFail(
     batchReferenceId: number,
   ): Promise<BatchReferenceEntity> {
@@ -148,6 +159,9 @@ export class AnalysisService {
     return batchReference;
   }
 
+  /**
+   * Normaliza la entidad de lote para la respuesta del microservicio.
+   */
   private mapBatchReference(
     batchReference: BatchReferenceEntity,
   ): Record<string, unknown> {
@@ -159,10 +173,14 @@ export class AnalysisService {
       status: batchReference.status,
       assignedTo: batchReference.assignedTo,
       assignedAt: batchReference.assignedAt,
+      releasedAt: batchReference.releasedAt,
       receivedAt: batchReference.receivedAt,
     };
   }
 
+  /**
+   * Construye una respuesta estándar con statusCode, message y data opcional.
+   */
   private success(
     statusCode: number,
     message: string,
@@ -175,6 +193,9 @@ export class AnalysisService {
     };
   }
 
+  /**
+   * Lanza una excepción RPC con formato estándar para el gateway.
+   */
   private rpcError(statusCode: number, message: string): never {
     throw new RpcException({
       statusCode,

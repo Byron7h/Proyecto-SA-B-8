@@ -17,6 +17,10 @@ export class SamplingService {
     private readonly logsService: LogsService,
   ) {}
 
+  /**
+   * Registra un lote recibido desde producción.
+   * Si el lote ya existe, responde de forma idempotente sin duplicar registros.
+   */
   async notifyBatch(payload: NotifyBatchDto): Promise<Record<string, unknown>> {
     const existing = await this.batchReferenceRepository.findOne({
       where: [
@@ -56,6 +60,9 @@ export class SamplingService {
     });
   }
 
+  /**
+   * Lista lotes de Quality con filtros opcionales por estado y operador asignado.
+   */
   async listBatches(payload: ListBatchesDto): Promise<Record<string, unknown>> {
     const query = this.batchReferenceRepository
       .createQueryBuilder('batchReference')
@@ -80,19 +87,16 @@ export class SamplingService {
     });
   }
 
+  /**
+   * Asigna un lote pendiente a un operador y cambia su estado a ANALYZING.
+   */
   async assignBatch(payload: AssignBatchDto): Promise<Record<string, unknown>> {
     const batchReference = await this.getBatchReferenceOrFail(
       payload.batchReferenceId,
     );
 
-    if (
-      batchReference.status !== QualityStatus.PENDING &&
-      batchReference.status !== QualityStatus.REJECTED
-    ) {
-      this.rpcError(
-        400,
-        'Solo se pueden asignar lotes en estado PENDING o REJECTED',
-      );
+    if (batchReference.status !== QualityStatus.PENDING) {
+      this.rpcError(400, 'Solo se pueden asignar lotes en estado PENDING');
     }
 
     const previousStatus = batchReference.status;
@@ -121,6 +125,9 @@ export class SamplingService {
     });
   }
 
+  /**
+   * Obtiene un lote por ID o lanza error RPC 404 si no existe.
+   */
   private async getBatchReferenceOrFail(
     batchReferenceId: number,
   ): Promise<BatchReferenceEntity> {
@@ -135,6 +142,9 @@ export class SamplingService {
     return batchReference;
   }
 
+  /**
+   * Normaliza la entidad de lote para la respuesta del microservicio.
+   */
   private mapBatchReference(
     batchReference: BatchReferenceEntity,
   ): Record<string, unknown> {
@@ -146,10 +156,14 @@ export class SamplingService {
       status: batchReference.status,
       assignedTo: batchReference.assignedTo,
       assignedAt: batchReference.assignedAt,
+      releasedAt: batchReference.releasedAt,
       receivedAt: batchReference.receivedAt,
     };
   }
 
+  /**
+   * Construye una respuesta estándar con statusCode, message y data opcional.
+   */
   private success(
     statusCode: number,
     message: string,
@@ -162,6 +176,9 @@ export class SamplingService {
     };
   }
 
+  /**
+   * Lanza una excepción RPC con formato estándar para el gateway.
+   */
   private rpcError(statusCode: number, message: string): never {
     throw new RpcException({
       statusCode,

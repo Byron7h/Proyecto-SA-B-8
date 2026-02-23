@@ -7,6 +7,7 @@ import { AnalysisService } from './analysis/analysis.service';
 import { BatchReferenceEntity } from './entities/batch-reference.entity';
 import { QualityAnalysisEntity } from './entities/quality-analysis.entity';
 import { QualityActivityLogEntity } from './entities/quality-activity-log.entity';
+import { LogsController } from './log/logs.controller';
 import { LogsService } from './log/logs.service';
 import { SamplingController } from './sampling/sampling.controller';
 import { SamplingService } from './sampling/sampling.service';
@@ -35,7 +36,7 @@ const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
       },
     ]),
   ],
-  controllers: [SamplingController, AnalysisController],
+  controllers: [SamplingController, AnalysisController, LogsController],
   providers: [SamplingService, AnalysisService, LogsService],
 })
 export class AppModule {}
