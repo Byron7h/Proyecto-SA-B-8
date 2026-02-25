@@ -4,7 +4,7 @@ import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { Planificacion } from './planificacion.entity';
 import { LogPlanificacion } from './log_planificacion.entity';
 
-@Entity('estados')
+@Entity('Estados')
 export class Estado {
 
   @PrimaryGeneratedColumn()

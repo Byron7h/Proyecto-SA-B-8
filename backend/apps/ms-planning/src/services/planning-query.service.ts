@@ -54,5 +54,19 @@ export class PlanningQueryService {
             relations: ['estado'],
         });
     }
+
+    async obtenerCreadas() {
+        return await this.planificacionRepo.find({
+            relations: ['estado'],
+            where: {
+            estado: {
+                    estado: ESTADOS.CREADA, 
+                },
+            },
+            order: {
+                fecha_creacion: 'DESC',
+            },
+        });
+    }
   
 }

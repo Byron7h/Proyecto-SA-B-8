@@ -46,9 +46,8 @@ export class PlanningController {
   //generar nueva orden a partir de una existente
   @MessagePattern('planning.generarNueva')
   generarNueva(@Payload() data: any) {
-    return this.commandService.guardarModificacion(
+    return this.commandService.generarNuevaOrden(
       data.id,
-      data.dto,
       data.usuarioId,
     );
   }
@@ -58,6 +57,11 @@ export class PlanningController {
   async guardarModificacion(data: any) {
     const { id, dto, userId } = data;
     return this.commandService.guardarModificacion(id, dto, userId);
+  }
+
+  @MessagePattern('planning.obtenerCreadas')
+  obtenerCreadas() {
+    return this.queryService.obtenerCreadas();
   }
   
 }

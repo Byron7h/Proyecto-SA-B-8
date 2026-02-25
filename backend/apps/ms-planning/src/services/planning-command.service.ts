@@ -236,4 +236,48 @@ export class PlanningCommandService {
 
     return planificacion;
   }
+
+
+  
+  async generarNuevaOrden(id: number, usuarioId: number) {
+    const original = await this.buscarOrden(id);
+
+    if (!original || original.estado.estado !== ESTADOS.CADUCADA) {
+        throw new RpcException({
+            statusCode: 400,
+            message: 'Solo se puede generar una nueva orden a partir de una orden caducada',
+        });
+    }
+
+    const estadoCreada = await this.obtenerEstado(ESTADOS.CREADA);
+
+    // Generar nuevo numero de orden
+    const total = await this.planificacionRepo.count();
+    const year = new Date().getFullYear();
+    const nuevoNumeroOrden = `PLN-${total + 1}-${year}`;
+
+    const copia = this.planificacionRepo.create({
+        numero_orden: nuevoNumeroOrden,
+        descripcion: original.descripcion,
+        producto: original.producto,
+        cantidad: original.cantidad,
+        creado_por: usuarioId, // <-- clave
+        fecha_vencimiento: new Date(original.fecha_vencimiento.getTime() + 7 * 24 * 60 * 60 * 1000), // +7 días
+        estado: estadoCreada,
+    });
+
+    const ordenGuardada = await this.planificacionRepo.save(copia);
+
+    await this.logService.registrar({
+        orden: ordenGuardada,
+        estadoAnterior: null,
+        estadoNuevo: estadoCreada,
+        accion: 'GENERAR_NUEVA',
+        userId: usuarioId,
+        comentario: 'Orden generada a partir de orden caducada',
+    });
+
+    return ordenGuardada;
+}
+  
 }

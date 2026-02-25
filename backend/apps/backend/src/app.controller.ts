@@ -53,11 +53,12 @@ export class PlanningController {
   }
 
   // Endpoint para generar una nueva orden a partir de una existente
+  
   @Post(':id/generar-nueva')
-  generarNueva(@Param('id') id: number) {
-      return this.client.send('planning.generarNueva', {
+  generarNueva(@Param('id') id: number, @Body() body: { usuarioId: number }) {
+    return this.client.send('planning.generarNueva', {
       id: Number(id),
-      userId: 1,
+      usuarioId: body.usuarioId,
     });
   }
 
@@ -67,5 +68,10 @@ export class PlanningController {
       id: Number(id),
       userId: 1,
     });
+  }
+
+  @Get('creadas')
+  obtenerCreadas() {
+    return this.client.send('planning.obtenerCreadas', {});
   }
 }
