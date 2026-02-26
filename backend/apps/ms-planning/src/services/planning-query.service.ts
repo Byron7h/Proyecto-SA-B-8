@@ -1,10 +1,11 @@
-//solo consultas relacionadas con la busqueda de planificaciones, como buscar por estado, buscar caducadas, etc.
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
+import { RpcException } from '@nestjs/microservices';
 import { Planificacion } from '../domain/entities/planificacion.entity';
 import { ESTADOS } from '../domain/constants/estados.constants';
 import { Estado } from '../domain/entities/estado.entity';
+import { LogPlanificacion } from '../domain/entities/log_planificacion.entity';
 
 @Injectable()
 export class PlanningQueryService {
@@ -17,6 +18,9 @@ export class PlanningQueryService {
 
         @InjectRepository(Estado)
         private readonly estadoRepo: Repository<Estado>,
+
+        @InjectRepository(LogPlanificacion)
+        private readonly logRepo: Repository<LogPlanificacion>,
     ) {}
 
     
@@ -59,14 +63,60 @@ export class PlanningQueryService {
         return await this.planificacionRepo.find({
             relations: ['estado'],
             where: {
-            estado: {
-                    estado: ESTADOS.CREADA, 
-                },
+                estado: { estado: ESTADOS.CREADA },
             },
-            order: {
-                fecha_creacion: 'DESC',
-            },
+            order: { fecha_creacion: 'DESC' },
         });
     }
-  
+
+    async obtenerActivas() {
+        await this.actualizarCaducadas();
+
+        return await this.planificacionRepo.find({
+            relations: ['estado'],
+            where: {
+                estado: {
+                    estado: In([
+                        ESTADOS.CREADA,
+                        ESTADOS.MODIFICANDO,
+                        ESTADOS.PARA_PRODUCIR,
+                    ]),
+                },
+            },
+            order: { fecha_creacion: 'DESC' },
+        });
+    }
+
+    async obtenerPorId(id: number) {
+        const orden = await this.planificacionRepo.findOne({
+            where: { id },
+            relations: ['estado'],
+        });
+
+        if (!orden) {
+            throw new RpcException({
+                statusCode: 404,
+                message: 'Orden no encontrada',
+            });
+        }
+
+        return orden;
+    }
+
+    async obtenerEnProduccion() {
+        return await this.planificacionRepo.find({
+            relations: ['estado'],
+            where: {
+                estado: { estado: ESTADOS.PARA_PRODUCIR },
+            },
+            order: { fecha_creacion: 'DESC' },
+        });
+    }
+
+    async obtenerLogs() {
+        return await this.logRepo.find({
+            relations: ['orden', 'estado_anterior', 'estado_nuevo'],
+            order: { fecha_registro: 'DESC' },
+        });
+    }
 }

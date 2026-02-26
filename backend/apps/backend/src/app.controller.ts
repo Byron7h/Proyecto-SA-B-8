@@ -74,4 +74,24 @@ export class PlanningController {
   obtenerCreadas() {
     return this.client.send('planning.obtenerCreadas', {});
   }
+
+  @Get('activas')
+  obtenerActivas() {
+    return this.client.send('planning.obtenerActivas', {});
+  }
+
+  @Get('en-produccion')
+  obtenerEnProduccion() {
+    return this.client.send('planning.enProduccion', {});
+  }
+
+  @Get('logs')
+  obtenerLogs() {
+    return this.client.send('planning.logs', {});
+  }
+
+  @Get(':id')
+  obtenerPorId(@Param('id') id: number) {
+    return this.client.send('planning.obtenerPorId', { id: Number(id) });
+  }
 }

@@ -63,5 +63,25 @@ export class PlanningController {
   obtenerCreadas() {
     return this.queryService.obtenerCreadas();
   }
+
+  @MessagePattern('planning.obtenerActivas')
+  obtenerActivas() {
+    return this.queryService.obtenerActivas();
+  }
+
+  @MessagePattern('planning.obtenerPorId')
+  obtenerPorId(@Payload() data: { id: number }) {
+    return this.queryService.obtenerPorId(data.id);
+  }
+
+  @MessagePattern('planning.enProduccion')
+  obtenerEnProduccion() {
+    return this.queryService.obtenerEnProduccion();
+  }
+
+  @MessagePattern('planning.logs')
+  obtenerLogs() {
+    return this.queryService.obtenerLogs();
+  }
   
 }
