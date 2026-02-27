@@ -15,16 +15,16 @@ export class LogInventario {
   accion: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  estado_anterior: string;
+  estado_anterior: string | null;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  estado_nuevo: string;
+  estado_nuevo: string | null;
 
   @Column({ type: 'int' })
   realizado_por: number;
 
   @Column({ type: 'text', nullable: true })
-  comentario: string;
+  comentario: string | null;
 
   @CreateDateColumn()
   fecha_registro: Date;

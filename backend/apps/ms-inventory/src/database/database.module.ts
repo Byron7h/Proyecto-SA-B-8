@@ -13,7 +13,10 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         url: configService.get<string>('DATABASE_URL'),
         
         autoLoadEntities: true,
-        synchronize: true, // SOLO en desarrollo
+        synchronize: false, // SOLO en desarrollo
+        ssl: {
+          rejectUnauthorized: false, // necesario para Neon
+        },
       }),
       
     }),

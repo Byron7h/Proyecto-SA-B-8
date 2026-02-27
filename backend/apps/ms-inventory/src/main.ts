@@ -1,8 +1,15 @@
 import { NestFactory } from '@nestjs/core';
-import { MsInventoryModule } from './ms-inventory.module';
+import { MsInventarioModule } from './ms-inventory.module';
+import { Transport } from '@nestjs/microservices';
 
 async function bootstrap() {
-  const app = await NestFactory.create(MsInventoryModule);
-  await app.listen(process.env.port ?? 3000);
+  const app = await NestFactory.createMicroservice(MsInventarioModule, {
+    transport: Transport.NATS,
+    options: {
+      servers: ['nats://localhost:4222'],
+    },
+  });
+
+  await app.listen();
 }
 bootstrap();
