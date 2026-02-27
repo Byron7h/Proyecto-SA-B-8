@@ -1,35 +1,27 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { Routes, Route } from 'react-router-dom';
+import Layout from './components/layout/Layout';
+import Dashboard from './pages/dashboard/Dashboard';
+import PlanningList from './pages/planning/PlanningList';
+import PlanningCreate from './pages/planning/PlanningCreate';
+import PlanningEdit from './pages/planning/PlanningEdit';
+import PlanningExpired from './pages/planning/PlanningExpired';
+import PlanningProduction from './pages/planning/PlanningProduction';
+import PlanningLogs from './pages/planning/PlanningLogs';
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/planificacion" element={<PlanningList />} />
+        <Route path="/planificacion/nueva" element={<PlanningCreate />} />
+        <Route path="/planificacion/en-produccion" element={<PlanningProduction />} />
+        <Route path="/planificacion/caducadas" element={<PlanningExpired />} />
+        <Route path="/planificacion/logs" element={<PlanningLogs />} />
+        <Route path="/planificacion/:id/editar" element={<PlanningEdit />} />
+      </Route>
+    </Routes>
+  );
 }
 
-export default App
+export default App;
