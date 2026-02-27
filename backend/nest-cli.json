@@ -28,6 +28,15 @@
         "tsConfigPath": "apps/backend/tsconfig.app.json"
       }
     },
+    "ms-inventory": {
+      "type": "application",
+      "root": "apps/ms-inventory",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-inventory/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-inventory/tsconfig.app.json"
+      }
+    },
     "ms-planning": {
       "type": "application",
       "root": "apps/ms-planning",

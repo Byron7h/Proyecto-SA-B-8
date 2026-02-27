@@ -1,0 +1,164 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Inventario } from '../domain/entitites/inventario.entity';
+import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
+import { LogsService } from './logs.service';
+
+@Injectable()
+export class InventarioService {
+  constructor(
+    @InjectRepository(Inventario)
+    private readonly inventarioRepo: Repository<Inventario>,
+
+    @InjectRepository(EstadoInventario)
+    private readonly estadoRepo: Repository<EstadoInventario>,
+
+    private readonly logsService: LogsService,
+  ) {}
+
+  // Recibe datos del lote liberado — conectará con ms-calidad (via NATS)
+  async trasladar(datosLote: {
+    nombreProducto: string;
+    tipoProducto: string;
+    cantidad: number;
+    unidad: string;
+    numeroLote: string;
+    fechaVencimiento: string;
+    usuarioId: number;
+  }): Promise<Inventario> {
+    const estadoDisponible = await this.estadoRepo.findOne({
+      where: { estado: 'Disponible' },
+    });
+
+    if (!estadoDisponible) {
+      throw new NotFoundException('Estado Disponible no encontrado');
+    }
+
+    const inventarioExistente = await this.inventarioRepo.findOne({
+      where: { numero_lote: datosLote.numeroLote },
+    });
+
+    if (inventarioExistente) {
+      inventarioExistente.cantidad += datosLote.cantidad;
+      const actualizado = await this.inventarioRepo.save(inventarioExistente);
+
+      await this.logsService.registrar({
+        entidad: 'INVENTARIO',
+        entidadId: actualizado.id,
+        accion: 'STOCK_ACTUALIZADO',
+        estadoAnterior: 'Disponible',
+        estadoNuevo: 'Disponible',
+        realizadoPor: datosLote.usuarioId,
+        comentario: `Stock actualizado sumando ${datosLote.cantidad} unidades del lote ${datosLote.numeroLote}`,
+      });
+
+      return actualizado;
+    }
+
+    const nuevoInventario = this.inventarioRepo.create({
+      nombre_producto: datosLote.nombreProducto,
+      tipo_producto: datosLote.tipoProducto,
+      cantidad: datosLote.cantidad,
+      unidad: datosLote.unidad,
+      numero_lote: datosLote.numeroLote,
+      fecha_vencimiento: new Date(datosLote.fechaVencimiento),
+      estado: estadoDisponible,
+      creado_por: datosLote.usuarioId,
+    });
+
+    const guardado = await this.inventarioRepo.save(nuevoInventario);
+
+    await this.logsService.registrar({
+      entidad: 'INVENTARIO',
+      entidadId: guardado.id,
+      accion: 'LOTE_TRASLADADO',
+      estadoNuevo: 'Disponible',
+      realizadoPor: datosLote.usuarioId,
+      comentario: `Lote ${datosLote.numeroLote} trasladado a inventario`,
+    });
+
+    return guardado;
+  }
+
+  async obtenerStock(): Promise<Inventario[]> {
+    return this.inventarioRepo.find({
+      relations: ['estado'],
+      order: { cantidad: 'ASC' },
+    });
+  }
+
+  async obtenerBajoStock(): Promise<Inventario[]> {
+    return this.inventarioRepo
+      .createQueryBuilder('inv')
+      .leftJoinAndSelect('inv.estado', 'estado')
+      .where('inv.cantidad <= :limite', { limite: 100 })
+      .orderBy('inv.cantidad', 'ASC')
+      .getMany();
+  }
+
+  // Envia correo al jefe de planificacion — conectará con ms-autenticacion (via NATS)
+  async notificarStock(inventarioId: number, usuarioId: number): Promise<{ mensaje: string }> {
+    const inventario = await this.inventarioRepo.findOne({
+      where: { id: inventarioId },
+    });
+
+    if (!inventario) {
+      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+    }
+
+    if (inventario.cantidad > 100) {
+      throw new BadRequestException('El producto no tiene bajo stock');
+    }
+
+    await this.logsService.registrar({
+      entidad: 'INVENTARIO',
+      entidadId: inventario.id,
+      accion: 'NOTIFICACION_BAJO_STOCK',
+      realizadoPor: usuarioId,
+      comentario: `Notificación de bajo stock enviada. Stock actual: ${inventario.cantidad}`,
+    });
+
+    return { mensaje: `Notificación enviada para producto ${inventario.nombre_producto}` };
+  }
+
+  async verificarStock(inventarioId: number, cantidadRequerida: number): Promise<boolean> {
+    const inventario = await this.inventarioRepo.findOne({
+      where: { id: inventarioId },
+    });
+
+    if (!inventario) {
+      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+    }
+
+    return inventario.cantidad >= cantidadRequerida;
+  }
+
+  async descontarStock(inventarioId: number, cantidad: number): Promise<Inventario> {
+    const inventario = await this.inventarioRepo.findOne({
+      where: { id: inventarioId },
+      relations: ['estado'],
+    });
+
+    if (!inventario) {
+      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+    }
+
+    if (inventario.cantidad < cantidad) {
+      throw new BadRequestException('Stock insuficiente para realizar el pedido');
+    }
+
+    inventario.cantidad -= cantidad;
+
+    if (inventario.cantidad === 0) {
+      const estadoAgotado = await this.estadoRepo.findOne({
+        where: { estado: 'Agotado' },
+      });
+      if (estadoAgotado) {
+        inventario.estado = estadoAgotado;
+      }
+    }
+
+    return this.inventarioRepo.save(inventario);
+  }
+}

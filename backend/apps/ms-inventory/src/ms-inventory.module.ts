@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Inventario } from './domain/entitites/inventario.entity';
+import { PedidoDistribucion } from './domain/entitites/pedidoDistribucion.entity';
+import { DetallePedido } from './domain/entitites/detallePedido.entity';
+import { EstadoInventario } from './domain/entitites/estadoInventario.entity';
+import { EstadoPedido } from './domain/entitites/estadoPedido.entity';
+import { LogInventario } from './domain/entitites/logInventario.entity';
+import { InventarioService } from './services/inventario.service';
+import { PedidosService } from './services/pedido.service';
+import { LogsService } from './services/logs.service';
+import { MsInventarioController } from './ms-inventory.controller';
+import { DatabaseModule } from './database/database.module';
+import { ConfigModule } from '@nestjs/config';
+
+@Module({
+  imports: [
+
+    ConfigModule.forRoot({
+          isGlobal: true,
+          envFilePath: 'apps/ms-inventory/.env',
+        }),
+    
+    DatabaseModule,
+    TypeOrmModule.forFeature([
+      Inventario,
+      PedidoDistribucion,
+      DetallePedido,
+      EstadoInventario,
+      EstadoPedido,
+      LogInventario,
+    ]),
+  ],
+  controllers: [MsInventarioController],
+  providers: [InventarioService, PedidosService, LogsService],
+})
+export class MsInventarioModule {}
+
+
