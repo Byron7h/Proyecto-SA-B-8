@@ -1,7 +1,7 @@
 import { Controller, Post, Body, Inject, Patch, Param, Get } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
-@Controller('planning')
+@Controller('api/planning')
 export class PlanningController {
   //enviar mensajes al microservicio planning.
   constructor(

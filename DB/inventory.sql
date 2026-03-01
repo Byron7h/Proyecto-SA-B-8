@@ -84,7 +84,8 @@ CREATE TABLE logs_inventario (
 
 INSERT INTO estados_inventario (estado) VALUES
     ('Disponible'),
-    ('Agotado');
+    ('Agotado'),
+    ('Vencido');
 
 INSERT INTO estados_pedido (estado) VALUES
     ('Pendiente'),

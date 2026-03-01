@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Not, In } from 'typeorm';
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
 import { LogsService } from './logs.service';
@@ -84,6 +84,9 @@ export class InventarioService {
   async obtenerStock(): Promise<Inventario[]> {
     return this.inventarioRepo.find({
       relations: ['estado'],
+      where: {
+        estado: { estado: Not(In(['Vencido', 'Agotado'])) },
+      },
       order: { cantidad: 'ASC' },
     });
   }
@@ -93,6 +96,9 @@ export class InventarioService {
       .createQueryBuilder('inv')
       .leftJoinAndSelect('inv.estado', 'estado')
       .where('inv.cantidad <= :limite', { limite: 100 })
+      .andWhere('estado.estado NOT IN (:...excluidos)', {
+        excluidos: ['Vencido', 'Agotado'],
+      })
       .orderBy('inv.cantidad', 'ASC')
       .getMany();
   }

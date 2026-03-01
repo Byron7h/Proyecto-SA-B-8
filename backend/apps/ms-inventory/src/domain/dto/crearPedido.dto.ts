@@ -21,10 +21,6 @@ export class CreatePedidoDto {
   @IsNotEmpty()
   direccion_entrega: string;
 
-  @IsInt()
-  @IsPositive()
-  creado_por: number;
-
   @IsArray()
   @ArrayMinSize(1)
   @ValidateNested({ each: true })

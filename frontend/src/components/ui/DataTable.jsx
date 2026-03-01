@@ -1,6 +1,7 @@
 import './DataTable.css';
 
-export default function DataTable({ columns, data, emptyMessage = 'No hay registros' }) {
+export default function DataTable({ columns, data = [], emptyMessage = 'No hay registros' }) {
+  const rows = Array.isArray(data) ? data : [];
   return (
     <div className="data-table-container">
       <table className="data-table">
@@ -14,14 +15,14 @@ export default function DataTable({ columns, data, emptyMessage = 'No hay regist
           </tr>
         </thead>
         <tbody>
-          {data.length === 0 ? (
+          {rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="table-empty">
                 {emptyMessage}
               </td>
             </tr>
           ) : (
-            data.map((row, i) => (
+            rows.map((row, i) => (
               <tr key={row.id || i}>
                 {columns.map((col) => (
                   <td key={col.key}>

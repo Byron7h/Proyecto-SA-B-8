@@ -1,7 +1,7 @@
 import { Controller, Post, Body, Inject, Patch, Param, Get, Query } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
-@Controller('inventario')
+@Controller('api/inventario')
 export class InventarioController {
   constructor(
     @Inject('INVENTARIO_SERVICE')

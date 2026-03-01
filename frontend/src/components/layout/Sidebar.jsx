@@ -22,7 +22,6 @@ const navigation = [
     section: 'Inventario',
     items: [
       { to: '/inventario/stock', label: 'Stock general', icon: 'box' },
-      { to: '/inventario/bajo-stock', label: 'Bajo stock', icon: 'alertTriangle' },
       { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck' },
       { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus' },
       { to: '/inventario/logs', label: 'Historial', icon: 'list' },

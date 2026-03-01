@@ -1,6 +1,6 @@
 import api from './axios';
 
-const BASE = '/inventario';
+const BASE = '/api/inventario';
 
 export const inventarioApi = {
   obtenerStock: () => api.get(`${BASE}/stock`),
@@ -9,7 +9,7 @@ export const inventarioApi = {
 
   notificarStock: (id) => api.post(`${BASE}/${id}/notificar`),
 
-  //crearPedido: (data) => api.post(`${BASE}/pedidos`, data),
+  crearPedido: (data) => api.post(`${BASE}/pedidos`, data),
 
   obtenerPedidos: () => api.get(`${BASE}/pedidos`),
 
