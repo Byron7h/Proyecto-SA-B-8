@@ -14,6 +14,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         
         autoLoadEntities: true,
         synchronize: true, // SOLO en desarrollo
+        extra: {
+          options: '-c timezone=America/Guatemala',
+        },
       }),
       
     }),

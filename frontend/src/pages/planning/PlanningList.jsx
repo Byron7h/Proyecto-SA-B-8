@@ -20,7 +20,7 @@ export default function PlanningList() {
     try {
       setLoading(true);
       setError(null);
-      const { data } = await planningApi.obtenerActivas();
+      const { data } = await planningApi.obtenerCreadas();
       setOrdenes(data);
     } catch {
       setError('No se pudieron cargar las ordenes');

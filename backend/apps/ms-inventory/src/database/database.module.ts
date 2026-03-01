@@ -17,6 +17,9 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         ssl: {
           rejectUnauthorized: false, // necesario para Neon
         },
+        extra: {
+          options: '-c timezone=America/Guatemala',
+        },
       }),
       
     }),

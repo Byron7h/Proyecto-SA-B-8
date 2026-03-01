@@ -24,7 +24,7 @@ export class PlanningCommandService {
 
     private readonly logService: PlanificacionLogService,
 
-    // Descomentar cuando ms-produccion exista:
+    // ms-produccion exista:
     // @Inject('PRODUCCION_SERVICE')
     // private readonly produccionClient: ClientProxy,
   ) {}
@@ -161,8 +161,10 @@ export class PlanningCommandService {
   }
 
   // ELIMINAR (CAMBIO DE ESTADO)
-  async eliminar(id: number) {
+  async eliminar(id: number, userId: number) {
     const orden = await this.buscarOrden(id);
+
+    const estadoAnterior = orden.estado; // guardar antes de cambiar
 
     const estadoEliminado = await this.obtenerEstado(
       ESTADOS.ELIMINADA,
@@ -172,10 +174,10 @@ export class PlanningCommandService {
 
     await this.logService.registrar({
       orden: orden,
-      estadoAnterior: orden.estado,
+      estadoAnterior,
       estadoNuevo: estadoEliminado,
-      accion: 'Orden eliminada',
-      userId: 1, // temporal hasta conectar auth
+      accion: 'Eliminacion',
+      userId,
       comentario: 'La orden ha sido marcada como eliminada',
     });
 

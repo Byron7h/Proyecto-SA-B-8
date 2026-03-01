@@ -27,8 +27,8 @@ export class PlanningController {
 
   // eliminar ordenes
   @MessagePattern('planning.eliminar')
-  eliminar(@Payload() data: { id: number }) {
-    return this.commandService.eliminar(data.id);
+  eliminar(@Payload() data: { id: number; userId: number }) {
+    return this.commandService.eliminar(data.id, data.userId);
   }
 
   //enviar a produccion
