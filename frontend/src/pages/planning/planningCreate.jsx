@@ -32,6 +32,14 @@ export default function PlanningCreate() {
       return;
     }
 
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const fechaSeleccionada = new Date(form.fecha_vencimiento + 'T00:00:00');
+    if (fechaSeleccionada <= hoy) {
+      setError('La fecha de vencimiento debe ser al menos el día de mañana');
+      return;
+    }
+
     try {
       setLoading(true);
       await planningApi.crear({
@@ -100,6 +108,7 @@ export default function PlanningCreate() {
             id="fecha_vencimiento"
             name="fecha_vencimiento"
             type="date"
+            min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
             value={form.fecha_vencimiento}
             onChange={handleChange}
           />

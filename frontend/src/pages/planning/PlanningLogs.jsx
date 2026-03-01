@@ -4,6 +4,7 @@ import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Loading from '../../components/ui/Loading';
 import Alert from '../../components/ui/Alert';
+import Button from '../../components/ui/Button';
 import '../../styles/pages.css';
 
 const ACCION_LABELS = {
@@ -15,16 +16,32 @@ const ACCION_LABELS = {
   'Orden eliminada': 'Eliminacion',
 };
 
+const ACCION_OPTIONS = [
+  { value: '', label: 'Todas las acciones' },
+  { value: 'CREACION', label: 'Creacion' },
+  { value: 'CAMBIO_ESTADO', label: 'Cambio de estado' },
+  { value: 'INICIO_MODIFICACION', label: 'Inicio de modificacion' },
+  { value: 'MODIFICACION_GUARDADA', label: 'Modificacion guardada' },
+  { value: 'GENERAR_NUEVA', label: 'Orden generada' },
+  { value: 'Orden eliminada', label: 'Eliminacion' },
+];
+
 export default function PlanningLogs() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const cargar = useCallback(async () => {
+  // Filtros
+  const [filtroUsuario, setFiltroUsuario] = useState('');
+  const [filtroFechaInicio, setFiltroFechaInicio] = useState('');
+  const [filtroFechaFin, setFiltroFechaFin] = useState('');
+  const [filtroAccion, setFiltroAccion] = useState('');
+
+  const cargar = useCallback(async (filtros = {}) => {
     try {
       setLoading(true);
       setError(null);
-      const { data } = await planningApi.obtenerLogs();
+      const { data } = await planningApi.obtenerLogs(filtros);
       setLogs(data);
     } catch {
       setError('No se pudieron cargar los logs');
@@ -36,6 +53,23 @@ export default function PlanningLogs() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  const aplicarFiltros = () => {
+    const filtros = {};
+    if (filtroUsuario.trim()) filtros.usuario = filtroUsuario.trim();
+    if (filtroFechaInicio) filtros.fechaInicio = filtroFechaInicio;
+    if (filtroFechaFin) filtros.fechaFin = filtroFechaFin;
+    if (filtroAccion) filtros.accion = filtroAccion;
+    cargar(filtros);
+  };
+
+  const limpiarFiltros = () => {
+    setFiltroUsuario('');
+    setFiltroFechaInicio('');
+    setFiltroFechaFin('');
+    setFiltroAccion('');
+    cargar();
+  };
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '--';
@@ -86,6 +120,71 @@ export default function PlanningLogs() {
         <div>
           <h1>Historial de actividad</h1>
           <p>Registro de todas las acciones realizadas sobre las ordenes</p>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="logs-filters">
+        <div className="logs-filters-row">
+          <div className="filter-group">
+            <label htmlFor="filtro-usuario">Usuario (ID)</label>
+            <input
+              id="filtro-usuario"
+              type="number"
+              placeholder="Ej: 1"
+              value={filtroUsuario}
+              onChange={(e) => setFiltroUsuario(e.target.value)}
+              className="filter-input"
+              min="1"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-fecha-inicio">Fecha inicio</label>
+            <input
+              id="filtro-fecha-inicio"
+              type="date"
+              value={filtroFechaInicio}
+              onChange={(e) => setFiltroFechaInicio(e.target.value)}
+              className="filter-input"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-fecha-fin">Fecha fin</label>
+            <input
+              id="filtro-fecha-fin"
+              type="date"
+              value={filtroFechaFin}
+              onChange={(e) => setFiltroFechaFin(e.target.value)}
+              className="filter-input"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-accion">Tipo de accion</label>
+            <select
+              id="filtro-accion"
+              value={filtroAccion}
+              onChange={(e) => setFiltroAccion(e.target.value)}
+              className="filter-input"
+            >
+              {ACCION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="logs-filters-actions">
+          <Button onClick={aplicarFiltros} variant="primary">
+            Filtrar
+          </Button>
+          <Button onClick={limpiarFiltros} variant="secondary">
+            Limpiar
+          </Button>
         </div>
       </div>
 

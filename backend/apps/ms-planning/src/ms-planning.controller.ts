@@ -27,8 +27,8 @@ export class PlanningController {
 
   // eliminar ordenes
   @MessagePattern('planning.eliminar')
-  eliminar(@Payload() data: { id: number }) {
-    return this.commandService.eliminar(data.id);
+  eliminar(@Payload() data: { id: number; userId: number }) {
+    return this.commandService.eliminar(data.id, data.userId);
   }
 
   //enviar a produccion
@@ -80,8 +80,8 @@ export class PlanningController {
   }
 
   @MessagePattern('planning.logs')
-  obtenerLogs() {
-    return this.queryService.obtenerLogs();
+  obtenerLogs(@Payload() data: { usuario?: number; fechaInicio?: string; fechaFin?: string; accion?: string }) {
+    return this.queryService.obtenerLogs(data);
   }
   
 }

@@ -26,5 +26,13 @@ export const planningApi = {
   generarNueva: (id, usuarioId) =>
     api.post(`${BASE}/${id}/generar-nueva`, { usuarioId }),
 
-  obtenerLogs: () => api.get(`${BASE}/logs`),
+  obtenerLogs: (filtros = {}) => {
+    const params = new URLSearchParams();
+    if (filtros.usuario) params.append('usuario', filtros.usuario);
+    if (filtros.fechaInicio) params.append('fechaInicio', filtros.fechaInicio);
+    if (filtros.fechaFin) params.append('fechaFin', filtros.fechaFin);
+    if (filtros.accion) params.append('accion', filtros.accion);
+    const query = params.toString();
+    return api.get(`${BASE}/logs${query ? `?${query}` : ''}`);
+  },
 };

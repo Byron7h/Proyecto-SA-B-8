@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Inject, Patch, Param, Get } from '@nestjs/common';
+import { Controller, Post, Body, Inject, Patch, Param, Get, Query } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
 @Controller('api/planning')
@@ -86,8 +86,18 @@ export class PlanningController {
   }
 
   @Get('logs')
-  obtenerLogs() {
-    return this.client.send('planning.logs', {});
+  obtenerLogs(
+    @Query('usuario') usuario?: string,
+    @Query('fechaInicio') fechaInicio?: string,
+    @Query('fechaFin') fechaFin?: string,
+    @Query('accion') accion?: string,
+  ) {
+    return this.client.send('planning.logs', {
+      usuario: usuario ? Number(usuario) : undefined,
+      fechaInicio,
+      fechaFin,
+      accion,
+    });
   }
 
   @Get(':id')

@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+// import { Inject } from '@nestjs/common'; // ms-produccion
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, ILike } from 'typeorm';
 import { RpcException } from '@nestjs/microservices';
+// import { ClientProxy } from '@nestjs/microservices'; // <-- ms-produccion
 
 import { Planificacion } from '../domain/entities/planificacion.entity';
 import { Estado } from '../domain/entities/estado.entity';
@@ -21,6 +23,10 @@ export class PlanningCommandService {
     private readonly estadoRepo: Repository<Estado>,
 
     private readonly logService: PlanificacionLogService,
+
+    // ms-produccion exista:
+    // @Inject('PRODUCCION_SERVICE')
+    // private readonly produccionClient: ClientProxy,
   ) {}
 
   // ===============================
@@ -61,6 +67,17 @@ export class PlanningCommandService {
   // crear planificaciones
   async create(dto: CreatePlanificacionDto, userId: number) {
     try {
+      // Validar que la fecha de vencimiento sea al menos mañana
+      const hoy = new Date();
+      const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+      const fechaStr = String(dto.fecha_vencimiento).split('T')[0];
+      if (fechaStr <= hoyStr) {
+        throw new RpcException({
+          statusCode: 400,
+          message: 'La fecha de vencimiento debe ser al menos el día de mañana',
+        });
+      }
+
       const year = new Date().getFullYear();
       const total = await this.planificacionRepo.count();
       //crear el numero de orden con el formato PLN-<total>-<year>
@@ -127,12 +144,27 @@ export class PlanningCommandService {
       comentario: 'Enviada a producción',
     });
 
+    // =====================================================
+    // EVENTO: Notificar a ms-produccion
+    // =====================================================
+    // this.produccionClient.emit('produccion.nuevaOrden', {
+    //   ordenId: ordenActualizada.id,
+    //   numeroOrden: ordenActualizada.numero_orden,
+    //   producto: ordenActualizada.producto,
+    //   cantidad: ordenActualizada.cantidad,
+    //   descripcion: ordenActualizada.descripcion,
+    //   enviadoPor: userId,
+    //   fechaEnvio: new Date(),
+    // });
+
     return ordenActualizada;
   }
 
   // ELIMINAR (CAMBIO DE ESTADO)
-  async eliminar(id: number) {
+  async eliminar(id: number, userId: number) {
     const orden = await this.buscarOrden(id);
+
+    const estadoAnterior = orden.estado; // guardar antes de cambiar
 
     const estadoEliminado = await this.obtenerEstado(
       ESTADOS.ELIMINADA,
@@ -142,10 +174,10 @@ export class PlanningCommandService {
 
     await this.logService.registrar({
       orden: orden,
-      estadoAnterior: orden.estado,
+      estadoAnterior,
       estadoNuevo: estadoEliminado,
-      accion: 'Orden eliminada',
-      userId: 1, // temporal hasta conectar auth
+      accion: 'Eliminacion',
+      userId,
       comentario: 'La orden ha sido marcada como eliminada',
     });
 
@@ -210,6 +242,19 @@ export class PlanningCommandService {
         statusCode: 400,
         message: 'La orden no está en estado modificando',
       });
+    }
+
+    // Validar que la fecha de vencimiento sea al menos mañana
+    if (dto.fecha_vencimiento) {
+      const hoy = new Date();
+      const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+      const fechaStr = String(dto.fecha_vencimiento).split('T')[0];
+      if (fechaStr <= hoyStr) {
+        throw new RpcException({
+          statusCode: 400,
+          message: 'La fecha de vencimiento debe ser al menos el día de mañana',
+        });
+      }
     }
 
     const estadoCreada = await this.obtenerEstado(
