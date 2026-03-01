@@ -1,6 +1,6 @@
 import api from './axios';
 
-const BASE = '/planning';
+const BASE = '/api/planning';
 
 export const planningApi = {
   obtenerCreadas: () => api.get(`${BASE}/creadas`),

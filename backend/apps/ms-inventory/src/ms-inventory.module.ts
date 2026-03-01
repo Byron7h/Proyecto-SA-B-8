@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
 import { Inventario } from './domain/entitites/inventario.entity';
 import { PedidoDistribucion } from './domain/entitites/pedidoDistribucion.entity';
 import { DetallePedido } from './domain/entitites/detallePedido.entity';
@@ -9,6 +10,7 @@ import { LogInventario } from './domain/entitites/logInventario.entity';
 import { InventarioService } from './services/inventario.service';
 import { PedidosService } from './services/pedido.service';
 import { LogsService } from './services/logs.service';
+import { InventarioCronService } from './services/inventario-cron.service';
 import { MsInventarioController } from './ms-inventory.controller';
 import { DatabaseModule } from './database/database.module';
 import { ConfigModule } from '@nestjs/config';
@@ -21,6 +23,8 @@ import { ConfigModule } from '@nestjs/config';
           envFilePath: 'apps/ms-inventory/.env',
         }),
     
+    ScheduleModule.forRoot(),
+
     DatabaseModule,
     TypeOrmModule.forFeature([
       Inventario,
@@ -32,7 +36,7 @@ import { ConfigModule } from '@nestjs/config';
     ]),
   ],
   controllers: [MsInventarioController],
-  providers: [InventarioService, PedidosService, LogsService],
+  providers: [InventarioService, PedidosService, LogsService, InventarioCronService],
 })
 export class MsInventarioModule {}
 

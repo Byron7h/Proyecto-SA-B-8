@@ -19,10 +19,18 @@ const navigation = [
     ],
   },
   {
+    section: 'Inventario',
+    items: [
+      { to: '/inventario/stock', label: 'Stock general', icon: 'box' },
+      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck' },
+      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus' },
+      { to: '/inventario/logs', label: 'Historial', icon: 'list' },
+    ],
+  },
+  {
     section: 'Otros modulos',
     items: [
       { to: '/produccion', label: 'Produccion', icon: 'factory', disabled: true },
-      { to: '/inventario', label: 'Inventario', icon: 'box', disabled: true },
       { to: '/calidad', label: 'Calidad', icon: 'shield', disabled: true },
     ],
   },
@@ -78,6 +86,21 @@ const icons = {
       <line x1="3" y1="6" x2="3.01" y2="6" />
       <line x1="3" y1="12" x2="3.01" y2="12" />
       <line x1="3" y1="18" x2="3.01" y2="18" />
+    </svg>
+  ),
+  alertTriangle: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  ),
+  truck: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="1" y="3" width="15" height="13" />
+      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+      <circle cx="5.5" cy="18.5" r="2.5" />
+      <circle cx="18.5" cy="18.5" r="2.5" />
     </svg>
   ),
 };
