@@ -33,3 +33,28 @@
   background-color: #F3E5F5;
   color: #6A1B9A;
 }
+
+.badge-disponible {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-agotado {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.badge-pendiente {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.badge-en_tránsito {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge-finalizado {
+  background-color: #E8F5E9;
+  color: #2E7D32;
+}

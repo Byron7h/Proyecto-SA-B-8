@@ -1,0 +1,198 @@
+import { useEffect, useState, useCallback } from 'react';
+import { inventarioApi } from '../../api/inventario';
+import DataTable from '../../components/ui/DataTable';
+import Loading from '../../components/ui/Loading';
+import Alert from '../../components/ui/Alert';
+import Button from '../../components/ui/Button';
+import '../../styles/pages.css';
+
+const ACCION_LABELS = {
+  LOTE_TRASLADADO: 'Lote trasladado',
+  STOCK_ACTUALIZADO: 'Stock actualizado',
+  STOCK_DESCONTADO: 'Stock descontado',
+  NOTIFICACION_BAJO_STOCK: 'Notificacion bajo stock',
+  PEDIDO_CREADO: 'Pedido creado',
+  PEDIDO_ENVIADO: 'Pedido enviado',
+  PEDIDO_FINALIZADO: 'Pedido finalizado',
+};
+
+const ACCION_OPTIONS = [
+  { value: '', label: 'Todas las acciones' },
+  { value: 'LOTE_TRASLADADO', label: 'Lote trasladado' },
+  { value: 'STOCK_ACTUALIZADO', label: 'Stock actualizado' },
+  { value: 'STOCK_DESCONTADO', label: 'Stock descontado' },
+  { value: 'NOTIFICACION_BAJO_STOCK', label: 'Notificacion bajo stock' },
+  { value: 'PEDIDO_CREADO', label: 'Pedido creado' },
+  { value: 'PEDIDO_ENVIADO', label: 'Pedido enviado' },
+  { value: 'PEDIDO_FINALIZADO', label: 'Pedido finalizado' },
+];
+
+export default function InventarioLogs() {
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const [filtroUsuario, setFiltroUsuario] = useState('');
+  const [filtroFechaInicio, setFiltroFechaInicio] = useState('');
+  const [filtroFechaFin, setFiltroFechaFin] = useState('');
+  const [filtroAccion, setFiltroAccion] = useState('');
+
+  const cargar = useCallback(async (filtros = {}) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const { data } = await inventarioApi.obtenerLogs(filtros);
+      setLogs(data);
+    } catch {
+      setError('No se pudieron cargar los logs');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const aplicarFiltros = () => {
+    const filtros = {};
+    if (filtroUsuario.trim()) filtros.usuarioId = filtroUsuario.trim();
+    if (filtroFechaInicio) filtros.fechaInicio = filtroFechaInicio;
+    if (filtroFechaFin) filtros.fechaFin = filtroFechaFin;
+    if (filtroAccion) filtros.accion = filtroAccion;
+    cargar(filtros);
+  };
+
+  const limpiarFiltros = () => {
+    setFiltroUsuario('');
+    setFiltroFechaInicio('');
+    setFiltroFechaFin('');
+    setFiltroAccion('');
+    cargar();
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '--';
+    return new Date(dateStr).toLocaleDateString('es-GT', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const columns = [
+    {
+      key: 'fecha_registro',
+      label: 'Fecha',
+      render: (row) => formatDate(row.fecha_registro),
+    },
+    { key: 'entidad', label: 'Entidad' },
+    { key: 'entidad_id', label: 'ID' },
+    {
+      key: 'accion',
+      label: 'Accion',
+      render: (row) => ACCION_LABELS[row.accion] || row.accion,
+    },
+    {
+      key: 'estado_anterior',
+      label: 'Estado anterior',
+      render: (row) => row.estado_anterior || '--',
+    },
+    {
+      key: 'estado_nuevo',
+      label: 'Estado nuevo',
+      render: (row) => row.estado_nuevo || '--',
+    },
+    { key: 'comentario', label: 'Comentario' },
+    { key: 'realizado_por', label: 'Usuario' },
+  ];
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <h1>Historial de inventario</h1>
+          <p>Registro de todas las acciones sobre inventario y pedidos</p>
+        </div>
+      </div>
+
+      <div className="logs-filters">
+        <div className="logs-filters-row">
+          <div className="filter-group">
+            <label htmlFor="filtro-usuario-inv">Usuario (ID)</label>
+            <input
+              id="filtro-usuario-inv"
+              type="number"
+              placeholder="Ej: 1"
+              value={filtroUsuario}
+              onChange={(e) => setFiltroUsuario(e.target.value)}
+              className="filter-input"
+              min="1"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-fecha-inicio-inv">Fecha inicio</label>
+            <input
+              id="filtro-fecha-inicio-inv"
+              type="date"
+              value={filtroFechaInicio}
+              onChange={(e) => setFiltroFechaInicio(e.target.value)}
+              className="filter-input"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-fecha-fin-inv">Fecha fin</label>
+            <input
+              id="filtro-fecha-fin-inv"
+              type="date"
+              value={filtroFechaFin}
+              onChange={(e) => setFiltroFechaFin(e.target.value)}
+              className="filter-input"
+            />
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="filtro-accion-inv">Tipo de accion</label>
+            <select
+              id="filtro-accion-inv"
+              value={filtroAccion}
+              onChange={(e) => setFiltroAccion(e.target.value)}
+              className="filter-input"
+            >
+              {ACCION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="logs-filters-actions">
+          <Button onClick={aplicarFiltros} variant="primary">
+            Filtrar
+          </Button>
+          <Button onClick={limpiarFiltros} variant="secondary">
+            Limpiar
+          </Button>
+        </div>
+      </div>
+
+      {error && <Alert type="error">{error}</Alert>}
+
+      {loading ? (
+        <Loading message="Cargando historial..." />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={logs}
+          emptyMessage="No hay registros de actividad"
+        />
+      )}
+    </div>
+  );
+}

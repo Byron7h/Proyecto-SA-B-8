@@ -7,6 +7,12 @@ import PlanningEdit from './pages/planning/PlanningEdit';
 import PlanningExpired from './pages/planning/PlanningExpired';
 import PlanningProduction from './pages/planning/PlanningProduction';
 import PlanningLogs from './pages/planning/PlanningLogs';
+import StockList from './pages/inventario/StockList';
+import StockBajo from './pages/inventario/StockBajo';
+//import PedidosList from './pages/inventario/PedidosList';
+//import PedidoCreate from './pages/inventario/PedidoCreate';
+//import PedidoDetalle from './pages/inventario/PedidoDetalle';
+import InventarioLogs from './pages/inventario/InventarioLogs';
 
 function App() {
   return (
@@ -19,6 +25,9 @@ function App() {
         <Route path="/planificacion/caducadas" element={<PlanningExpired />} />
         <Route path="/planificacion/logs" element={<PlanningLogs />} />
         <Route path="/planificacion/:id/editar" element={<PlanningEdit />} />
+        <Route path="/inventario/stock" element={<StockList />} />
+        <Route path="/inventario/bajo-stock" element={<StockBajo />} />
+        <Route path="/inventario/logs" element={<InventarioLogs />} />
       </Route>
     </Routes>
   );
