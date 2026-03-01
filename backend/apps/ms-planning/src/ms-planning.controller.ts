@@ -80,8 +80,8 @@ export class PlanningController {
   }
 
   @MessagePattern('planning.logs')
-  obtenerLogs() {
-    return this.queryService.obtenerLogs();
+  obtenerLogs(@Payload() data: { usuario?: number; fechaInicio?: string; fechaFin?: string; accion?: string }) {
+    return this.queryService.obtenerLogs(data);
   }
   
 }

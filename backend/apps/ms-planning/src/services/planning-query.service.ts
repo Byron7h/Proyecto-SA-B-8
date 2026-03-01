@@ -113,10 +113,32 @@ export class PlanningQueryService {
         });
     }
 
-    async obtenerLogs() {
-        return await this.logRepo.find({
-            relations: ['orden', 'estado_anterior', 'estado_nuevo'],
-            order: { fecha_registro: 'DESC' },
-        });
+    async obtenerLogs(filtros?: { usuario?: number; fechaInicio?: string; fechaFin?: string; accion?: string }) {
+        const qb = this.logRepo.createQueryBuilder('log')
+            .leftJoinAndSelect('log.orden', 'orden')
+            .leftJoinAndSelect('log.estado_anterior', 'estado_anterior')
+            .leftJoinAndSelect('log.estado_nuevo', 'estado_nuevo');
+
+        if (filtros?.usuario) {
+            qb.andWhere('log.realizado_por = :usuario', { usuario: filtros.usuario });
+        }
+
+        if (filtros?.fechaInicio) {
+            qb.andWhere('log.fecha_registro >= :fechaInicio', { fechaInicio: filtros.fechaInicio });
+        }
+
+        if (filtros?.fechaFin) {
+            const fin = new Date(filtros.fechaFin);
+            fin.setDate(fin.getDate() + 1);
+            qb.andWhere('log.fecha_registro < :fechaFin', { fechaFin: fin.toISOString().split('T')[0] });
+        }
+
+        if (filtros?.accion) {
+            qb.andWhere('log.accion = :accion', { accion: filtros.accion });
+        }
+
+        qb.orderBy('log.fecha_registro', 'DESC');
+
+        return await qb.getMany();
     }
 }
