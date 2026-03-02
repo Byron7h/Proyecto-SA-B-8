@@ -64,25 +64,25 @@ export class NotificationsService {
         file: 'auth/confirm-email.html',
         title: 'Confirma tu cuenta',
         subject: 'Confirma tu cuenta',
-        text: `Hola ${variables.username ?? ''}, confirma tu cuenta: ${variables.actionUrl ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nGracias por registrarte en ${process.env.COMPANY_NAME ?? 'Pharm USAC'}.\n\nConfirma tu cuenta aquí:\n${variables.actionUrl ?? ''}\n\nSi no solicitaste esta acción, ignora este mensaje.`,
       },
       'auth.password-setup': {
         file: 'auth/password-setup.html',
         title: 'Define tu contraseña inicial',
         subject: 'Define tu contraseña inicial',
-        text: `Hola ${variables.username ?? ''}, define tu contraseña inicial: ${variables.actionUrl ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nTu cuenta ya fue verificada.\nDefine tu contraseña inicial aquí:\n${variables.actionUrl ?? ''}\n\nEste enlace expira en pocos minutos por seguridad.`,
       },
       'auth.password-recovery': {
         file: 'auth/password-recovery.html',
         title: 'Recuperación de contraseña',
         subject: 'Recuperación de contraseña',
-        text: `Hola ${variables.username ?? ''}, restablece tu contraseña: ${variables.actionUrl ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nRecibimos una solicitud para restablecer tu contraseña.\nContinúa aquí:\n${variables.actionUrl ?? ''}\n\nSi no hiciste esta solicitud, ignora este correo.`,
       },
       'auth.password-changed': {
         file: 'auth/password-changed.html',
         title: 'Contraseña modificada',
         subject: 'Contraseña modificada',
-        text: `Hola ${variables.username ?? ''}, tu contraseña ha sido modificada exitosamente.`,
+        text: `Hola ${variables.username ?? ''},\n\nTu contraseña fue modificada exitosamente.\nSi no reconoces este cambio, comunícate con soporte de inmediato.`,
       },
     };
 
@@ -101,6 +101,7 @@ export class NotificationsService {
       ...variables,
       title: template.title,
       content,
+      companyName: process.env.COMPANY_NAME ?? 'Pharm USAC',
     });
 
     return {
