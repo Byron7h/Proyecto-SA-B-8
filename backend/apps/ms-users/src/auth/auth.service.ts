@@ -15,7 +15,7 @@ import { AuthResendVerificationDto } from './dto/resend-verification.dto';
 import { AuthResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { AuthForgotPasswordDto } from './dto/forgot-password.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
-import { MailService } from './mail.service';
+import { NotificationsClient } from '../notifications/notifications.client';
 
 type VerificationTokenType =
   | 'EMAIL_VERIFICATION'
@@ -38,7 +38,7 @@ export class AuthService {
     private readonly verificationTokenRepository: Repository<VerificationTokenEntity>,
     private readonly jwtService: JwtService,
     private readonly logsService: LogsService,
-    private readonly mailService: MailService,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   /** Autentica usuario activo y emite JWT de acceso. */
@@ -186,7 +186,7 @@ export class AuthService {
         10 * 60 * 1000,
       );
 
-    await this.mailService.sendConfirmationEmail(
+    await this.notificationsClient.sendConfirmationEmail(
       user.email,
       user.username,
       verificationToken,
@@ -225,7 +225,7 @@ export class AuthService {
         30 * 60 * 1000,
       );
 
-    await this.mailService.sendPasswordSetupEmail(
+    await this.notificationsClient.sendPasswordSetupEmail(
       user.email,
       user.username,
       setupPasswordToken,
@@ -270,7 +270,7 @@ export class AuthService {
       resetToken,
     );
 
-    await this.mailService.sendPasswordRecoveryEmail(
+    await this.notificationsClient.sendPasswordRecoveryEmail(
       user.email,
       user.username,
       resetToken,
@@ -337,7 +337,7 @@ export class AuthService {
     await this.userRepository.save(resetToken.user);
     await this.verificationTokenRepository.save(resetToken);
 
-    await this.mailService.sendPasswordChangedConfirmationEmail(
+    await this.notificationsClient.sendPasswordChangedConfirmationEmail(
       resetToken.user.email,
       resetToken.user.username,
     );

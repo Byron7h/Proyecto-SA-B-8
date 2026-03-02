@@ -37,6 +37,25 @@
         "tsConfigPath": "apps/ms-inventory/tsconfig.app.json"
       }
     },
+    "ms-notifications": {
+      "type": "application",
+      "root": "apps/ms-notifications",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-notifications/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-notifications/tsconfig.app.json",
+        "assets": [
+          {
+            "include": "src/templates/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          },
+          {
+            "include": "src/assets/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          }
+        ]
+      }
+    },
     "ms-planning": {
       "type": "application",
       "root": "apps/ms-planning",
@@ -44,6 +63,15 @@
       "sourceRoot": "apps/ms-planning/src",
       "compilerOptions": {
         "tsConfigPath": "apps/ms-planning/tsconfig.app.json"
+      }
+    },
+    "ms-production": {
+      "type": "application",
+      "root": "apps/ms-production",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-production/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-production/tsconfig.app.json"
       }
     },
     "ms-quality": {
@@ -62,15 +90,6 @@
       "sourceRoot": "apps/ms-users/src",
       "compilerOptions": {
         "tsConfigPath": "apps/ms-users/tsconfig.app.json"
-      }
-    },
-    "ms-production": {
-      "type": "application",
-      "root": "apps/ms-production",
-      "entryFile": "main",
-      "sourceRoot": "apps/ms-production/src",
-      "compilerOptions": {
-        "tsConfigPath": "apps/ms-production/tsconfig.app.json"
       }
     }
   }

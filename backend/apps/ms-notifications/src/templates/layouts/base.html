@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{{title}}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef2ff;font-family:Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2ff;padding:24px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+            <tr>
+              <td align="center" style="padding:24px;background:#1e293b;">
+                <img src="cid:company-logo" alt="Logo" style="height:48px;display:block;" />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px;color:#0f172a;line-height:1.65;font-size:15px;">
+                <h2 style="margin:0 0 16px 0;font-size:22px;color:#0f172a;">{{title}}</h2>
+                {{content}}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 28px;background:#f8fafc;color:#64748b;font-size:12px;line-height:1.5;">
+                Este correo fue generado automáticamente por {{companyName}}.<br />
+                Si necesitas ayuda, comunícate con soporte.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
