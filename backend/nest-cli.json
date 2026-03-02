@@ -45,6 +45,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/ms-planning/tsconfig.app.json"
       }
+    },
+    "ms-quality": {
+      "type": "application",
+      "root": "apps/ms-quality",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-quality/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-quality/tsconfig.app.json"
+      }
     }
   }
 }
