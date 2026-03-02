@@ -63,6 +63,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/ms-users/tsconfig.app.json"
       }
+    },
+    "ms-production": {
+      "type": "application",
+      "root": "apps/ms-production",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-production/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-production/tsconfig.app.json"
+      }
     }
   }
 }
