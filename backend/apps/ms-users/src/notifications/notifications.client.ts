@@ -4,9 +4,8 @@ import { firstValueFrom } from 'rxjs';
 
 type MailPayload = {
   to: string;
-  subject: string;
-  text: string;
-  html: string;
+  templateKey: string;
+  variables: Record<string, string>;
 };
 
 @Injectable()
@@ -25,9 +24,11 @@ export class NotificationsClient {
 
     await this.sendMail({
       to,
-      subject: 'Confirma tu cuenta',
-      text: `Hola ${username}, confirma tu cuenta: ${confirmationUrl}`,
-      html: `<p>Hola ${username},</p><p>Confirma tu cuenta:</p><a href="${confirmationUrl}">Confirmar cuenta</a>`,
+      templateKey: 'auth.confirm-email',
+      variables: {
+        username,
+        actionUrl: confirmationUrl,
+      },
     });
   }
 
@@ -41,9 +42,11 @@ export class NotificationsClient {
 
     await this.sendMail({
       to,
-      subject: 'Define tu contraseña inicial',
-      text: `Hola ${username}, define tu contraseña inicial: ${setupUrl}`,
-      html: `<p>Hola ${username},</p><p>Define tu contraseña inicial:</p><a href="${setupUrl}">Definir contraseña</a>`,
+      templateKey: 'auth.password-setup',
+      variables: {
+        username,
+        actionUrl: setupUrl,
+      },
     });
   }
 
@@ -57,9 +60,11 @@ export class NotificationsClient {
 
     await this.sendMail({
       to,
-      subject: 'Recuperación de contraseña',
-      text: `Hola ${username}, restablece tu contraseña: ${recoveryUrl}`,
-      html: `<p>Hola ${username},</p><p>Restablece tu contraseña:</p><a href="${recoveryUrl}">Restablecer contraseña</a>`,
+      templateKey: 'auth.password-recovery',
+      variables: {
+        username,
+        actionUrl: recoveryUrl,
+      },
     });
   }
 
@@ -69,9 +74,10 @@ export class NotificationsClient {
   ): Promise<void> {
     await this.sendMail({
       to,
-      subject: 'Contraseña modificada',
-      text: `Hola ${username}, tu contraseña ha sido modificada exitosamente.`,
-      html: `<p>Hola ${username},</p><p>Tu contraseña ha sido modificada exitosamente.</p>`,
+      templateKey: 'auth.password-changed',
+      variables: {
+        username,
+      },
     });
   }
 

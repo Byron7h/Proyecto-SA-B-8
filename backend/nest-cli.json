@@ -43,7 +43,17 @@
       "entryFile": "main",
       "sourceRoot": "apps/ms-notifications/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/ms-notifications/tsconfig.app.json"
+        "tsConfigPath": "apps/ms-notifications/tsconfig.app.json",
+        "assets": [
+          {
+            "include": "src/templates/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          },
+          {
+            "include": "src/assets/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          }
+        ]
       }
     },
     "ms-planning": {
