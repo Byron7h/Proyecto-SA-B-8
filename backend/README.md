@@ -1,98 +1,136 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Documentación: ms-users
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+## 1) Propósito del microservicio
+`ms-users` centraliza la gestión de:
+- Autenticación (`login`, validación de token, verificación de correo, recuperación/reset de contraseña).
+- Usuarios (creación de empleados/clientes, perfil, actualización, listado).
+- Ciclo de vida del usuario (desactivar/reactivar).
+- Catálogo de roles.
+- Auditoría de actividad (logs).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Está pensado para trabajar detrás del `api-gateway`, que expone HTTP y enruta por NATS.
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 2) Arquitectura (alto nivel)
+- **API Gateway**: recibe HTTP, agrega `requestMeta` (`ipAddress`, `userAgent`), valida contexto de autenticación y envía mensajes NATS.
+- **ms-users**: ejecuta reglas de negocio y persiste en PostgreSQL con TypeORM.
+- **NATS**: transporte entre gateway y microservicio.
 
-## Project setup
+### Subdominios 
+Se definieron estos subdominios para mantener responsabilidades claras y bajo acoplamiento:
+
+- `users/`: núcleo funcional del dominio (altas, perfil, estado y roles).
+- `auth/`: autenticación y ciclo de tokens sobre usuarios internos del sistema.
+- `log/`: auditoría desacoplada para trazabilidad y soporte.
+- `database/`: configuración de persistencia aislada del negocio.
+
+
+`auth` se mantuvo dentro de `ms-users` porque depende directamente del agregado `User` (estado, rol, verificación de correo, contraseña y tokens). Esta decisión reduce complejidad operativa y evita llamadas entre microservicios para operaciones base como `login` y `validateToken`.
+
+Además, en este proyecto **no se utiliza OAuth externo ni federación de identidad**; por lo tanto, no se requiere (por ahora) un microservicio independiente de identidad.
+
+
+
+---
+
+## 3) Configuración de base de datos
+Archivo: `apps/ms-users/src/database/database.module.ts`
+
+Configuración:
+- `DATABASE_URL_USERS`: URL de conexión PostgreSQL.
+- `DATABASE_SYNCHRONIZE_USERS`: `true/false` para `synchronize`.
+- `autoLoadEntities: true`.
+
+### ERD
+![](../docs/imgs/pharm_users_db.png)
+---
+
+## 4) Reglas de negocio clave
+
+### 4.1 Autenticación
+- Solo usuarios `ACTIVE` pueden iniciar sesión.
+- `validateToken` también rechaza usuarios inactivos o pendientes.
+- El JWT incluye: `sub`, `username`, `email`, `rol`.
+
+### 4.2 Perfil de usuario
+- El perfil se obtiene por el usuario autenticado (resuelto desde token en gateway).
+- `updateProfile` aplica reglas por tipo:
+  - **Interno**: puede actualizar `email`, `phone`, `address`.
+  - **Cliente**: puede actualizar `email`, `phone`, `address`, `nit`, `username`.
+
+### 4.3 Desactivación / reactivación
+- “Eliminar usuario” = **soft delete**: cambia a `INACTIVE`.
+- Se registra:
+  - `deactivated_at`
+  - `deactivation_reason`
+- Reactivar usuario:
+  - solo permitido para rol `ADMIN`.
+  - limpia campos de desactivación y cambia a `ACTIVE`.
+
+### 4.4 Roles
+- Existe endpoint para listar catálogo de roles (id, nombre, descripción, área, fecha).
+
+### 4.5 Auditoría
+- Operaciones relevantes registran log en `activity_logs`.
+- Existe endpoint de consulta de logs con filtros y paginación.
+
+---
+
+## 5) Patrones NATS principales
+
+### Auth
+- `users.auth.login`
+- `users.auth.verify.email`
+- `users.auth.resend.verification`
+- `users.auth.resend.password.setup`
+- `users.auth.set.initial.password`
+- `users.auth.validate.token`
+- `users.auth.forgot.password`
+- `users.auth.reset.password`
+
+### Users
+- `users.create.employee`
+- `users.create.client`
+- `users.get.profile`
+- `users.update.profile`
+- `users.list`
+- `users.roles.list`
+- `users.deactivate`
+- `users.reactivate`
+
+### Logs
+- `users.log.activity`
+- `users.log.list`
+
+---
+
+## 7) Uso rápido en local
+Desde `backend/`:
 
 ```bash
-$ npm install
+npm install
+npm run start:dev:ms-users
 ```
 
-## Compile and run the project
+Se debe de tener:
+- PostgreSQL disponible con `DATABASE_URL_USERS`.
+- NATS disponible en `nats://localhost:4222`.
 
-```bash
-# development
-$ npm run start
+Para pruebas manuales, usar:
+- `backend/pruebas.http`
 
-# watch mode
-$ npm run start:dev
+---
 
-# production mode
-$ npm run start:prod
+## 7) Contrato de respuesta (convención)
+La mayoría de operaciones retornan:
+
+```json
+{
+  "statusCode": 200,
+  "message": "...",
+  "data": { }
+}
 ```
 
-## Run tests
-
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Errores de negocio se retornan como `RpcException` y el gateway los transforma a HTTP con `statusCode` y `message`.
