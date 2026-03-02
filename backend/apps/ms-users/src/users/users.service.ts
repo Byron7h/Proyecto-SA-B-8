@@ -5,8 +5,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
 import { VerificationTokenEntity } from '../auth/entities/verification-token.entity';
-import { MailService } from '../auth/mail.service';
 import { LogsService } from '../log/logs.service';
+import { NotificationsClient } from '../notifications/notifications.client';
 import { UserStatus, UserType } from './constants/user.constants';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
@@ -64,7 +64,7 @@ export class UsersService {
     @InjectRepository(VerificationTokenEntity)
     private readonly verificationTokenRepository: Repository<VerificationTokenEntity>,
     private readonly logsService: LogsService,
-    private readonly mailService: MailService,
+    private readonly notificationsClient: NotificationsClient,
   ) {}
 
   /** Crea un usuario interno con rol asignado y envío de verificación por correo. */
@@ -645,7 +645,7 @@ export class UsersService {
       }),
     );
 
-    await this.mailService.sendConfirmationEmail(
+    await this.notificationsClient.sendConfirmationEmail(
       user.email,
       user.username,
       verificationToken,

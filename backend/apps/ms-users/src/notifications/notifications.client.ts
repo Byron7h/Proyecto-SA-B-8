@@ -1,28 +1,29 @@
-import { Injectable } from '@nestjs/common';
-import nodemailer, { Transporter } from 'nodemailer';
+import { Inject, Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+
+type MailPayload = {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+};
 
 @Injectable()
-export class MailService {
-  private readonly transporter: Transporter;
+export class NotificationsClient {
+  constructor(
+    @Inject('MS_NOTIFICATIONS_CLIENT') private readonly mailClient: ClientProxy,
+  ) {}
 
-  constructor() {
-    this.transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: process.env.EMAIL,
-        pass: process.env.PASS_APP,
-      },
-    });
-  }
-
-  async sendConfirmationEmail(to: string, username: string, token: string) {
+  async sendConfirmationEmail(
+    to: string,
+    username: string,
+    token: string,
+  ): Promise<void> {
     const domain = process.env.DOMAIN ?? 'localhost:30080';
     const confirmationUrl = `http://${domain}/api/auth/verify.email?token=${token}`;
 
-    await this.transporter.sendMail({
-      from: process.env.EMAIL,
+    await this.sendMail({
       to,
       subject: 'Confirma tu cuenta',
       text: `Hola ${username}, confirma tu cuenta: ${confirmationUrl}`,
@@ -30,12 +31,15 @@ export class MailService {
     });
   }
 
-  async sendPasswordSetupEmail(to: string, username: string, token: string) {
+  async sendPasswordSetupEmail(
+    to: string,
+    username: string,
+    token: string,
+  ): Promise<void> {
     const domain = process.env.DOMAIN ?? 'localhost:30080';
     const setupUrl = `http://${domain}/api/auth/set.initial.password?token=${token}`;
 
-    await this.transporter.sendMail({
-      from: process.env.EMAIL,
+    await this.sendMail({
       to,
       subject: 'Define tu contraseña inicial',
       text: `Hola ${username}, define tu contraseña inicial: ${setupUrl}`,
@@ -43,12 +47,15 @@ export class MailService {
     });
   }
 
-  async sendPasswordRecoveryEmail(to: string, username: string, token: string) {
+  async sendPasswordRecoveryEmail(
+    to: string,
+    username: string,
+    token: string,
+  ): Promise<void> {
     const domain = process.env.DOMAIN ?? 'localhost:30080';
     const recoveryUrl = `http://${domain}/api/auth/reset.password?token=${token}`;
 
-    await this.transporter.sendMail({
-      from: process.env.EMAIL,
+    await this.sendMail({
       to,
       subject: 'Recuperación de contraseña',
       text: `Hola ${username}, restablece tu contraseña: ${recoveryUrl}`,
@@ -56,13 +63,21 @@ export class MailService {
     });
   }
 
-  async sendPasswordChangedConfirmationEmail(to: string, username: string) {
-    await this.transporter.sendMail({
-      from: process.env.EMAIL,
+  async sendPasswordChangedConfirmationEmail(
+    to: string,
+    username: string,
+  ): Promise<void> {
+    await this.sendMail({
       to,
       subject: 'Contraseña modificada',
       text: `Hola ${username}, tu contraseña ha sido modificada exitosamente.`,
       html: `<p>Hola ${username},</p><p>Tu contraseña ha sido modificada exitosamente.</p>`,
     });
+  }
+
+  private async sendMail(payload: MailPayload): Promise<void> {
+    await firstValueFrom(
+      this.mailClient.send('notifications.email.send', payload),
+    );
   }
 }
