@@ -191,6 +191,7 @@ Reglas de negocio:
 ```typescript
 {
   comentario?: string;
+  unidad?: string; // requerido por inventario (ej: "unidad", "caja", "blister")
 }
 ```
 
@@ -215,12 +216,15 @@ Evento emitido al finalizar un lote:
 ```typescript
 // Subject: 'lote_finalizado'
 // ms-quality escucha con @EventPattern('lote_finalizado')
+// y puede reenviar este mismo payload a @EventPattern('inventory.batches.receive')
 {
-  loteId: number;
-  correlativo: string;
-  nombreProducto: string;
-  cantidad: number;
-  fechaCaducidad: Date;
+  nombreProducto: string;   // nombre_producto
+  tipoProducto: string;     // tipo_producto
+  cantidad: number;         // cantidad
+  unidad: string;           // unidad
+  numeroLote: string;       // numero_lote (correlativo)
+  fechaVencimiento: string; // fecha_vencimiento (ISO string)
+  usuarioId: number;        // creado_por
 }
 ```
 
