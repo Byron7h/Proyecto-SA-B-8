@@ -109,7 +109,7 @@ export default function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <h1>PharmFlow</h1>
+        <h1>PHARM – USAC.SA</h1>
         <span>Sistema de Gestion</span>
       </div>
 

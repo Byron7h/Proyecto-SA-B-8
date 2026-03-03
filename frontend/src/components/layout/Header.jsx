@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import './Header.css';
 
 const PAGE_TITLES = {
@@ -26,21 +27,25 @@ function getTitle(pathname) {
     return 'Detalle del pedido';
   }
 
-  return 'PharmFlow';
+  return 'PHARM – USAC.SA';
 }
 
 export default function Header() {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
   const title = getTitle(pathname);
+  const username = user?.username || 'Usuario';
+  const initial = username.charAt(0).toUpperCase();
 
   return (
     <header className="header">
       <h2 className="header-title">{title}</h2>
       <div className="header-right">
         <div className="header-user">
-          <div className="header-avatar">U</div>
-          <span>Usuario</span>
+          <div className="header-avatar">{initial}</div>
+          <span>{username}</span>
         </div>
+        <button className="header-logout" type="button" onClick={logout}>Salir</button>
       </div>
     </header>
   );
