@@ -1,9 +1,7 @@
-import { Injectable } from '@nestjs/common';
-// import { Inject } from '@nestjs/common'; // ms-produccion
+import { Injectable, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, ILike } from 'typeorm';
-import { RpcException } from '@nestjs/microservices';
-// import { ClientProxy } from '@nestjs/microservices'; // <-- ms-produccion
+import { RpcException, ClientProxy } from '@nestjs/microservices';
 
 import { Planificacion } from '../domain/entities/planificacion.entity';
 import { Estado } from '../domain/entities/estado.entity';
@@ -24,9 +22,8 @@ export class PlanningCommandService {
 
     private readonly logService: PlanificacionLogService,
 
-    // ms-produccion exista:
-    // @Inject('PRODUCCION_SERVICE')
-    // private readonly produccionClient: ClientProxy,
+    @Inject('PRODUCCION_SERVICE')
+    private readonly produccionClient: ClientProxy,
   ) {}
 
   // ===============================
@@ -144,18 +141,13 @@ export class PlanningCommandService {
       comentario: 'Enviada a producción',
     });
 
-    // =====================================================
-    // EVENTO: Notificar a ms-produccion
-    // =====================================================
-    // this.produccionClient.emit('produccion.nuevaOrden', {
-    //   ordenId: ordenActualizada.id,
-    //   numeroOrden: ordenActualizada.numero_orden,
-    //   producto: ordenActualizada.producto,
-    //   cantidad: ordenActualizada.cantidad,
-    //   descripcion: ordenActualizada.descripcion,
-    //   enviadoPor: userId,
-    //   fechaEnvio: new Date(),
-    // });
+    // ── Notificar a ms-produccion vía NATS (fire-and-forget) ──
+    this.produccionClient.emit('orden_enviada_a_produccion', {
+      noOrden: ordenActualizada.numero_orden,
+      descripcion: ordenActualizada.descripcion,
+      productoAProducir: ordenActualizada.producto,
+      fechaLimite: ordenActualizada.fecha_vencimiento.toISOString(),
+    });
 
     return ordenActualizada;
   }

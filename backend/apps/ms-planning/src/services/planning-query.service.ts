@@ -79,7 +79,6 @@ export class PlanningQueryService {
                     estado: In([
                         ESTADOS.CREADA,
                         ESTADOS.MODIFICANDO,
-                        ESTADOS.PARA_PRODUCIR,
                     ]),
                 },
             },
