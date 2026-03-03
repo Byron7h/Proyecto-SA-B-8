@@ -4,7 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { OrdenesController } from './ordenes.controller';
 import { OrdenesService } from './ordenes.service';
 import { OrdenProduccion } from './entities/orden.entity';
-import { LogsModule } from '../logs/logs.module'; // ← necesario para inyectar LogsService
+import { LogsModule } from '../log/logs.module'; // ← necesario para inyectar LogsService
 
 @Module({
   imports: [

@@ -16,7 +16,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Formula } from './entities/formula.entity';
 import { CreateFormulaDto, UpdateFormulaDto } from './dto/formula.dto';
-import { LogsService } from '../logs/logs.service';
+import { LogsService } from '../log/logs.service';
 
 @Injectable()
 export class FormulasService {

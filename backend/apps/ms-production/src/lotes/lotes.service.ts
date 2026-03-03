@@ -25,7 +25,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { Lote } from './entities/lote.entity';
 import { CreateLoteDto, UpdateLoteDto, FinalizarLoteDto } from './dto/lote.dto';
 import { FormulasService } from '../formulas/formulas.service';
-import { LogsService } from '../logs/logs.service';
+import { LogsService } from '../log/logs.service';
 
 @Injectable()
 export class LotesService {

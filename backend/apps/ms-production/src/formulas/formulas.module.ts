@@ -13,7 +13,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FormulasController } from './formulas.controller';
 import { FormulasService } from './formulas.service';
 import { Formula } from './entities/formula.entity';
-import { LogsModule } from '../logs/logs.module';
+import { LogsModule } from '../log/logs.module';
 
 @Module({
   imports: [

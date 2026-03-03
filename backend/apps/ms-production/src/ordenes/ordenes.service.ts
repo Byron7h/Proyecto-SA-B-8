@@ -16,7 +16,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { OrdenProduccion } from './entities/orden.entity';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { LogsService } from '../logs/logs.service';
+import { LogsService } from '../log/logs.service';
 
 @Injectable()
 export class OrdenesService {
