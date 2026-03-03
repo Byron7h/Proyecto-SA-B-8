@@ -14,12 +14,12 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { FormulasModule } from './formulas/formulas.module';
 import { LotesModule } from './lotes/lotes.module';
 import { OrdenesModule } from './ordenes/ordenes.module';
-import { LogsModule } from './logs/logs.module';
+import { LogsModule } from './log/logs.module';
 
 import { Formula } from './formulas/entities/formula.entity';
 import { Lote } from './lotes/entities/lote.entity';
 import { OrdenProduccion } from './ordenes/entities/orden.entity';
-import { Log } from './logs/entities/log.entity';
+import { Log } from './log/entities/log.entity';
 
 @Module({
   imports: [

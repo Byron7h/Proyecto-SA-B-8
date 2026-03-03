@@ -10,7 +10,7 @@ import { LotesController } from './lotes.controller';
 import { LotesService } from './lotes.service';
 import { Lote } from './entities/lote.entity';
 import { FormulasModule } from '../formulas/formulas.module';
-import { LogsModule } from '../logs/logs.module';
+import { LogsModule } from '../log/logs.module';
 
 @Module({
   imports: [
