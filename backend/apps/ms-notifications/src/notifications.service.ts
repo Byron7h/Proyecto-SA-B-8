@@ -13,8 +13,24 @@ type RenderedTemplate = {
 @Injectable()
 export class NotificationsService {
   private readonly transporter: Transporter;
-  private readonly templatesDir = join(__dirname, 'templates');
-  private readonly logoPath = join(__dirname, 'assets', 'images', 'logo.svg');
+  private readonly templatesDir = this.resolveExistingPath([
+    join(__dirname, 'templates'),
+    join(__dirname, 'src', 'templates'),
+    join(process.cwd(), 'apps', 'ms-notifications', 'src', 'templates'),
+  ]);
+  private readonly logoPath = this.resolveExistingPath([
+    join(__dirname, 'assets', 'images', 'logo.svg'),
+    join(__dirname, 'src', 'assets', 'images', 'logo.svg'),
+    join(
+      process.cwd(),
+      'apps',
+      'ms-notifications',
+      'src',
+      'assets',
+      'images',
+      'logo.svg',
+    ),
+  ]);
 
   constructor() {
     this.transporter = nodemailer.createTransport({
@@ -123,6 +139,16 @@ export class NotificationsService {
   private readTemplateFile(relativePath: string): string {
     const fullPath = join(this.templatesDir, relativePath);
     return readFileSync(fullPath, 'utf-8');
+  }
+
+  private resolveExistingPath(paths: string[]): string {
+    for (const path of paths) {
+      if (existsSync(path)) {
+        return path;
+      }
+    }
+
+    return paths[0];
   }
 
   private getLogoAttachment(): Array<{
