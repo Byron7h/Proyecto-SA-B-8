@@ -6,6 +6,15 @@
 ### Health básico gateway
 GET {{baseUrl}}/
 
+### Login (obtén accessToken y pégalo en @token...)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "REPLACE_USERNAME",
+  "password": "REPLACE_PASSWORD"
+}
+
 ### Verificar token actual
 GET {{baseUrl}}/auth/verify
 Authorization: Bearer {{tokenAdmin}}
