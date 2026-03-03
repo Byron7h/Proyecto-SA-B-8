@@ -1,11 +1,14 @@
 import {
   IsEmail,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
+  Max,
   Matches,
   MinLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class UsersCreateEmployeeDto {
   @IsString()
@@ -112,12 +115,22 @@ export class UsersListUsersDto {
   correo?: string;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   page?: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
+  @Max(100)
   limit?: number;
+}
+
+export class UsersDeactivateUserRequestDto {
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(3)
+  reason: string;
 }
 
 export class LogsListLogsDto {
@@ -130,14 +143,18 @@ export class LogsListLogsDto {
   entity?: string;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   userId?: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   page?: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
+  @Max(100)
   limit?: number;
 }

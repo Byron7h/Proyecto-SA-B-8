@@ -1,11 +1,10 @@
 import { Module } from '@nestjs/common';
 import { NatsModule } from '../transports/nats/nats.module';
 import { UsersController } from './users.controller';
-import { UsersService } from './users.service';
 
 @Module({
   imports: [NatsModule],
   controllers: [UsersController],
-  providers: [UsersService],
+  providers: [],
 })
 export class UsersModule {}
