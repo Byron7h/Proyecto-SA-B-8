@@ -3,9 +3,10 @@ import { ApiGatewayController } from './api-gateway.controller';
 import { ApiGatewayService } from './api-gateway.service';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
+import { PlanningModule } from './planning/planning.module';
 
 @Module({
-  imports: [AuthModule, UsersModule],
+  imports: [AuthModule, UsersModule, PlanningModule],
   controllers: [ApiGatewayController],
   providers: [ApiGatewayService],
 })
