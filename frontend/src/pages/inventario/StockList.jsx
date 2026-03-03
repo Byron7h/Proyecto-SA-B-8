@@ -14,6 +14,7 @@ export default function StockList() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [modal, setModal] = useState(null);
+  const [emailNotif, setEmailNotif] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -33,13 +34,18 @@ export default function StockList() {
   }, [cargar]);
 
   const handleNotificar = async (id, nombre) => {
+    if (!emailNotif || !emailNotif.includes('@')) {
+      setError('Ingresa un correo electrónico válido');
+      return;
+    }
     try {
-      await inventarioApi.notificarStock(id);
+      await inventarioApi.notificarStock(id, emailNotif);
       setModal(null);
-      setSuccess(`Notificacion enviada para ${nombre}`);
-      setTimeout(() => setSuccess(null), 3000);
+      setEmailNotif('');
+      setSuccess(`Notificación enviada para ${nombre} al correo ${emailNotif}`);
+      setTimeout(() => setSuccess(null), 4000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al enviar notificacion');
+      setError(err.response?.data?.message || 'Error al enviar notificación');
       setModal(null);
     }
   };
@@ -90,14 +96,16 @@ export default function StockList() {
           <Button
             size="sm"
             variant="warning"
-            onClick={() =>
+            onClick={() => {
+              setEmailNotif('');
               setModal({
                 title: 'Notificar bajo stock',
-                message: `Se notificara al jefe de planificacion sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
-                onConfirm: () => handleNotificar(row.id, row.nombre_producto),
+                message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
                 variant: 'warning',
-              })
-            }
+                productId: row.id,
+                productName: row.nombre_producto,
+              });
+            }}
           >
             Notificar
           </Button>
@@ -130,12 +138,35 @@ export default function StockList() {
       {modal && (
         <Modal
           title={modal.title}
-          onConfirm={modal.onConfirm}
-          onCancel={() => setModal(null)}
-          confirmText="Confirmar"
+          onConfirm={() => handleNotificar(modal.productId, modal.productName)}
+          onCancel={() => { setModal(null); setEmailNotif(''); }}
+          confirmText="Enviar notificación"
           confirmVariant={modal.variant}
         >
           <p>{modal.message}</p>
+          <div style={{ marginTop: '12px' }}>
+            <label
+              htmlFor="email-notif-stock"
+              style={{ display: 'block', marginBottom: '6px', fontWeight: 600, fontSize: '14px' }}
+            >
+              Correo electrónico destino:
+            </label>
+            <input
+              id="email-notif-stock"
+              type="email"
+              placeholder="ejemplo@correo.com"
+              value={emailNotif}
+              onChange={(e) => setEmailNotif(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                border: '1px solid #d1d5db',
+                fontSize: '14px',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
         </Modal>
       )}
     </div>

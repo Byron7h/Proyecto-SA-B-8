@@ -7,7 +7,7 @@ export const inventarioApi = {
 
   obtenerBajoStock: () => api.get(`${BASE}/stock/bajo`),
 
-  notificarStock: (id) => api.post(`${BASE}/${id}/notificar`),
+  notificarStock: (id, email) => api.post(`${BASE}/${id}/notificar`, { email }),
 
   crearPedido: (data) => api.post(`${BASE}/pedidos`, data),
 
