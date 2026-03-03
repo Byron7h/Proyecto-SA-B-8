@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { MS_USERS_SERVICE } from '../../config/services';
+
+const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
+  .split(',')
+  .map((server) => server.trim());
+
+@Module({
+  imports: [
+    ClientsModule.register([
+      {
+        name: MS_USERS_SERVICE,
+        transport: Transport.NATS,
+        options: {
+          servers: natsServers,
+        },
+      },
+    ]),
+  ],
+  exports: [ClientsModule],
+})
+export class NatsModule {}

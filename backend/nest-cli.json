@@ -46,11 +46,11 @@
         "tsConfigPath": "apps/ms-notifications/tsconfig.app.json",
         "assets": [
           {
-            "include": "src/templates/**/*",
+            "include": "templates/**/*",
             "outDir": "dist/apps/ms-notifications"
           },
           {
-            "include": "src/assets/**/*",
+            "include": "assets/**/*",
             "outDir": "dist/apps/ms-notifications"
           }
         ]

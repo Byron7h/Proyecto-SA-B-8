@@ -1,0 +1,1 @@
+export const MS_USERS_SERVICE = 'MS_USERS_SERVICE';
