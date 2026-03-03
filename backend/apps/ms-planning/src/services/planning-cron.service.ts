@@ -33,12 +33,16 @@ export class PlanningCronService {
         where: { estado: 'caducada' },
       });
 
-      const estadoEliminada = await this.estadoRepo.findOne({
-        where: { estado: 'eliminada' },
+      const estadoCreada = await this.estadoRepo.findOne({
+        where: { estado: 'creada' },
       });
 
-      if (!estadoCaducada || !estadoEliminada) {
-        this.logger.warn('No se encontraron los estados "caducada" o "eliminada" en la BD');
+      const estadoModificando = await this.estadoRepo.findOne({
+        where: { estado: 'modificando' },
+      });
+
+      if (!estadoCaducada || !estadoCreada || !estadoModificando) {
+        this.logger.warn('No se encontraron los estados necesarios en la BD');
         return;
       }
 
@@ -48,8 +52,9 @@ export class PlanningCronService {
         .set({ estado: { id: estadoCaducada.id } as any })
         .where('fecha_vencimiento IS NOT NULL')
         .andWhere('fecha_vencimiento < :hoy', { hoy })
-        .andWhere('estado_id != :caducadaId', { caducadaId: estadoCaducada.id })
-        .andWhere('estado_id != :eliminadaId', { eliminadaId: estadoEliminada.id })
+        .andWhere('estado_id IN (:...estadosActivos)', {
+          estadosActivos: [estadoCreada.id, estadoModificando.id],
+        })
         .execute();
 
       const afectadas = result.affected ?? 0;

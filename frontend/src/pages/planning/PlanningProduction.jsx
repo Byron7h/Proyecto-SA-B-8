@@ -42,6 +42,15 @@ export default function PlanningProduction() {
     { key: 'producto', label: 'Producto' },
     { key: 'cantidad', label: 'Cantidad' },
     {
+      key: 'descripcion',
+      label: 'Descripcion',
+      render: (row) => (
+        <span title={row.descripcion}>
+          {row.descripcion?.length > 50 ? `${row.descripcion.slice(0, 50)}...` : row.descripcion || '--'}
+        </span>
+      ),
+    },
+    {
       key: 'estado',
       label: 'Estado',
       render: (row) => <Badge estado={row.estado?.estado} />,

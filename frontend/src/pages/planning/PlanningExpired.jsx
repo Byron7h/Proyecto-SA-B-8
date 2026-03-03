@@ -45,6 +45,18 @@ export default function PlanningExpired() {
     }
   };
 
+  const handleEliminar = async (id) => {
+    try {
+      await planningApi.eliminar(id);
+      setModal(null);
+      setSuccess('Orden eliminada correctamente');
+      cargarCaducadas();
+    } catch {
+      setError('Error al eliminar la orden');
+      setModal(null);
+    }
+  };
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '--';
     return new Date(dateStr).toLocaleDateString('es-GT', {
@@ -59,6 +71,15 @@ export default function PlanningExpired() {
     { key: 'producto', label: 'Producto' },
     { key: 'cantidad', label: 'Cantidad' },
     {
+      key: 'descripcion',
+      label: 'Descripcion',
+      render: (row) => (
+        <span title={row.descripcion}>
+          {row.descripcion?.length > 50 ? `${row.descripcion.slice(0, 50)}...` : row.descripcion || '--'}
+        </span>
+      ),
+    },
+    {
       key: 'estado',
       label: 'Estado',
       render: (row) => <Badge estado={row.estado?.estado} />,
@@ -71,7 +92,7 @@ export default function PlanningExpired() {
     {
       key: 'acciones',
       label: 'Acciones',
-      width: '160px',
+      width: '240px',
       render: (row) => (
         <div className="table-actions">
           <Button
@@ -79,6 +100,7 @@ export default function PlanningExpired() {
             variant="primary"
             onClick={() =>
               setModal({
+                type: 'generar',
                 id: row.id,
                 title: 'Generar nueva orden',
                 message: `Se creara una nueva orden basada en ${row.numero_orden} con 7 dias adicionales de vencimiento.`,
@@ -86,6 +108,20 @@ export default function PlanningExpired() {
             }
           >
             Generar nueva
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() =>
+              setModal({
+                type: 'eliminar',
+                id: row.id,
+                title: 'Eliminar orden',
+                message: `Se eliminara la orden ${row.numero_orden}.`,
+              })
+            }
+          >
+            Eliminar
           </Button>
         </div>
       ),
@@ -117,9 +153,14 @@ export default function PlanningExpired() {
       {modal && (
         <Modal
           title={modal.title}
-          onConfirm={() => handleGenerarNueva(modal.id)}
+          onConfirm={() =>
+            modal.type === 'eliminar'
+              ? handleEliminar(modal.id)
+              : handleGenerarNueva(modal.id)
+          }
           onCancel={() => setModal(null)}
-          confirmText="Generar"
+          confirmText={modal.type === 'eliminar' ? 'Eliminar' : 'Generar'}
+          confirmVariant={modal.type === 'eliminar' ? 'danger' : undefined}
         >
           {modal.message}
         </Modal>
