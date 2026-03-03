@@ -1,0 +1,146 @@
+@baseUrl = http://localhost:3000
+@tokenAdmin = REPLACE_WITH_ADMIN_JWT
+@tokenSupervisorProduccion = REPLACE_WITH_SUPERVISOR_JWT
+@tokenAsistentePlanta = REPLACE_WITH_ASISTENTE_JWT
+
+### Health básico gateway
+GET {{baseUrl}}/
+
+### Verificar token actual
+GET {{baseUrl}}/auth/verify
+Authorization: Bearer {{tokenAdmin}}
+
+### =========================
+### FORMULAS (Supervisor Producción / Admin)
+### =========================
+
+### Crear fórmula
+POST {{baseUrl}}/production/formulas
+Authorization: Bearer {{tokenSupervisorProduccion}}
+Content-Type: application/json
+
+{
+  "nombre": "Acetaminofen Forte",
+  "sigla": "AFC",
+  "compuestos": ["Acetaminofen", "Excipiente A"],
+  "estado": "Activa"
+}
+
+### Listar fórmulas
+GET {{baseUrl}}/production/formulas
+Authorization: Bearer {{tokenSupervisorProduccion}}
+
+### Listar fórmulas activas (también asistente)
+GET {{baseUrl}}/production/formulas/active
+Authorization: Bearer {{tokenAsistentePlanta}}
+
+### Obtener fórmula por id
+GET {{baseUrl}}/production/formulas/1
+Authorization: Bearer {{tokenSupervisorProduccion}}
+
+### Actualizar fórmula
+PATCH {{baseUrl}}/production/formulas/1
+Authorization: Bearer {{tokenSupervisorProduccion}}
+Content-Type: application/json
+
+{
+  "nombre": "Acetaminofen Forte 2",
+  "estado": "Activa"
+}
+
+### Eliminar fórmula (soft delete en ms-production)
+DELETE {{baseUrl}}/production/formulas/1
+Authorization: Bearer {{tokenSupervisorProduccion}}
+
+### =========================
+### LOTES (Asistente Planta / Supervisor / Admin)
+### =========================
+
+### Crear lote
+POST {{baseUrl}}/production/lotes
+Authorization: Bearer {{tokenAsistentePlanta}}
+Content-Type: application/json
+
+{
+  "nombreProducto": "Jarabe Infantil",
+  "fechaCaducidad": "2027-10-10",
+  "noOrden": "PLN-15-2026",
+  "cantidad": 200,
+  "tipo": "Jarabe",
+  "formulaId": 1
+}
+
+### Listar lotes visibles
+GET {{baseUrl}}/production/lotes
+Authorization: Bearer {{tokenAsistentePlanta}}
+
+### Listar todos los lotes (Supervisor/Admin)
+GET {{baseUrl}}/production/lotes/all
+Authorization: Bearer {{tokenSupervisorProduccion}}
+
+### Obtener lote por id
+GET {{baseUrl}}/production/lotes/1
+Authorization: Bearer {{tokenAsistentePlanta}}
+
+### Actualizar lote
+PATCH {{baseUrl}}/production/lotes/1
+Authorization: Bearer {{tokenAsistentePlanta}}
+Content-Type: application/json
+
+{
+  "cantidad": 250,
+  "noOrden": "PLN-20-2026"
+}
+
+### Finalizar lote (Supervisor/Admin)
+PATCH {{baseUrl}}/production/lotes/1/finalizar
+Authorization: Bearer {{tokenSupervisorProduccion}}
+Content-Type: application/json
+
+{
+  "comentario": "Lote finalizado correctamente"
+}
+
+### Eliminar lote
+DELETE {{baseUrl}}/production/lotes/1
+Authorization: Bearer {{tokenAsistentePlanta}}
+
+### =========================
+### ORDENES PRODUCCION (Supervisor/Admin)
+### =========================
+
+### Listar órdenes para producir
+GET {{baseUrl}}/production/ordenes
+Authorization: Bearer {{tokenSupervisorProduccion}}
+
+### Iniciar orden
+PATCH {{baseUrl}}/production/ordenes/iniciar
+Authorization: Bearer {{tokenSupervisorProduccion}}
+Content-Type: application/json
+
+{
+  "id": 1
+}
+
+### Finalizar orden
+PATCH {{baseUrl}}/production/ordenes/finalizar
+Authorization: Bearer {{tokenSupervisorProduccion}}
+Content-Type: application/json
+
+{
+  "id": 1,
+  "noLote": "AFC-01-2026",
+  "comentario": "Orden finalizada"
+}
+
+### =========================
+### LOGS PRODUCCION (Solo Admin)
+### =========================
+
+### Obtener logs de producción
+GET {{baseUrl}}/production/logs
+Authorization: Bearer {{tokenAdmin}}
+
+### Obtener logs por módulo
+GET {{baseUrl}}/production/logs/by-modulo?modulo=LOTES
+Authorization: Bearer {{tokenAdmin}}
