@@ -84,7 +84,7 @@ export default function PlanningProduction() {
         <DataTable
           columns={columns}
           data={ordenes}
-          emptyMessage="No hay ordenes en produccion"
+          emptyMessage="No hay ordenes en producción"
         />
       )}
     </div>
