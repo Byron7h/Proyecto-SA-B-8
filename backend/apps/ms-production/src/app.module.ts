@@ -48,7 +48,7 @@ import { Log } from './log/entities/log.entity';
        * Al usar `url`, no necesitamos host, port, username, etc. por separado.
        */
       url: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
+      ssl: { rejectUnauthorized: true },
       entities: [Formula, Lote, OrdenProduccion, Log],
       synchronize: process.env.NODE_ENV !== 'production',
     }),
