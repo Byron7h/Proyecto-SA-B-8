@@ -28,11 +28,17 @@ const navigation = [
     ],
   },
   {
-    section: 'Otros modulos',
+    section: 'Produccion',
     items: [
-      { to: '/produccion', label: 'Produccion', icon: 'factory', disabled: true },
-      { to: '/calidad', label: 'Calidad', icon: 'shield', disabled: true },
+      { to: '/produccion/formulas', label: 'Formulas', icon: 'clipboard' },
+      { to: '/produccion/lotes', label: 'Lotes', icon: 'box' },
+      { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory' },
+      { to: '/produccion/logs', label: 'Historial', icon: 'list' },
     ],
+  },
+  {
+    section: 'Otros modulos',
+    items: [{ to: '/calidad', label: 'Calidad', icon: 'shield', disabled: true }],
   },
 ];
 

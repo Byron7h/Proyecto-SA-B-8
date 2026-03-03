@@ -13,6 +13,10 @@ import PedidosList from './pages/inventario/PedidosList';
 import PedidoCreate from './pages/inventario/PedidoCreate';
 import PedidoDetalle from './pages/inventario/PedidoDetalle';
 import InventarioLogs from './pages/inventario/InventarioLogs';
+import ProductionFormulas from './pages/production/ProductionFormulas';
+import ProductionLotes from './pages/production/ProductionLotes';
+import ProductionOrdenes from './pages/production/ProductionOrdenes';
+import ProductionLogs from './pages/production/ProductionLogs';
 
 function App() {
   return (
@@ -31,6 +35,10 @@ function App() {
         <Route path="/inventario/pedidos/nuevo" element={<PedidoCreate />} />
         <Route path="/inventario/pedidos/:id" element={<PedidoDetalle />} />
         <Route path="/inventario/logs" element={<InventarioLogs />} />
+        <Route path="/produccion/formulas" element={<ProductionFormulas />} />
+        <Route path="/produccion/lotes" element={<ProductionLotes />} />
+        <Route path="/produccion/ordenes" element={<ProductionOrdenes />} />
+        <Route path="/produccion/logs" element={<ProductionLogs />} />
       </Route>
     </Routes>
   );
