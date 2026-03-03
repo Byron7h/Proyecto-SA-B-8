@@ -33,17 +33,6 @@ export default function PlanningList() {
     cargarOrdenes();
   }, [cargarOrdenes]);
 
-  const handleEliminar = async (id) => {
-    try {
-      await planningApi.eliminar(id);
-      setModal(null);
-      cargarOrdenes();
-    } catch {
-      setError('Error al eliminar la orden');
-      setModal(null);
-    }
-  };
-
   const handleEnviarProduccion = async (id) => {
     try {
       await planningApi.enviarProduccion(id);
@@ -86,20 +75,6 @@ export default function PlanningList() {
           <Button size="sm" variant="secondary" onClick={() => navigate(`/planificacion/${row.id}/editar`)}>
             Continuar edicion
           </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() =>
-              setModal({
-                title: 'Eliminar orden',
-                message: `Se eliminara la orden ${row.numero_orden}.`,
-                onConfirm: () => handleEliminar(row.id),
-                variant: 'danger',
-              })
-            }
-          >
-            Eliminar
-          </Button>
         </div>
       );
     }
@@ -123,20 +98,6 @@ export default function PlanningList() {
         >
           Produccion
         </Button>
-        <Button
-          size="sm"
-          variant="danger"
-          onClick={() =>
-            setModal({
-              title: 'Eliminar orden',
-              message: `Se eliminara la orden ${row.numero_orden}.`,
-              onConfirm: () => handleEliminar(row.id),
-              variant: 'danger',
-            })
-          }
-        >
-          Eliminar
-        </Button>
       </div>
     );
   };
@@ -145,6 +106,15 @@ export default function PlanningList() {
     { key: 'numero_orden', label: 'No. Orden' },
     { key: 'producto', label: 'Producto' },
     { key: 'cantidad', label: 'Cantidad' },
+    {
+      key: 'descripcion',
+      label: 'Descripcion',
+      render: (row) => (
+        <span title={row.descripcion}>
+          {row.descripcion?.length > 50 ? `${row.descripcion.slice(0, 50)}...` : row.descripcion || '--'}
+        </span>
+      ),
+    },
     {
       key: 'estado',
       label: 'Estado',
@@ -163,7 +133,7 @@ export default function PlanningList() {
     {
       key: 'acciones',
       label: 'Acciones',
-      width: '280px',
+      width: '200px',
       render: (row) => getAcciones(row),
     },
   ];
