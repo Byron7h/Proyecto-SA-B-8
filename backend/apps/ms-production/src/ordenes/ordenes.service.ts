@@ -50,7 +50,22 @@ export class OrdenesService {
       estado: 'Para producir',
     });
 
-    return await this.ordenRepository.save(orden);
+    const saved = await this.ordenRepository.save(orden);
+
+    // Log: registrar que llego una orden desde Planificacion
+    // No tiene usuarioId porque la accion la hizo ms-planning, no un usuario directo
+    await this.logsService.registrar({
+      modulo: 'ORDENES',
+      accion: 'RECIBIR_ORDEN',
+      descripcion: `Se recibio la orden "${saved.noOrden}" desde Planificacion para producir "${saved.productoAProducir}"`,
+      metadata: {
+        ordenId: saved.id,
+        noOrden: saved.noOrden,
+        fechaLimite: data.fechaLimite,
+      },
+    });
+
+    return saved;
   }
 
   // ─── LISTAR ÓRDENES "Para producir" y "Produciendo" ────────────────────────
@@ -90,6 +105,7 @@ export class OrdenesService {
   ): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
     orden.estado = 'Finalizada';
+    // sacar los datos del lote 
     orden.noLote = data.noLote;
     orden.comentarioFinalizacion = data.comentario;
     const saved = await this.ordenRepository.save(orden);
