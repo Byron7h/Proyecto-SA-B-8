@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MessagePattern, EventPattern, Payload } from '@nestjs/microservices';
 import { InventarioService } from './services/inventario.service';
 import { PedidosService } from './services/pedido.service';
 import { LogsService } from './services/logs.service';
@@ -27,6 +27,29 @@ export class MsInventarioController {
     return this.inventarioService.trasladar(payload);
   }
 
+  // =====================================================
+  // EVENTO: Recibir lote liberado desde ms-quality (fire-and-forget)
+  // =====================================================
+  // Cuando ms-quality libera un lote (releaseBatch), emite este evento.
+  // ms-inventory lo escucha, crea el registro en inventario con:
+  //   - estado = "Disponible" (automático en el servicio)
+  //   - fecha_ingreso = CURRENT_TIMESTAMP (automático por @CreateDateColumn)
+  //
+  @EventPattern('inventory.batches.receive')
+    recibirLoteDeCalidad(
+     @Payload() data: {
+       nombreProducto: string;      // nombre_producto
+       tipoProducto: string;        // tipo_producto
+       cantidad: number;            // cantidad
+       unidad: string;              // unidad
+       numeroLote: string;          // numero_lote
+       fechaVencimiento: string;    // fecha_vencimiento (ISO string)
+       usuarioId: number;           // creado_por
+     },
+   ) {
+    return this.inventarioService.trasladar(data);
+  }
+
   @MessagePattern('inventario.obtenerStock')
   obtenerStock() {
     return this.inventarioService.obtenerStock();
@@ -39,8 +62,8 @@ export class MsInventarioController {
 
   // Obtiene correo del jefe de planificacion — conectará con ms-autenticacion (via NATS)
   @MessagePattern('inventario.notificarStock')
-  notificarStock(@Payload() payload: { inventarioId: number; usuarioId: number }) {
-    return this.inventarioService.notificarStock(payload.inventarioId, payload.usuarioId);
+  notificarStock(@Payload() payload: { inventarioId: number; usuarioId: number; email?: string }) {
+    return this.inventarioService.notificarStock(payload.inventarioId, payload.usuarioId, payload.email);
   }
 
   @MessagePattern('inventario.crearPedido')

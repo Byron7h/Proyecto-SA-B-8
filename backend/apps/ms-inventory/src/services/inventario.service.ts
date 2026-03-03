@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ClientProxy } from '@nestjs/microservices';
 import { Repository, Not, In } from 'typeorm';
+import { firstValueFrom } from 'rxjs';
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
 import { LogsService } from './logs.service';
@@ -15,6 +17,9 @@ export class InventarioService {
     private readonly estadoRepo: Repository<EstadoInventario>,
 
     private readonly logsService: LogsService,
+
+    @Inject('NOTIFICATIONS_SERVICE')
+    private readonly notificationsClient: ClientProxy,
   ) {}
 
   // Recibe datos del lote liberado — conectará con ms-calidad (via NATS)
@@ -103,8 +108,12 @@ export class InventarioService {
       .getMany();
   }
 
-  // Envia correo al jefe de planificacion — conectará con ms-autenticacion (via NATS)
-  async notificarStock(inventarioId: number, usuarioId: number): Promise<{ mensaje: string }> {
+  // Envia correo al jefe de planificacion via ms-notifications (NATS)
+  async notificarStock(
+    inventarioId: number,
+    usuarioId: number,
+    emailDestino?: string,
+  ): Promise<{ mensaje: string }> {
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
     });
@@ -117,12 +126,39 @@ export class InventarioService {
       throw new BadRequestException('El producto no tiene bajo stock');
     }
 
+    // Enviar correo via ms-notifications
+    const to = emailDestino ?? process.env.NOTIFY_LOW_STOCK_EMAIL;
+    if (to) {
+      const fechaVenc = inventario.fecha_vencimiento
+        ? new Date(inventario.fecha_vencimiento).toLocaleDateString('es-GT', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+          })
+        : 'N/A';
+
+      await firstValueFrom(
+        this.notificationsClient.send('notifications.email.send', {
+          to,
+          templateKey: 'inventory.low-stock',
+          variables: {
+            nombreProducto: inventario.nombre_producto,
+            tipoProducto: inventario.tipo_producto ?? '',
+            numeroLote: inventario.numero_lote ?? '',
+            cantidadActual: String(inventario.cantidad),
+            unidad: inventario.unidad ?? 'unidades',
+            fechaVencimiento: fechaVenc,
+          },
+        }),
+      );
+    }
+
     await this.logsService.registrar({
       entidad: 'INVENTARIO',
       entidadId: inventario.id,
       accion: 'NOTIFICACION_BAJO_STOCK',
       realizadoPor: usuarioId,
-      comentario: `Notificación de bajo stock enviada. Stock actual: ${inventario.cantidad}`,
+      comentario: `Notificación de bajo stock enviada${to ? ` a ${to}` : ''}. Stock actual: ${inventario.cantidad}`,
     });
 
     return { mensaje: `Notificación enviada para producto ${inventario.nombre_producto}` };

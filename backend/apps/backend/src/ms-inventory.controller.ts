@@ -31,10 +31,11 @@ export class InventarioController {
 
   // POST /inventario/:id/notificar
   @Post(':id/notificar')
-  notificarStock(@Param('id') id: number) {
+  notificarStock(@Param('id') id: number, @Body() body: { email?: string }) {
     return this.cliente.send('inventario.notificarStock', {
       inventarioId: Number(id),
       usuarioId: 1, // temporal hasta conectar auth
+      email: body?.email,
     });
   }
 

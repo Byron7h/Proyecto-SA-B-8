@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ClientsModule, Transport } from '@nestjs/microservices';
 import { Inventario } from './domain/entitites/inventario.entity';
 import { PedidoDistribucion } from './domain/entitites/pedidoDistribucion.entity';
 import { DetallePedido } from './domain/entitites/detallePedido.entity';
@@ -24,7 +25,15 @@ import { ConfigModule } from '@nestjs/config';
         }),
     
     ScheduleModule.forRoot(),
-
+    ClientsModule.register([
+      {
+        name: 'NOTIFICATIONS_SERVICE',
+        transport: Transport.NATS,
+        options: {
+          servers: [process.env.NATS_SERVERS ?? 'nats://localhost:4222'],
+        },
+      },
+    ]),
     DatabaseModule,
     TypeOrmModule.forFeature([
       Inventario,
