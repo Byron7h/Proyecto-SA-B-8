@@ -46,8 +46,10 @@ export class LotesController {
 
   // Solo Supervisor de Producción (validado en el Gateway por JWT)
   @MessagePattern({ cmd: 'finalizar_lote' })
-  finalizar(@Payload() data: { id: number; dto: FinalizarLoteDto }) {
-    return this.lotesService.finalizar(data.id, data.dto);
+  finalizar(
+    @Payload() data: { id: number; dto: FinalizarLoteDto; usuarioId?: number },
+  ) {
+    return this.lotesService.finalizar(data.id, data.dto, data.usuarioId);
   }
 
   @MessagePattern({ cmd: 'delete_lote' })

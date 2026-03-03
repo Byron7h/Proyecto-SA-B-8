@@ -72,4 +72,10 @@ export class FinalizarLoteDto {
   @IsOptional()
   @IsString()
   comentario?: string;
+
+  // unidad requerida por inventario: unidad, caja, blister, etc.
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  unidad?: string;
 }

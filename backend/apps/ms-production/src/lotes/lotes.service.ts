@@ -168,17 +168,20 @@ export class LotesService {
     if (dto.comentario) lote.comentario = dto.comentario;
     const saved = await this.loteRepository.save(lote);
 
-    // Notificar a ms-quality que hay un lote listo para analizar
-    // ms-quality escucha este evento con @EventPattern('lote_finalizado')
+    // Payload listo para que ms-quality lo reenvíe a inventory.batches.receive
     this.natsClient.emit('lote_finalizado', {
-      loteId: saved.id,
-      correlativo: saved.correlativo,
-      nombreProducto: saved.nombreProducto,
-      cantidad: saved.cantidad,
-      fechaCaducidad: saved.fechaCaducidad,
+      nombreProducto: saved.nombreProducto, // nombre_producto
+      tipoProducto: saved.tipo, // tipo_producto
+      cantidad: saved.cantidad, // cantidad
+      unidad: dto.unidad ?? 'unidad', // unidad
+      numeroLote: saved.correlativo, // numero_lote
+      fechaVencimiento:
+        saved.fechaCaducidad instanceof Date
+          ? saved.fechaCaducidad.toISOString()
+          : new Date(saved.fechaCaducidad).toISOString(), // ISO string
+      usuarioId: usuarioId ?? 0, // creado_por
     });
 
-    // Registrar la finalización — acción crítica que dispara el flujo de calidad
     await this.logsService.registrar({
       usuarioId,
       modulo: 'LOTES',
