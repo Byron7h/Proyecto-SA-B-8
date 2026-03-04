@@ -41,14 +41,12 @@ export type DeactivateUserPayload = {
   userId: number;
   reason: string;
   performedByUserId: number;
-  performedByRol: string;
   requestMeta?: { ipAddress?: string; userAgent?: string };
 };
 
 export type ReactivateUserPayload = {
   userId: number;
   performedByUserId: number;
-  performedByRol: string;
   requestMeta?: { ipAddress?: string; userAgent?: string };
 };
 
@@ -125,7 +123,7 @@ export class UsersService {
     await this.ensureUsernameAvailable(payload.username);
 
     const role = await this.getRoleByNameOrFail(
-      'CLIENT',
+      UserType.CLIENT,
       'El rol CLIENT no existe',
     );
 
@@ -383,8 +381,6 @@ export class UsersService {
   async reactivateUser(
     payload: ReactivateUserPayload,
   ): Promise<Record<string, unknown>> {
-    this.ensureAdminRoleOrFail(payload.performedByRol);
-
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
     if (user.status !== UserStatus.INACTIVE) {
@@ -488,13 +484,6 @@ export class UsersService {
       deactivationReason: user.deactivationReason,
       emailVerified: user.emailVerified,
     };
-  }
-
-  /** Valida que la operación solicitada sea ejecutada por un administrador. */
-  private ensureAdminRoleOrFail(roleName: string): void {
-    if (roleName !== 'ADMIN') {
-      this.rpcError(403, 'Solo un administrador puede reactivar usuarios');
-    }
   }
 
   /** Restringe los campos editables según el tipo de usuario. */

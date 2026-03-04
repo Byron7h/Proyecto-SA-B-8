@@ -31,6 +31,26 @@ export type ResetPasswordPayload = {
 
 @Injectable()
 export class AuthService {
+  private readonly emailVerificationTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_EMAIL_VERIFICATION_TOKEN_TTL_MS',
+    10 * 60 * 1000,
+  );
+
+  private readonly passwordSetupTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_PASSWORD_SETUP_TOKEN_TTL_MS',
+    30 * 60 * 1000,
+  );
+
+  private readonly passwordResetTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_PASSWORD_RESET_TOKEN_TTL_MS',
+    2 * 60 * 1000,
+  );
+
+  private readonly passwordResetJwtExpiresInSeconds = Math.max(
+    1,
+    Math.floor(this.passwordResetTokenTtlMs / 1000),
+  );
+
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
@@ -135,7 +155,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         verification.user,
         'PASSWORD_SETUP',
-        30 * 60 * 1000,
+        this.passwordSetupTokenTtlMs,
       );
 
     await this.userRepository.save(verification.user);
@@ -183,7 +203,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         user,
         'EMAIL_VERIFICATION',
-        10 * 60 * 1000,
+        this.emailVerificationTokenTtlMs,
       );
 
     await this.notificationsClient.sendConfirmationEmail(
@@ -222,7 +242,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         user,
         'PASSWORD_SETUP',
-        30 * 60 * 1000,
+        this.passwordSetupTokenTtlMs,
       );
 
     await this.notificationsClient.sendPasswordSetupEmail(
@@ -260,13 +280,13 @@ export class AuthService {
         purpose: 'PASSWORD_RESET',
         nonce: randomBytes(8).toString('hex'),
       },
-      { expiresIn: '2m' },
+      { expiresIn: this.passwordResetJwtExpiresInSeconds },
     );
 
     await this.createAndStoreVerificationToken(
       user,
       'PASSWORD_RESET',
-      2 * 60 * 1000,
+      this.passwordResetTokenTtlMs,
       resetToken,
     );
 
@@ -582,5 +602,15 @@ export class AuthService {
       statusCode,
       message,
     });
+  }
+
+  private getPositiveIntFromEnv(key: string, fallback: number): number {
+    const value = Number(process.env[key]);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      return fallback;
+    }
+
+    return Math.floor(value);
   }
 }

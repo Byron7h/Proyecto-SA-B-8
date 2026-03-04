@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
+import { INTERNAL_ROLES } from '../../constants/roles';
 import './Sidebar.css';
 
 const navigation = [
@@ -12,29 +14,22 @@ const navigation = [
   {
     section: 'Planificacion',
     items: [
-      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard' },
-      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus' },
-      { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory' },
-      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock' },
-      { to: '/planificacion/logs', label: 'Historial', icon: 'list' },
+      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: INTERNAL_ROLES },
     ],
   },
   {
     section: 'Inventario',
     items: [
-      { to: '/inventario/stock', label: 'Stock general', icon: 'box' },
-      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck' },
-      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus' },
-      { to: '/inventario/logs', label: 'Historial', icon: 'list' },
+      { to: '/inventario/stock', label: 'Stock general', icon: 'box', allowedRoles: INTERNAL_ROLES },
+      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck', allowedRoles: INTERNAL_ROLES },
+      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus', allowedRoles: INTERNAL_ROLES },
+      { to: '/inventario/logs', label: 'Historial', icon: 'list', allowedRoles: INTERNAL_ROLES },
     ],
-  },
-  {
-    section: 'Otros modulos',
-    items: [
-      { to: '/produccion', label: 'Produccion', icon: 'factory', disabled: true },
-      { to: '/calidad', label: 'Calidad', icon: 'shield', disabled: true },
-    ],
-  },
+  }
 ];
 
 const icons = {
@@ -113,6 +108,24 @@ const icons = {
 };
 
 export default function Sidebar() {
+  const { user } = useAuth();
+  const currentRole = user?.rol;
+
+  const hasAccess = (item) => {
+    if (!Array.isArray(item.allowedRoles) || item.allowedRoles.length === 0) {
+      return true;
+    }
+
+    return Boolean(currentRole) && item.allowedRoles.includes(currentRole);
+  };
+
+  const visibleNavigation = navigation
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => hasAccess(item)),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -121,7 +134,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="sidebar-nav">
-        {navigation.map((group) => (
+        {visibleNavigation.map((group) => (
           <div key={group.section} className="sidebar-section">
             <div className="sidebar-section-title">{group.section}</div>
             {group.items.map((item) => (

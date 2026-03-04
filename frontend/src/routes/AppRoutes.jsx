@@ -22,6 +22,8 @@ import PedidoCreate from '../pages/inventario/PedidoCreate';
 import PedidoDetalle from '../pages/inventario/PedidoDetalle';
 import InventarioLogs from '../pages/inventario/InventarioLogs';
 import PublicRoute from './PublicRoute';
+import ProtectedRoute from './ProtectedRoute';
+import { INTERNAL_ROLES } from '../constants/roles';
 
 export default function AppRoutes() {
   return (
@@ -89,21 +91,111 @@ export default function AppRoutes() {
         )}
       />
 
-      <Route element={<Layout />}>
+      <Route
+        element={(
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        )}
+      >
         <Route path="/" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
-        <Route path="/planificacion" element={<PlanningList />} />
-        <Route path="/planificacion/nueva" element={<PlanningCreate />} />
-        <Route path="/planificacion/en-produccion" element={<PlanningProduction />} />
-        <Route path="/planificacion/caducadas" element={<PlanningExpired />} />
-        <Route path="/planificacion/logs" element={<PlanningLogs />} />
-        <Route path="/planificacion/:id/editar" element={<PlanningEdit />} />
-        <Route path="/inventario/stock" element={<StockList />} />
-        <Route path="/inventario/bajo-stock" element={<StockBajo />} />
-        <Route path="/inventario/pedidos" element={<PedidosList />} />
-        <Route path="/inventario/pedidos/nuevo" element={<PedidoCreate />} />
-        <Route path="/inventario/pedidos/:id" element={<PedidoDetalle />} />
-        <Route path="/inventario/logs" element={<InventarioLogs />} />
+        <Route
+          path="/planificacion"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/nueva"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningCreate />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/en-produccion"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningProduction />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/caducadas"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningExpired />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/logs"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/:id/editar"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PlanningEdit />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/stock"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <StockList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/bajo-stock"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <StockBajo />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PedidosList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos/nuevo"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PedidoCreate />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos/:id"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <PedidoDetalle />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/logs"
+          element={(
+            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+              <InventarioLogs />
+            </ProtectedRoute>
+          )}
+        />
       </Route>
     </Routes>
   );
