@@ -7,6 +7,7 @@ import SetInitialPassword from '../pages/users/SetInitialPassword';
 import ResetPassword from '../pages/users/ResetPassword';
 import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
+import ClientProfile from '../pages/users/ClientProfile';
 import Dashboard from '../pages/dashboard/Dashboard';
 import PlanningList from '../pages/planning/PlanningList';
 import PlanningCreate from '../pages/planning/PlanningCreate';
@@ -90,6 +91,7 @@ export default function AppRoutes() {
 
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
+        <Route path="/perfil" element={<ClientProfile />} />
         <Route path="/planificacion" element={<PlanningList />} />
         <Route path="/planificacion/nueva" element={<PlanningCreate />} />
         <Route path="/planificacion/en-produccion" element={<PlanningProduction />} />

@@ -6,6 +6,7 @@ const navigation = [
     section: 'General',
     items: [
       { to: '/', label: 'Inicio', icon: 'home' },
+      { to: '/perfil', label: 'Mi perfil', icon: 'user' },
     ],
   },
   {
@@ -41,6 +42,12 @@ const icons = {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
       <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  ),
+  user: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21a8 8 0 00-16 0" />
+      <circle cx="12" cy="7" r="4" />
     </svg>
   ),
   clipboard: (

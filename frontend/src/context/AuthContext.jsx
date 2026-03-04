@@ -1,12 +1,31 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { authApi } from '../api/auth';
+import { AuthContext } from './auth-context-instance';
 
 const AUTH_STORAGE_KEY = import.meta.env.VITE_AUTH_STORAGE_KEY || 'pharm_usac_sa_access_token';
 
-const AuthContext = createContext(null);
-
 function resolveApiData(response) {
   return response?.data?.data ?? response?.data ?? {};
+}
+
+function normalizeUser(user) {
+  if (!user) {
+    return null;
+  }
+
+  const normalizedRole = typeof user.rol === 'string'
+    ? user.rol
+    : user.rol?.name || 'SIN ROL';
+
+  return {
+    ...user,
+    rol: normalizedRole,
+  };
 }
 
 export function AuthProvider({ children }) {
@@ -27,7 +46,7 @@ export function AuthProvider({ children }) {
         const response = await authApi.verify();
         const data = resolveApiData(response);
 
-        setUser(data.user ?? null);
+        setUser(normalizeUser(data.user ?? null));
         setToken(data.token || storedToken);
 
         if (data.token) {
@@ -45,7 +64,7 @@ export function AuthProvider({ children }) {
     verifySession();
   }, []);
 
-  const login = async ({ username, password }) => {
+  const login = useCallback(async ({ username, password }) => {
     const response = await authApi.login({ username, password });
     const data = resolveApiData(response);
 
@@ -57,16 +76,27 @@ export function AuthProvider({ children }) {
 
     localStorage.setItem(AUTH_STORAGE_KEY, nextToken);
     setToken(nextToken);
-    setUser(data.user ?? null);
+    setUser(normalizeUser(data.user ?? null));
 
     return data.user ?? null;
-  };
+  }, []);
 
-  const logout = () => {
+  const updateUser = useCallback((nextUser) => {
+    if (!nextUser) {
+      return;
+    }
+
+    setUser((prevUser) => ({
+      ...(normalizeUser(prevUser) ?? {}),
+      ...normalizeUser(nextUser),
+    }));
+  }, []);
+
+  const logout = useCallback(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setToken('');
     setUser(null);
-  };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -76,19 +106,10 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(token),
       login,
       logout,
+      updateUser,
     }),
-    [user, token, isLoading],
+    [user, token, isLoading, login, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de AuthProvider');
-  }
-
-  return context;
 }

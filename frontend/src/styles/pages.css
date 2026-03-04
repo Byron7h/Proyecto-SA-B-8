@@ -199,3 +199,8 @@
   gap: 6px;
   flex-wrap: wrap;
 }
+
+.profile-status-text {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
