@@ -73,14 +73,34 @@ CREATE TABLE detalle_pedido (
 
 CREATE TABLE logs_inventario (
     id SERIAL PRIMARY KEY,
-    entidad VARCHAR(20) NOT NULL,
-    entidad_id INTEGER NOT NULL,
+    inventario_id INTEGER,
+    pedido_id INTEGER,
     accion VARCHAR(100) NOT NULL,
-    estado_anterior VARCHAR(50),
-    estado_nuevo VARCHAR(50),
+    estado_anterior_id INTEGER,
+    estado_nuevo_id INTEGER,
     realizado_por INTEGER NOT NULL,
     comentario TEXT,
-    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_log_inventario
+        FOREIGN KEY (inventario_id)
+        REFERENCES inventarios(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_log_pedido
+        FOREIGN KEY (pedido_id)
+        REFERENCES pedidos_distribucion(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_log_estado_anterior
+        FOREIGN KEY (estado_anterior_id)
+        REFERENCES estados_inventario(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_log_estado_nuevo
+        FOREIGN KEY (estado_nuevo_id)
+        REFERENCES estados_inventario(id)
+        ON DELETE SET NULL
 );
 
 INSERT INTO estados_inventario (estado) VALUES

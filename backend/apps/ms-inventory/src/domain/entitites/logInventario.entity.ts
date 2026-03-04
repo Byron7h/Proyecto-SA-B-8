@@ -1,24 +1,31 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn} from 'typeorm';
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Inventario } from './inventario.entity';
+import { PedidoDistribucion } from './pedidoDistribucion.entity';
+import { EstadoInventario } from './estadoInventario.entity';
 
 @Entity('logs_inventario')
 export class LogInventario {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'varchar', length: 20 })
-  entidad: string;
+  @ManyToOne(() => Inventario, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'inventario_id' })
+  inventario: Inventario | null;
 
-  @Column({ type: 'int' })
-  entidad_id: number;
+  @ManyToOne(() => PedidoDistribucion, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'pedido_id' })
+  pedido: PedidoDistribucion | null;
 
   @Column({ type: 'varchar', length: 100 })
   accion: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  estado_anterior: string | null;
+  @ManyToOne(() => EstadoInventario, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'estado_anterior_id' })
+  estado_anterior: EstadoInventario | null;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  estado_nuevo: string | null;
+  @ManyToOne(() => EstadoInventario, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'estado_nuevo_id' })
+  estado_nuevo: EstadoInventario | null;
 
   @Column({ type: 'int' })
   realizado_por: number;

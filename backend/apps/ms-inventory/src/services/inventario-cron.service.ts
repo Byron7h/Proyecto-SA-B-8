@@ -58,17 +58,16 @@ export class InventarioCronService {
       }
 
       for (const lote of lotesVencidos) {
-        const estadoAnterior = lote.estado?.estado || 'Desconocido';
+        const estadoAnteriorId = lote.estado?.id;
 
         lote.estado = estadoVencido;
         await this.inventarioRepo.save(lote);
 
         await this.logsService.registrar({
-          entidad: 'INVENTARIO',
-          entidadId: lote.id,
+          inventarioId: lote.id,
           accion: 'LOTE_VENCIDO',
-          estadoAnterior,
-          estadoNuevo: 'Vencido',
+          estadoAnteriorId,
+          estadoNuevoId: estadoVencido.id,
           realizadoPor: 0, // sistema automático
           comentario: `Lote ${lote.numero_lote} marcado como vencido automáticamente (venció el ${lote.fecha_vencimiento})`,
         });
