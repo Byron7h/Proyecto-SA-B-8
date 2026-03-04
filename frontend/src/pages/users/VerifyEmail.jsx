@@ -32,11 +32,18 @@ export default function VerifyEmail() {
       try {
         const response = await authApi.verifyEmail({ token });
         const backendMessage = response?.data?.message;
+        const setupToken = response?.data?.data?.passwordSetupToken;
 
         setStatus('success');
         setMessage(backendMessage || 'Correo verificado correctamente. Ya puedes iniciar sesión.');
 
-        navigate(`/auth/set-initial-password?token=${encodeURIComponent(token)}`, {
+        if (!setupToken) {
+          setStatus('error');
+          setMessage('Se verificó el correo, pero no se recibió token para definir contraseña. Solicita reenviar el correo.');
+          return;
+        }
+
+        navigate(`/auth/set-initial-password?token=${encodeURIComponent(setupToken)}`, {
           replace: true,
         });
       } catch (error) {

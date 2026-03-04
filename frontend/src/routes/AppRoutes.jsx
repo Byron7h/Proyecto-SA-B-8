@@ -8,7 +8,7 @@ import ResetPassword from '../pages/users/ResetPassword';
 import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import ClientProfile from '../pages/users/ClientProfile';
-import Dashboard from '../pages/dashboard/Dashboard';
+import Dashboard from '../pages/dashboard/DashboardRouter';
 import PlanningList from '../pages/planning/PlanningList';
 import PlanningCreate from '../pages/planning/PlanningCreate';
 import PlanningEdit from '../pages/planning/PlanningEdit';
