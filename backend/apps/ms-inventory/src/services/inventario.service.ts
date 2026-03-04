@@ -23,6 +23,7 @@ export class InventarioService {
   ) {}
 
   // Recibe datos del lote liberado — conectará con ms-calidad (via NATS)
+  // Crea el lote con estado "Disponible" (stock por lote, aún NO inventariado)
   async trasladar(datosLote: {
     nombreProducto: string;
     tipoProducto: string;
@@ -86,11 +87,81 @@ export class InventarioService {
     return guardado;
   }
 
+  // ═══════════════════════════════════════════════
+  //  Stock por lote (estado "Disponible")
+  // ═══════════════════════════════════════════════
+
+  /**
+   * Devuelve los lotes que aún NO han sido trasladados a inventario.
+   * Son los que tienen estado "Disponible" (stock por lote).
+   */
+  async obtenerLotes(): Promise<Inventario[]> {
+    return this.inventarioRepo.find({
+      relations: ['estado'],
+      where: {
+        estado: { estado: 'Disponible' },
+      },
+      order: { fecha_ingreso: 'DESC' },
+    });
+  }
+
+  /**
+   * Traslada un lote de "Disponible" a "Inventariado".
+   * Solo lotes con estado "Disponible" pueden ser trasladados.
+   */
+  async trasladarAInventario(
+    id: number,
+    usuarioId: number,
+  ): Promise<Inventario> {
+    const lote = await this.inventarioRepo.findOne({
+      where: { id },
+      relations: ['estado'],
+    });
+
+    if (!lote) {
+      throw new NotFoundException(`Lote con id ${id} no encontrado`);
+    }
+
+    if (lote.estado?.estado !== 'Disponible') {
+      throw new BadRequestException(
+        `Solo se pueden trasladar lotes en estado "Disponible". Estado actual: "${lote.estado?.estado}"`,
+      );
+    }
+
+    const estadoInventariado = await this.estadoRepo.findOne({
+      where: { estado: 'Inventariado' },
+    });
+
+    if (!estadoInventariado) {
+      throw new NotFoundException('Estado "Inventariado" no encontrado en la BD');
+    }
+
+    const estadoAnterior = lote.estado.estado;
+    lote.estado = estadoInventariado;
+    const actualizado = await this.inventarioRepo.save(lote);
+
+    await this.logsService.registrar({
+      entidad: 'INVENTARIO',
+      entidadId: lote.id,
+      accion: 'LOTE_INVENTARIADO',
+      estadoAnterior,
+      estadoNuevo: 'Inventariado',
+      realizadoPor: usuarioId,
+      comentario: `Lote ${lote.numero_lote} trasladado a inventario`,
+    });
+
+    return actualizado;
+  }
+
+  // ═══════════════════════════════════════════════
+  //  Inventario general (estado "Inventariado")
+  // ═══════════════════════════════════════════════
+
   async obtenerStock(): Promise<Inventario[]> {
     return this.inventarioRepo.find({
       relations: ['estado'],
       where: {
-        estado: { estado: Not(In(['Vencido', 'Agotado'])) },
+        estado: { estado: In(['Inventariado', 'Agotado']) },
       },
       order: { cantidad: 'ASC' },
     });
@@ -101,9 +172,7 @@ export class InventarioService {
       .createQueryBuilder('inv')
       .leftJoinAndSelect('inv.estado', 'estado')
       .where('inv.cantidad <= :limite', { limite: 100 })
-      .andWhere('estado.estado NOT IN (:...excluidos)', {
-        excluidos: ['Vencido', 'Agotado'],
-      })
+      .andWhere('estado.estado = :estado', { estado: 'Inventariado' })
       .orderBy('inv.cantidad', 'ASC')
       .getMany();
   }
@@ -152,6 +221,10 @@ export class InventarioService {
         }),
       );
     }
+
+    // Marcar como notificado para que el botón se desactive en el frontend
+    inventario.notificado = true;
+    await this.inventarioRepo.save(inventario);
 
     await this.logsService.registrar({
       entidad: 'INVENTARIO',

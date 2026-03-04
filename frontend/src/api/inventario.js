@@ -3,6 +3,12 @@ import api from './axios';
 const BASE = '/api/inventario';
 
 export const inventarioApi = {
+  // ── Stock por lote (lotes con estado "Disponible") ──
+  obtenerLotes: () => api.get(`${BASE}/lotes`),
+
+  trasladarLote: (id) => api.patch(`${BASE}/lotes/${id}/trasladar`),
+
+  // ── Inventario general (lotes con estado "Inventariado") ──
   obtenerStock: () => api.get(`${BASE}/stock`),
 
   obtenerBajoStock: () => api.get(`${BASE}/stock/bajo`),

@@ -86,25 +86,30 @@ export default function StockBajo() {
       key: 'acciones',
       label: 'Acciones',
       width: '160px',
-      render: (row) => (
-        <Button
-          size="sm"
-          variant="warning"
-          onClick={() => {
-            setEmailNotif('');
-            setModal({
-              title: 'Notificar bajo stock',
-              message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
-              onConfirm: () => handleNotificar(row.id, row.nombre_producto),
-              variant: 'warning',
-              productId: row.id,
-              productName: row.nombre_producto,
-            });
-          }}
-        >
-          Notificar
-        </Button>
-      ),
+      render: (row) =>
+        row.notificado ? (
+          <Button size="sm" variant="secondary" disabled>
+            Notificado
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="warning"
+            onClick={() => {
+              setEmailNotif('');
+              setModal({
+                title: 'Notificar bajo stock',
+                message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
+                onConfirm: () => handleNotificar(row.id, row.nombre_producto),
+                variant: 'warning',
+                productId: row.id,
+                productName: row.nombre_producto,
+              });
+            }}
+          >
+            Notificar
+          </Button>
+        ),
     },
   ];
 

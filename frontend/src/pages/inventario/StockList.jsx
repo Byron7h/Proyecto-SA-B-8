@@ -93,22 +93,28 @@ export default function StockList() {
       width: '160px',
       render: (row) =>
         row.cantidad <= 100 ? (
-          <Button
-            size="sm"
-            variant="warning"
-            onClick={() => {
-              setEmailNotif('');
-              setModal({
-                title: 'Notificar bajo stock',
-                message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
-                variant: 'warning',
-                productId: row.id,
-                productName: row.nombre_producto,
-              });
-            }}
-          >
-            Notificar
-          </Button>
+          row.notificado ? (
+            <Button size="sm" variant="secondary" disabled>
+              Notificado
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="warning"
+              onClick={() => {
+                setEmailNotif('');
+                setModal({
+                  title: 'Notificar bajo stock',
+                  message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
+                  variant: 'warning',
+                  productId: row.id,
+                  productName: row.nombre_producto,
+                });
+              }}
+            >
+              Notificar
+            </Button>
+          )
         ) : null,
     },
   ];
@@ -118,7 +124,7 @@ export default function StockList() {
       <div className="page-header">
         <div>
           <h1>Inventario general</h1>
-          <p>Stock completo de productos en inventario</p>
+          <p>Productos trasladados al inventario (estado Inventariado)</p>
         </div>
       </div>
 
