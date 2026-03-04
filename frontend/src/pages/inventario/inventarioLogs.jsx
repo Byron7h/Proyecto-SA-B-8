@@ -8,6 +8,8 @@ import '../../styles/pages.css';
 
 const ACCION_LABELS = {
   LOTE_TRASLADADO: 'Lote trasladado',
+  LOTE_INVENTARIADO: 'Lote inventariado',
+  LOTE_VENCIDO: 'Lote vencido',
   STOCK_ACTUALIZADO: 'Stock actualizado',
   STOCK_DESCONTADO: 'Stock descontado',
   NOTIFICACION_BAJO_STOCK: 'Notificacion bajo stock',
@@ -19,6 +21,8 @@ const ACCION_LABELS = {
 const ACCION_OPTIONS = [
   { value: '', label: 'Todas las acciones' },
   { value: 'LOTE_TRASLADADO', label: 'Lote trasladado' },
+  { value: 'LOTE_INVENTARIADO', label: 'Lote inventariado' },
+  { value: 'LOTE_VENCIDO', label: 'Lote vencido' },
   { value: 'STOCK_ACTUALIZADO', label: 'Stock actualizado' },
   { value: 'STOCK_DESCONTADO', label: 'Stock descontado' },
   { value: 'NOTIFICACION_BAJO_STOCK', label: 'Notificacion bajo stock' },
@@ -88,8 +92,16 @@ export default function InventarioLogs() {
       label: 'Fecha',
       render: (row) => formatDate(row.fecha_registro),
     },
-    { key: 'entidad', label: 'Entidad' },
-    { key: 'entidad_id', label: 'ID' },
+    {
+      key: 'entidad',
+      label: 'Entidad',
+      render: (row) => row.inventario ? 'INVENTARIO' : row.pedido ? 'PEDIDO' : '--',
+    },
+    {
+      key: 'entidad_id',
+      label: 'ID',
+      render: (row) => row.inventario?.id || row.pedido?.id || '--',
+    },
     {
       key: 'accion',
       label: 'Accion',
@@ -98,12 +110,12 @@ export default function InventarioLogs() {
     {
       key: 'estado_anterior',
       label: 'Estado anterior',
-      render: (row) => row.estado_anterior || '--',
+      render: (row) => row.estado_anterior?.estado || '--',
     },
     {
       key: 'estado_nuevo',
       label: 'Estado nuevo',
-      render: (row) => row.estado_nuevo || '--',
+      render: (row) => row.estado_nuevo?.estado || '--',
     },
     { key: 'comentario', label: 'Comentario' },
     { key: 'realizado_por', label: 'Usuario' },

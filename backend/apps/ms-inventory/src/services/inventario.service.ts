@@ -50,11 +50,10 @@ export class InventarioService {
       const actualizado = await this.inventarioRepo.save(inventarioExistente);
 
       await this.logsService.registrar({
-        entidad: 'INVENTARIO',
-        entidadId: actualizado.id,
+        inventarioId: actualizado.id,
         accion: 'STOCK_ACTUALIZADO',
-        estadoAnterior: 'Disponible',
-        estadoNuevo: 'Disponible',
+        estadoAnteriorId: estadoDisponible.id,
+        estadoNuevoId: estadoDisponible.id,
         realizadoPor: datosLote.usuarioId,
         comentario: `Stock actualizado sumando ${datosLote.cantidad} unidades del lote ${datosLote.numeroLote}`,
       });
@@ -76,10 +75,9 @@ export class InventarioService {
     const guardado = await this.inventarioRepo.save(nuevoInventario);
 
     await this.logsService.registrar({
-      entidad: 'INVENTARIO',
-      entidadId: guardado.id,
+      inventarioId: guardado.id,
       accion: 'LOTE_TRASLADADO',
-      estadoNuevo: 'Disponible',
+      estadoNuevoId: estadoDisponible.id,
       realizadoPor: datosLote.usuarioId,
       comentario: `Lote ${datosLote.numeroLote} trasladado a inventario`,
     });
@@ -136,16 +134,15 @@ export class InventarioService {
       throw new NotFoundException('Estado "Inventariado" no encontrado en la BD');
     }
 
-    const estadoAnterior = lote.estado.estado;
+    const estadoAnteriorObj = lote.estado;
     lote.estado = estadoInventariado;
     const actualizado = await this.inventarioRepo.save(lote);
 
     await this.logsService.registrar({
-      entidad: 'INVENTARIO',
-      entidadId: lote.id,
+      inventarioId: lote.id,
       accion: 'LOTE_INVENTARIADO',
-      estadoAnterior,
-      estadoNuevo: 'Inventariado',
+      estadoAnteriorId: estadoAnteriorObj.id,
+      estadoNuevoId: estadoInventariado.id,
       realizadoPor: usuarioId,
       comentario: `Lote ${lote.numero_lote} trasladado a inventario`,
     });
@@ -227,8 +224,7 @@ export class InventarioService {
     await this.inventarioRepo.save(inventario);
 
     await this.logsService.registrar({
-      entidad: 'INVENTARIO',
-      entidadId: inventario.id,
+      inventarioId: inventario.id,
       accion: 'NOTIFICACION_BAJO_STOCK',
       realizadoPor: usuarioId,
       comentario: `Notificación de bajo stock enviada${to ? ` a ${to}` : ''}. Stock actual: ${inventario.cantidad}`,

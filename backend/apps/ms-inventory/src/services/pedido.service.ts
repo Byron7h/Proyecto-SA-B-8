@@ -88,10 +88,8 @@ export class PedidosService {
     }
 
     await this.logsService.registrar({
-      entidad: 'PEDIDO',
-      entidadId: pedidoGuardado.id,
+      pedidoId: pedidoGuardado.id,
       accion: 'PEDIDO_CREADO',
-      estadoNuevo: 'Pendiente',
       realizadoPor: usuarioId,
       comentario: `Pedido ${numeroPedido} creado`,
     });
@@ -132,11 +130,8 @@ export class PedidosService {
     const actualizado = await this.pedidoRepo.save(pedido);
 
     await this.logsService.registrar({
-      entidad: 'PEDIDO',
-      entidadId: id,
+      pedidoId: id,
       accion: 'PEDIDO_ENVIADO',
-      estadoAnterior: estadoActual,
-      estadoNuevo: 'En Tránsito',
       realizadoPor: usuarioId,
       comentario: `Pedido ${pedido.numero_pedido} enviado`,
     });
@@ -159,11 +154,8 @@ export class PedidosService {
     const actualizado = await this.pedidoRepo.save(pedido);
 
     await this.logsService.registrar({
-      entidad: 'PEDIDO',
-      entidadId: id,
+      pedidoId: id,
       accion: 'PEDIDO_FINALIZADO',
-      estadoAnterior: estadoActual,
-      estadoNuevo: 'Finalizado',
       realizadoPor: usuarioId,
       comentario: `Pedido ${pedido.numero_pedido} finalizado`,
     });

@@ -4,11 +4,11 @@ import { Between, Repository } from 'typeorm';
 import { LogInventario } from '../domain/entitites/logInventario.entity';
 
 interface RegistrarLogDto {
-  entidad: string;
-  entidadId: number;
+  inventarioId?: number;
+  pedidoId?: number;
   accion: string;
-  estadoAnterior?: string;
-  estadoNuevo?: string;
+  estadoAnteriorId?: number;
+  estadoNuevoId?: number;
   realizadoPor: number;
   comentario?: string;
 }
@@ -22,11 +22,11 @@ export class LogsService {
 
   async registrar(datos: RegistrarLogDto): Promise<void> {
     const log = this.logRepo.create({
-      entidad: datos.entidad,
-      entidad_id: datos.entidadId,
+      inventario: datos.inventarioId ? { id: datos.inventarioId } as any : null,
+      pedido: datos.pedidoId ? { id: datos.pedidoId } as any : null,
       accion: datos.accion,
-      estado_anterior: datos.estadoAnterior ?? null,
-      estado_nuevo: datos.estadoNuevo ?? null,
+      estado_anterior: datos.estadoAnteriorId ? { id: datos.estadoAnteriorId } as any : null,
+      estado_nuevo: datos.estadoNuevoId ? { id: datos.estadoNuevoId } as any : null,
       realizado_por: datos.realizadoPor,
       comentario: datos.comentario ?? null,
     });
@@ -39,7 +39,11 @@ export class LogsService {
     fechaFin?: string;
     accion?: string;
   }): Promise<LogInventario[]> {
-    const query = this.logRepo.createQueryBuilder('log');
+    const query = this.logRepo.createQueryBuilder('log')
+      .leftJoinAndSelect('log.inventario', 'inventario')
+      .leftJoinAndSelect('log.pedido', 'pedido')
+      .leftJoinAndSelect('log.estado_anterior', 'estadoAnterior')
+      .leftJoinAndSelect('log.estado_nuevo', 'estadoNuevo');
 
     if (filtros.usuarioId) {
       query.andWhere('log.realizado_por = :usuarioId', {
