@@ -1,13 +1,13 @@
-.login-page {
+.register-page {
   min-height: 100vh;
   display: grid;
   place-items: center;
   padding: 24px;
 }
 
-.login-card {
+.register-card {
   width: 100%;
-  max-width: 380px;
+  max-width: 480px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -17,33 +17,33 @@
   gap: 10px;
 }
 
-.login-card h1 {
+.register-card h1 {
   color: var(--color-primary);
   font-size: 1.35rem;
 }
 
-.login-card p {
+.register-card p {
   color: var(--color-text-secondary);
   margin-bottom: 8px;
 }
 
-.login-card label {
+.register-card label {
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
 
-.login-card input {
+.register-card input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 10px;
   outline: none;
 }
 
-.login-card input:focus {
+.register-card input:focus {
   border-color: var(--color-primary);
 }
 
-.login-card button {
+.register-card button {
   margin-top: 8px;
   border: none;
   border-radius: var(--radius-md);
@@ -53,19 +53,43 @@
   padding: 10px;
 }
 
-.login-card button:hover:not(:disabled) {
+.register-card button:hover:not(:disabled) {
   background: var(--color-primary-hover);
 }
 
-.login-card button:disabled {
+.register-card button:disabled {
   opacity: 0.75;
   cursor: not-allowed;
 }
 
-.login-error {
+.register-error {
   color: var(--color-danger);
   background: var(--color-danger-bg);
   border-radius: var(--radius-md);
   padding: 8px 10px;
   font-size: 0.85rem;
+}
+
+.register-success {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.register-footer {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.register-footer a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.register-footer a:hover {
+  text-decoration: underline;
 }

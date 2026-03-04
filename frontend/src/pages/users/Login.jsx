@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import './Login.css';
 
@@ -73,6 +73,10 @@ export default function Login() {
         <button type="submit" disabled={submitting}>
           {submitting ? 'Ingresando...' : 'Iniciar sesión'}
         </button>
+
+        <p className="login-footer">
+          ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
+        </p>
       </form>
     </div>
   );

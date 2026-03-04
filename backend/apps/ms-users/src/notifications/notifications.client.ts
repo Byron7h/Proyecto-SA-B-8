@@ -19,8 +19,8 @@ export class NotificationsClient {
     username: string,
     token: string,
   ): Promise<void> {
-    const domain = process.env.DOMAIN ?? 'localhost:30080';
-    const confirmationUrl = `http://${domain}/api/auth/verify.email?token=${token}`;
+    const frontendBaseUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    const confirmationUrl = `${frontendBaseUrl}/auth/verify-email?token=${encodeURIComponent(token)}`;
 
     await this.sendMail({
       to,
@@ -37,8 +37,8 @@ export class NotificationsClient {
     username: string,
     token: string,
   ): Promise<void> {
-    const domain = process.env.DOMAIN ?? 'localhost:30080';
-    const setupUrl = `http://${domain}/api/auth/set.initial.password?token=${token}`;
+    const frontendBaseUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    const setupUrl = `${frontendBaseUrl}/auth/set-initial-password?token=${encodeURIComponent(token)}`;
 
     await this.sendMail({
       to,
@@ -55,8 +55,8 @@ export class NotificationsClient {
     username: string,
     token: string,
   ): Promise<void> {
-    const domain = process.env.DOMAIN ?? 'localhost:30080';
-    const recoveryUrl = `http://${domain}/api/auth/reset.password?token=${token}`;
+    const frontendBaseUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    const recoveryUrl = `${frontendBaseUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
 
     await this.sendMail({
       to,

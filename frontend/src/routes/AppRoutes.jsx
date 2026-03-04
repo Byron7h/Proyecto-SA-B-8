@@ -1,6 +1,12 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import Login from '../pages/auth/Login';
+import Login from '../pages/users/Login';
+import Register from '../pages/users/Register';
+import VerifyEmail from '../pages/users/VerifyEmail';
+import SetInitialPassword from '../pages/users/SetInitialPassword';
+import ResetPassword from '../pages/users/ResetPassword';
+import ResendVerification from '../pages/users/ResendVerification';
+import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import Dashboard from '../pages/dashboard/Dashboard';
 import PlanningList from '../pages/planning/PlanningList';
 import PlanningCreate from '../pages/planning/PlanningCreate';
@@ -24,6 +30,60 @@ export default function AppRoutes() {
         element={(
           <PublicRoute>
             <Login />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/registro"
+        element={(
+          <PublicRoute>
+            <Register />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/verify-email"
+        element={(
+          <PublicRoute>
+            <VerifyEmail />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/resend-verification"
+        element={(
+          <PublicRoute>
+            <ResendVerification />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/resend-password-setup"
+        element={(
+          <PublicRoute>
+            <ResendPasswordSetup />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/set-initial-password"
+        element={(
+          <PublicRoute>
+            <SetInitialPassword />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/reset-password"
+        element={(
+          <PublicRoute>
+            <ResetPassword />
           </PublicRoute>
         )}
       />
