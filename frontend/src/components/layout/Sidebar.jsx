@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import { INTERNAL_ROLES } from '../../constants/roles';
+import { ADMIN_ROLES, INTERNAL_ROLES } from '../../constants/roles';
 import './Sidebar.css';
 
 const navigation = [
@@ -9,6 +9,13 @@ const navigation = [
     items: [
       { to: '/', label: 'Inicio', icon: 'home' },
       { to: '/perfil', label: 'Mi perfil', icon: 'user' },
+    ],
+  },
+  {
+    section: 'Administración',
+    items: [
+      { to: '/admin/usuarios', label: 'Usuarios', icon: 'user', allowedRoles: ADMIN_ROLES },
+      { to: '/admin/logs', label: 'Logs usuarios', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {

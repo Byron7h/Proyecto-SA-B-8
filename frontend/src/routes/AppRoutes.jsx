@@ -22,9 +22,11 @@ import PedidosList from '../pages/inventario/PedidosList';
 import PedidoCreate from '../pages/inventario/PedidoCreate';
 import PedidoDetalle from '../pages/inventario/PedidoDetalle';
 import InventarioLogs from '../pages/inventario/InventarioLogs';
+import AdminUsers from '../pages/admin/AdminUsers';
+import AdminLogs from '../pages/admin/AdminLogs';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
-import { INTERNAL_ROLES } from '../constants/roles';
+import { ADMIN_ROLES, INTERNAL_ROLES } from '../constants/roles';
 
 export default function AppRoutes() {
   return (
@@ -110,6 +112,22 @@ export default function AppRoutes() {
       >
         <Route path="/" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
+        <Route
+          path="/admin/usuarios"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <AdminUsers />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/admin/logs"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <AdminLogs />
+            </ProtectedRoute>
+          )}
+        />
         <Route
           path="/planificacion"
           element={(

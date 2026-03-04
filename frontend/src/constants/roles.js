@@ -14,3 +14,5 @@ export const ROLE_NAME = {
 export const ALL_ROLES = Object.values(ROLE_NAME);
 
 export const INTERNAL_ROLES = ALL_ROLES.filter((role) => role !== ROLE_NAME.CLIENT);
+
+export const ADMIN_ROLES = [ROLE_NAME.ADMIN];
