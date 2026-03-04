@@ -21,6 +21,7 @@ CREATE TABLE inventarios (
     fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     estado_id INTEGER NOT NULL,
     creado_por INTEGER NOT NULL,
+    notificado BOOLEAN DEFAULT false,
 
     CONSTRAINT fk_estado_inventario 
         FOREIGN KEY (estado_id) 
@@ -85,7 +86,8 @@ CREATE TABLE logs_inventario (
 INSERT INTO estados_inventario (estado) VALUES
     ('Disponible'),
     ('Agotado'),
-    ('Vencido');
+    ('Vencido'),
+    ('Inventariado');
 
 INSERT INTO estados_pedido (estado) VALUES
     ('Pendiente'),

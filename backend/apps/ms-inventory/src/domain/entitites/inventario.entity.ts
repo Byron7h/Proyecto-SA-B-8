@@ -31,6 +31,9 @@ export class Inventario {
   @Column({ type: 'int' })
   creado_por: number;
 
+  @Column({ type: 'boolean', default: false })
+  notificado: boolean;
+
   @ManyToOne(() => EstadoInventario, (estado) => estado.inventarios)
   @JoinColumn({ name: 'estado_id' })
   estado: EstadoInventario;

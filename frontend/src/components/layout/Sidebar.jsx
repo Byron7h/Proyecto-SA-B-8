@@ -21,7 +21,8 @@ const navigation = [
   {
     section: 'Inventario',
     items: [
-      { to: '/inventario/stock', label: 'Stock general', icon: 'box' },
+      { to: '/inventario/lotes', label: 'Stock por lote', icon: 'box' },
+      { to: '/inventario/stock', label: 'Inventario general', icon: 'box' },
       { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck' },
       { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus' },
       { to: '/inventario/logs', label: 'Historial', icon: 'list' },

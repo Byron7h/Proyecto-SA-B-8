@@ -8,6 +8,7 @@ const PAGE_TITLES = {
   '/planificacion/en-produccion': 'Ordenes en produccion',
   '/planificacion/caducadas': 'Ordenes caducadas',
   '/planificacion/logs': 'Historial de actividad',
+  '/inventario/lotes': 'Stock por lote',
   '/inventario/stock': 'Inventario general',
   '/inventario/bajo-stock': 'Productos con bajo stock',
   '/inventario/pedidos': 'Pedidos de distribucion',

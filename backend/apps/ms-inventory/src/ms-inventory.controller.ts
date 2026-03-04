@@ -55,6 +55,16 @@ export class MsInventarioController {
     return this.inventarioService.obtenerStock();
   }
 
+  @MessagePattern('inventario.obtenerLotes')
+  obtenerLotes() {
+    return this.inventarioService.obtenerLotes();
+  }
+
+  @MessagePattern('inventario.trasladarAInventario')
+  trasladarAInventario(@Payload() payload: { id: number; usuarioId: number }) {
+    return this.inventarioService.trasladarAInventario(payload.id, payload.usuarioId);
+  }
+
   @MessagePattern('inventario.bajoStock')
   obtenerBajoStock() {
     return this.inventarioService.obtenerBajoStock();

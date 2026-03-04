@@ -8,6 +8,7 @@ import PlanningExpired from './pages/planning/PlanningExpired';
 import PlanningProduction from './pages/planning/PlanningProduction';
 import PlanningLogs from './pages/planning/PlanningLogs';
 import StockList from './pages/inventario/StockList';
+import StockLotes from './pages/inventario/StockLotes';
 import StockBajo from './pages/inventario/StockBajo';
 import PedidosList from './pages/inventario/PedidosList';
 import PedidoCreate from './pages/inventario/PedidoCreate';
@@ -30,6 +31,7 @@ function App() {
         <Route path="/planificacion/logs" element={<PlanningLogs />} />
         <Route path="/planificacion/:id/editar" element={<PlanningEdit />} />
         <Route path="/inventario/stock" element={<StockList />} />
+        <Route path="/inventario/lotes" element={<StockLotes />} />
         <Route path="/inventario/bajo-stock" element={<StockBajo />} />
         <Route path="/inventario/pedidos" element={<PedidosList />} />
         <Route path="/inventario/pedidos/nuevo" element={<PedidoCreate />} />
