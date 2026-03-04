@@ -5,9 +5,10 @@ import { AuthModule } from './auth/auth.module';
 import { ProductionModule } from './production/production.module';
 import { UsersModule } from './users/users.module';
 import { PlanningModule } from './planning/planning.module';
+import { InventoryModule } from './inventory/inventory.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, PlanningModule, ProductionModule],
+  imports: [AuthModule, UsersModule, PlanningModule, ProductionModule, InventoryModule],
   controllers: [ApiGatewayController],
   providers: [ApiGatewayService],
 })
