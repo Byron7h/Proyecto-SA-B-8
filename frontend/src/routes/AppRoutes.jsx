@@ -5,6 +5,7 @@ import Register from '../pages/users/Register';
 import VerifyEmail from '../pages/users/VerifyEmail';
 import SetInitialPassword from '../pages/users/SetInitialPassword';
 import ResetPassword from '../pages/users/ResetPassword';
+import ForgotPassword from '../pages/users/ForgotPassword';
 import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import ClientProfile from '../pages/users/ClientProfile';
@@ -42,6 +43,15 @@ export default function AppRoutes() {
         element={(
           <PublicRoute>
             <Register />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/forgot-password"
+        element={(
+          <PublicRoute>
+            <ForgotPassword />
           </PublicRoute>
         )}
       />

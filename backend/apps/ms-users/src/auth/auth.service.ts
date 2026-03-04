@@ -272,6 +272,10 @@ export class AuthService {
       this.rpcError(404, 'El correo no está registrado');
     }
 
+    if (user.status !== UserStatus.ACTIVE) {
+      this.rpcError(403, 'Solo usuarios activos pueden recuperar contraseña');
+    }
+
     await this.markUnusedTokensAsUsed(user.id, 'PASSWORD_RESET');
 
     const resetToken = await this.jwtService.signAsync(

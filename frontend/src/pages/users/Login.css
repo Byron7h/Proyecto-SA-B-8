@@ -43,6 +43,22 @@
   border-color: var(--color-primary);
 }
 
+.login-help {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.login-help a {
+  font-size: 0.8rem;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.login-help a:hover {
+  text-decoration: underline;
+}
+
 .login-card button {
   margin-top: 8px;
   border: none;

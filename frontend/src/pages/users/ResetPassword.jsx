@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../../api/auth';
 import './AuthFlow.css';
 
@@ -15,6 +15,7 @@ function getErrorMessage(error) {
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const token = useMemo(() => searchParams.get('token') || '', [searchParams]);
 
   const [newPassword, setNewPassword] = useState('');
@@ -22,6 +23,18 @@ export default function ResetPassword() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!success) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      navigate('/login');
+    }, 3000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [success, navigate]);
 
   const tokenError = !token
     ? 'El enlace no contiene token. Solicita nuevamente la recuperación de contraseña.'
@@ -100,6 +113,7 @@ export default function ResetPassword() {
 
         {error ? <p className="auth-flow-error">{error}</p> : null}
         {success ? <p className="auth-flow-success">{success}</p> : null}
+        {success ? <p className="auth-flow-note">Serás redirigido a iniciar sesión en 3 segundos.</p> : null}
 
         <button type="submit" disabled={submitting || Boolean(tokenError)}>
           {submitting ? 'Guardando...' : 'Restablecer contraseña'}

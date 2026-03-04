@@ -68,6 +68,10 @@ export default function Login() {
           required
         />
 
+        <div className="login-help">
+          <Link to="/auth/forgot-password">¿Olvidaste tu contraseña?</Link>
+        </div>
+
         {error ? <div className="login-error">{error}</div> : null}
 
         <button type="submit" disabled={submitting}>
