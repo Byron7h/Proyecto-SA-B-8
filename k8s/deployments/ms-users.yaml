@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-users
+  namespace: pharmapp
+  labels:
+    app: ms-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-users
+  template:
+    metadata:
+      labels:
+        app: ms-users
+    spec:
+      containers:
+        - name: ms-users
+          image: ms-users:latest
+          env:
+            - name: NATS_SERVERS
+              value: nats://nats.pharmapp.svc.cluster.local:4222
+            - name: DATABASE_URL_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: DATABASE_URL_USERS
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
