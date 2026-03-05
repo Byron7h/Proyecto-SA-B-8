@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "MS Notifications - PHARM USAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Sin endpoints HTTP directos en api-gateway actualmente. Notifications se consume internamente por NATS con 'notifications.email.send'."
+  },
+  "item": [
+    {
+      "name": "Auth - Login (Auto Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let data = {};",
+              "try { data = pm.response.json(); } catch (e) {}",
+              "const token = data?.data?.accessToken || data?.accessToken || data?.token;",
+              "if (token) {",
+              "  pm.collectionVariables.set('token', token);",
+              "  if (pm.environment && pm.environment.name) pm.environment.set('token', token);",
+              "  console.log('Token guardado en variables');",
+              "} else {",
+              "  console.warn('No se encontro accessToken en la respuesta');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin123*\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/auth/login"
+      }
+    },
+    {
+      "name": "Nota",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/notifications",
+        "description": "Endpoint de referencia. Actualmente no existe controller HTTP 'notifications' en api-gateway."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "apiPrefix",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
