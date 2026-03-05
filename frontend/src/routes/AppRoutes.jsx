@@ -1,0 +1,307 @@
+import { Route, Routes } from 'react-router-dom';
+import Layout from '../components/layout/Layout';
+import Login from '../pages/users/Login';
+import Register from '../pages/users/Register';
+import VerifyEmail from '../pages/users/VerifyEmail';
+import SetInitialPassword from '../pages/users/SetInitialPassword';
+import ResetPassword from '../pages/users/ResetPassword';
+import ForgotPassword from '../pages/users/ForgotPassword';
+import ResendVerification from '../pages/users/ResendVerification';
+import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
+import ClientProfile from '../pages/users/ClientProfile';
+import Dashboard from '../pages/dashboard/DashboardRouter';
+import PlanningList from '../pages/planning/PlanningList';
+import PlanningCreate from '../pages/planning/PlanningCreate';
+import PlanningEdit from '../pages/planning/PlanningEdit';
+import PlanningExpired from '../pages/planning/PlanningExpired';
+import PlanningProduction from '../pages/planning/PlanningProduction';
+import PlanningLogs from '../pages/planning/PlanningLogs';
+import StockLotes from '../pages/inventario/StockLotes';
+import StockList from '../pages/inventario/StockList';
+import StockBajo from '../pages/inventario/StockBajo';
+import PedidosList from '../pages/inventario/PedidosList';
+import PedidoCreate from '../pages/inventario/PedidoCreate';
+import PedidoDetalle from '../pages/inventario/PedidoDetalle';
+import InventarioLogs from '../pages/inventario/InventarioLogs';
+import ProductionFormulas from '../pages/production/ProductionFormulas';
+import ProductionLotes from '../pages/production/ProductionLotes';
+import ProductionOrdenes from '../pages/production/ProductionOrdenes';
+import ProductionLogs from '../pages/production/ProductionLogs';
+import QualitySampling from '../pages/quality/QualitySampling';
+import QualityLogs from '../pages/quality/QualityLogs';
+import AdminUsers from '../pages/admin/AdminUsers';
+import AdminLogs from '../pages/admin/AdminLogs';
+import PublicRoute from './PublicRoute';
+import ProtectedRoute from './ProtectedRoute';
+import {
+  ADMIN_ROLES,
+  INVENTORY_ROLES,
+  PLANNING_ROLES,
+  PRODUCTION_ROLES,
+  QUALITY_ROLES,
+} from '../constants/roles';
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={(
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/registro"
+        element={(
+          <PublicRoute>
+            <Register />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/forgot-password"
+        element={(
+          <PublicRoute>
+            <ForgotPassword />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/verify-email"
+        element={(
+          <PublicRoute>
+            <VerifyEmail />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/resend-verification"
+        element={(
+          <PublicRoute>
+            <ResendVerification />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/resend-password-setup"
+        element={(
+          <PublicRoute>
+            <ResendPasswordSetup />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/set-initial-password"
+        element={(
+          <PublicRoute>
+            <SetInitialPassword />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        path="/auth/reset-password"
+        element={(
+          <PublicRoute>
+            <ResetPassword />
+          </PublicRoute>
+        )}
+      />
+
+      <Route
+        element={(
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        )}
+      >
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/perfil" element={<ClientProfile />} />
+        <Route
+          path="/admin/usuarios"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <AdminUsers />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/admin/logs"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <AdminLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/nueva"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningCreate />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/en-produccion"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningProduction />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/caducadas"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningExpired />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/logs"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/planificacion/:id/editar"
+          element={(
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+              <PlanningEdit />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/lotes"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <StockLotes />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/stock"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <StockList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/bajo-stock"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <StockBajo />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <PedidosList />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos/nuevo"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <PedidoCreate />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/pedidos/:id"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <PedidoDetalle />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/logs"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <InventarioLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/formulas"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionFormulas />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/lotes"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionLotes />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/ordenes"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionOrdenes />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/logs"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_ROLES}>
+              <QualitySampling />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/muestreo"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_ROLES}>
+              <QualitySampling />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/logs"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <QualityLogs />
+            </ProtectedRoute>
+          )}
+        />
+      </Route>
+    </Routes>
+  );
+}

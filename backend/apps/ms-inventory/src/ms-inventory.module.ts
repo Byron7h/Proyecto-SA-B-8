@@ -1,0 +1,52 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { Inventario } from './domain/entitites/inventario.entity';
+import { PedidoDistribucion } from './domain/entitites/pedidoDistribucion.entity';
+import { DetallePedido } from './domain/entitites/detallePedido.entity';
+import { EstadoInventario } from './domain/entitites/estadoInventario.entity';
+import { EstadoPedido } from './domain/entitites/estadoPedido.entity';
+import { LogInventario } from './domain/entitites/logInventario.entity';
+import { InventarioService } from './services/inventario.service';
+import { PedidosService } from './services/pedido.service';
+import { LogsService } from './services/logs.service';
+import { InventarioCronService } from './services/inventario-cron.service';
+import { MsInventarioController } from './ms-inventory.controller';
+import { DatabaseModule } from './database/database.module';
+import { ConfigModule } from '@nestjs/config';
+
+@Module({
+  imports: [
+
+    ConfigModule.forRoot({
+          isGlobal: true,
+          envFilePath: 'apps/ms-inventory/.env',
+        }),
+    
+    ScheduleModule.forRoot(),
+    ClientsModule.register([
+      {
+        name: 'NOTIFICATIONS_SERVICE',
+        transport: Transport.NATS,
+        options: {
+          servers: [process.env.NATS_SERVERS ?? 'nats://localhost:4222'],
+        },
+      },
+    ]),
+    DatabaseModule,
+    TypeOrmModule.forFeature([
+      Inventario,
+      PedidoDistribucion,
+      DetallePedido,
+      EstadoInventario,
+      EstadoPedido,
+      LogInventario,
+    ]),
+  ],
+  controllers: [MsInventarioController],
+  providers: [InventarioService, PedidosService, LogsService, InventarioCronService],
+})
+export class MsInventarioModule {}
+
+

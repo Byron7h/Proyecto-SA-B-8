@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/backend/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": true,
+    "tsConfigPath": "apps/backend/tsconfig.app.json"
+  },
+  "monorepo": true,
+  "root": "apps/backend",
+  "projects": {
+    "api-gateway": {
+      "type": "application",
+      "root": "apps/api-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+      }
+    },
+    "backend": {
+      "type": "application",
+      "root": "apps/backend",
+      "entryFile": "main",
+      "sourceRoot": "apps/backend/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/backend/tsconfig.app.json"
+      }
+    },
+    "ms-inventory": {
+      "type": "application",
+      "root": "apps/ms-inventory",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-inventory/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-inventory/tsconfig.app.json"
+      }
+    },
+    "ms-notifications": {
+      "type": "application",
+      "root": "apps/ms-notifications",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-notifications/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-notifications/tsconfig.app.json",
+        "assets": [
+          {
+            "include": "templates/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          },
+          {
+            "include": "assets/**/*",
+            "outDir": "dist/apps/ms-notifications"
+          }
+        ]
+      }
+    },
+    "ms-planning": {
+      "type": "application",
+      "root": "apps/ms-planning",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-planning/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-planning/tsconfig.app.json"
+      }
+    },
+    "ms-production": {
+      "type": "application",
+      "root": "apps/ms-production",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-production/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-production/tsconfig.app.json"
+      }
+    },
+    "ms-quality": {
+      "type": "application",
+      "root": "apps/ms-quality",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-quality/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-quality/tsconfig.app.json"
+      }
+    },
+    "ms-users": {
+      "type": "application",
+      "root": "apps/ms-users",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-users/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-users/tsconfig.app.json"
+      }
+    }
+  }
+}

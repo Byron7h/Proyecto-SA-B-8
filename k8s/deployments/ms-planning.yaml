@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-planning
+  namespace: pharmapp
+  labels:
+    app: ms-planning
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-planning
+  template:
+    metadata:
+      labels:
+        app: ms-planning
+    spec:
+      containers:
+        - name: ms-planning
+          image: ms-planning:latest
+          env:
+            - name: NATS_SERVERS
+              value: nats://nats.pharmapp.svc.cluster.local:4222
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: db-secrets
+                  key: DATABASE_URL_PLANNING
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi

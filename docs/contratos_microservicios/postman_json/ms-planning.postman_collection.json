@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "MS Planning - PHARM USAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion HTTP para ms-planning via api-gateway."
+  },
+  "item": [
+    {
+      "name": "Auth - Login (Auto Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let data = {};",
+              "try { data = pm.response.json(); } catch (e) {}",
+              "const token = data?.data?.accessToken || data?.accessToken || data?.token;",
+              "if (token) {",
+              "  pm.collectionVariables.set('token', token);",
+              "  if (pm.environment && pm.environment.name) pm.environment.set('token', token);",
+              "  console.log('Token guardado en variables');",
+              "} else {",
+              "  console.warn('No se encontro accessToken en la respuesta');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin123*\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/auth/login"
+      }
+    },
+    {
+      "name": "Planning - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"descripcion\": \"Produccion mensual\",\n  \"producto\": \"Paracetamol 500mg\",\n  \"cantidad\": 1000,\n  \"fecha_vencimiento\": \"2026-12-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/planning"
+      }
+    },
+    {
+      "name": "Planning - Start Modification",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1/modificar"
+      }
+    },
+    {
+      "name": "Planning - Save Modification",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"descripcion\": \"Orden ajustada\",\n  \"cantidad\": 1200\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1/guardar"
+      }
+    },
+    {
+      "name": "Planning - Send To Production",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1/enviar-produccion"
+      }
+    },
+    {
+      "name": "Planning - Expired",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/caducadas"
+      }
+    },
+    {
+      "name": "Planning - Generate New From Expired",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1/generar-nueva"
+      }
+    },
+    {
+      "name": "Planning - Delete",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1/eliminar"
+      }
+    },
+    {
+      "name": "Planning - Logs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/logs?usuario=1"
+      }
+    },
+    {
+      "name": "Planning - Created",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/creadas"
+      }
+    },
+    {
+      "name": "Planning - Active",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/activas"
+      }
+    },
+    {
+      "name": "Planning - In Production",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/en-produccion"
+      }
+    },
+    {
+      "name": "Planning - Get By Id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/planning/1"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "apiPrefix",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}

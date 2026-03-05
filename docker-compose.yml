@@ -1,0 +1,103 @@
+services:
+
+  # ── Infraestructura ───────────────────────────────────────────────────────────
+
+  nats:
+    image: nats:2-alpine
+    ports:
+      - "4222:4222"
+    restart: unless-stopped
+
+  # ── Backend ───────────────────────────────────────────────────────────────────
+
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: apps/api-gateway/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NATS_SERVERS: nats://nats:4222
+      API_GATEWAY_PORT: 3000
+      CORS_ORIGIN: http://localhost:5173
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-users:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-users/Dockerfile
+    environment:
+      DATABASE_URL_USERS: ${DATABASE_URL_USERS}
+      NATS_SERVERS: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-inventory:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-inventory/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL_INVENTORY}
+      NATS_SERVERS: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-planning:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-planning/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL_PLANNING}
+      NATS_SERVERS: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-production:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-production/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL_PRODUCTION}
+      NATS_URL: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-quality:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-quality/Dockerfile
+    environment:
+      DATABASE_URL_QUALITY: ${DATABASE_URL_QUALITY}
+      NATS_SERVERS: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  ms-notifications:
+    build:
+      context: ./backend
+      dockerfile: apps/ms-notifications/Dockerfile
+    environment:
+      NATS_SERVERS: nats://nats:4222
+    depends_on:
+      - nats
+    restart: unless-stopped
+
+  # ── Frontend ──────────────────────────────────────────────────────────────────
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000
+    ports:
+      - "5173:8000"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
