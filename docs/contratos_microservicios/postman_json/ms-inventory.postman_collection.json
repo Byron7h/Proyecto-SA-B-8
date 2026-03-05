@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "MS Inventory - PHARM USAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion HTTP para ms-inventory via api-gateway."
+  },
+  "item": [
+    {
+      "name": "Auth - Login (Auto Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let data = {};",
+              "try { data = pm.response.json(); } catch (e) {}",
+              "const token = data?.data?.accessToken || data?.accessToken || data?.token;",
+              "if (token) {",
+              "  pm.collectionVariables.set('token', token);",
+              "  if (pm.environment && pm.environment.name) pm.environment.set('token', token);",
+              "  console.log('Token guardado en variables');",
+              "} else {",
+              "  console.warn('No se encontro accessToken en la respuesta');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin123*\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/auth/login"
+      }
+    },
+    {
+      "name": "Inventario - Trasladar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreProducto\": \"Paracetamol\",\n  \"tipoProducto\": \"Tableta\",\n  \"cantidad\": 500,\n  \"unidad\": \"unidad\",\n  \"numeroLote\": \"PCT-01-2026\",\n  \"fechaVencimiento\": \"2027-12-31\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/trasladar"
+      }
+    },
+    {
+      "name": "Inventario - Lotes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/lotes"
+      }
+    },
+    {
+      "name": "Inventario - Trasladar Lote a Inventario",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/lotes/1/trasladar"
+      }
+    },
+    {
+      "name": "Inventario - Notificar Stock Bajo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jefe.planificacion@empresa.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/1/notificar"
+      }
+    },
+    {
+      "name": "Inventario - Crear Pedido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente_id\": 10,\n  \"nombre_cliente\": \"Hospital Central\",\n  \"nit_cliente\": \"1234567-8\",\n  \"direccion_entrega\": \"Zona 10\",\n  \"detalles\": [\n    {\n      \"inventario_id\": 1,\n      \"cantidad\": 50,\n      \"precio_unitario\": 25.5\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/pedidos"
+      }
+    },
+    {
+      "name": "Inventario - Enviar Pedido",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/pedidos/1/enviar"
+      }
+    },
+    {
+      "name": "Inventario - Finalizar Pedido",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/pedidos/1/finalizar"
+      }
+    },
+    {
+      "name": "Inventario - Logs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/logs?usuarioId=1"
+      }
+    },
+    {
+      "name": "Inventario - Stock",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/stock"
+      }
+    },
+    {
+      "name": "Inventario - Stock Bajo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/stock/bajo"
+      }
+    },
+    {
+      "name": "Inventario - Pedidos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/pedidos"
+      }
+    },
+    {
+      "name": "Inventario - Pedido By Id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{apiPrefix}}/inventario/pedidos/1"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "apiPrefix",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}

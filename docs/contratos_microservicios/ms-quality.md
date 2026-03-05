@@ -1,36 +1,102 @@
 # Contrato - ms-quality
 
 ## Resumen
-- Transporte: NATS
-- Tipo de contratos: `MessagePattern`
-- Dominio: recepción de lotes, muestreo, análisis, liberación/rechazo y logs.
+- Transporte interno: NATS
+- Exposición externa: HTTP vía API Gateway (`/quality`)
+- Dominio: recepción de lotes finalizados, asignación, análisis, liberación/rechazo y logs.
 
-## Patrones consumidos
+## Endpoints HTTP (API Gateway)
 
-### Sampling
-| Pattern | Payload esperado |
-|---|---|
-| `quality.batches.notify` | `{ batchId, batchNumber, productName?, performedBy? }` |
-| `quality.batches.list` | filtros (`status`, `assignedTo`) |
-| `quality.batches.assign` | `{ batchReferenceId, operatorId, performedBy, comment? }` |
+Base: `{{baseUrl}}{{apiPrefix}}/quality`
 
-### Analysis
-| Pattern | Payload esperado |
-|---|---|
-| `quality.batches.analyze` | `{ batchReferenceId, analystId, decision, analysisType?, results?, comments? }` |
-| `quality.batches.release` | `{ batchReferenceId, performedBy, comment? }` |
+| Método | Ruta | Body | Rol esperado |
+|---|---|---|---|
+| GET | `/batches` | No | `ADMIN`, `SUPERVISOR_QC`, `OPERATOR_QC` |
+| PATCH | `/batches/:id/assign` | Sí | `ADMIN`, `SUPERVISOR_QC` |
+| PATCH | `/batches/:id/analyze` | Sí | `ADMIN`, `OPERATOR_QC` |
+| PATCH | `/batches/:id/release` | Sí | `ADMIN`, `SUPERVISOR_QC` |
+| GET | `/logs` | No | `ADMIN` |
 
-### Logs
-| Pattern | Payload esperado |
-|---|---|
-| `quality.logs.list` | filtros de logs (batch, usuario, acción, estado, paginación) |
+### Query params soportados
+
+- `GET /quality/batches`
+  - `status`: `PENDING | ANALYZING | APPROVED | REJECTED | RELEASED`
+  - `assignedTo`: number
+
+- `GET /quality/logs`
+  - `batchReferenceId`, `performedBy`, `action`, `status`, `page`, `limit`
+
+### Bodies esperados
+
+`PATCH /quality/batches/:id/assign`
+
+```json
+{
+  "performedBy": 1,
+  "operatorId": 2,
+  "comment": "Asignado para analisis"
+}
+```
+
+`PATCH /quality/batches/:id/analyze`
+
+```json
+{
+  "analystId": 2,
+  "decision": "APPROVED",
+  "analysisType": "Fisicoquimico",
+  "results": {
+    "ph": 6.5,
+    "humedad": "2%"
+  },
+  "comments": "Cumple especificaciones",
+  "skipAssignmentCheck": false
+}
+```
+
+`PATCH /quality/batches/:id/release`
+
+```json
+{
+  "performedBy": 1,
+  "comment": "Lote liberado"
+}
+```
+
+## Contratos NATS consumidos
+
+| Pattern | Tipo | Payload esperado |
+|---|---|---|
+| `production.batches.finalized` | `EventPattern` | `NotifyBatchDto` |
+| `quality.batches.notify` | `MessagePattern` | `NotifyBatchDto` |
+| `quality.batches.list` | `MessagePattern` | `{ status?, assignedTo? }` |
+| `quality.batches.assign` | `MessagePattern` | `{ batchReferenceId, operatorId, performedBy, comment? }` |
+| `quality.batches.analyze` | `MessagePattern` | `{ batchReferenceId, analystId, decision, analysisType?, results?, comments?, skipAssignmentCheck? }` |
+| `quality.batches.release` | `MessagePattern` | `{ batchReferenceId, performedBy, comment? }` |
+| `quality.logs.list` | `MessagePattern` | filtros de logs |
+
+### `NotifyBatchDto` actual
+
+```json
+{
+  "batchId": 12,
+  "batchNumber": "PCT-01-2026",
+  "productName": "Paracetamol",
+  "productType": "Tableta",
+  "quantity": 1000,
+  "unit": "unidad",
+  "expirationDate": "2027-12-31T00:00:00.000Z",
+  "performedBy": 1
+}
+```
 
 ## Eventos emitidos
-- `production.batches.reject.receive` (cuando un análisis es `REJECTED`)
-- `inventory.batches.receive` (cuando se libera un lote aprobado)
 
-## Payload de eventos emitidos
-### Rechazo a producción
+- `production.batches.reject.receive` (cuando análisis resulta `REJECTED`)
+- `inventory.batches.receive` (cuando lote aprobado se libera)
+
+### Payload emitido a producción (rechazo)
+
 ```json
 {
   "batchId": 12,
@@ -39,16 +105,22 @@
 }
 ```
 
-### Liberación a inventario
+### Payload emitido a inventario (liberación)
+
 ```json
 {
-  "batchId": 12,
-  "batchNumber": "PCT-01-2026",
-  "productName": "Paracetamol"
+  "nombreProducto": "Paracetamol",
+  "tipoProducto": "Tableta",
+  "cantidad": 1000,
+  "unidad": "unidad",
+  "numeroLote": "PCT-01-2026",
+  "fechaVencimiento": "2027-12-31T00:00:00.000Z",
+  "usuarioId": 1
 }
 ```
 
 ## Respuesta típica
+
 ```json
 {
   "statusCode": 200,

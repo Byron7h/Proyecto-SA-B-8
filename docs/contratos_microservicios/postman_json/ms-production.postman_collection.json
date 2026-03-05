@@ -1,0 +1,390 @@
+{
+  "info": {
+    "name": "MS Production - PHARM USAC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion HTTP para ms-production via api-gateway."
+  },
+  "item": [
+    {
+      "name": "Auth - Login (Auto Token)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "let data = {};",
+              "try { data = pm.response.json(); } catch (e) {}",
+              "const token = data?.data?.accessToken || data?.accessToken || data?.token;",
+              "if (token) {",
+              "  pm.collectionVariables.set('token', token);",
+              "  if (pm.environment && pm.environment.name) pm.environment.set('token', token);",
+              "  console.log('Token guardado en variables');",
+              "} else {",
+              "  console.warn('No se encontro accessToken en la respuesta');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin123*\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/auth/login"
+      }
+    },
+    {
+      "name": "Formulas - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Paracetamol Forte\",\n  \"sigla\": \"PCTF\",\n  \"compuestos\": [\"Paracetamol\", \"Excipiente A\"],\n  \"estado\": \"Activa\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas"
+      }
+    },
+    {
+      "name": "Formulas - List",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas"
+      }
+    },
+    {
+      "name": "Formulas - Active",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas/active"
+      }
+    },
+    {
+      "name": "Formulas - Get By Id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas/1"
+      }
+    },
+    {
+      "name": "Formulas - Update",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Paracetamol Forte V2\",\n  \"sigla\": \"PCTV2\",\n  \"compuestos\": [\"Paracetamol\", \"Excipiente B\"]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas/1"
+      }
+    },
+    {
+      "name": "Formulas - Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/formulas/1"
+      }
+    },
+    {
+      "name": "Lotes - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreProducto\": \"Paracetamol 500mg\",\n  \"fechaCaducidad\": \"2027-12-31\",\n  \"noOrden\": \"PLN-1-2026\",\n  \"cantidad\": 1000,\n  \"tipo\": \"Tableta\",\n  \"formulaId\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes"
+      }
+    },
+    {
+      "name": "Lotes - Visible",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes"
+      }
+    },
+    {
+      "name": "Lotes - All",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes/all"
+      }
+    },
+    {
+      "name": "Lotes - Get By Id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes/1"
+      }
+    },
+    {
+      "name": "Lotes - Update",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cantidad\": 1200,\n  \"fechaCaducidad\": \"2028-01-15\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes/1"
+      }
+    },
+    {
+      "name": "Lotes - Finalizar",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"comentario\": \"Lote finalizado correctamente\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes/1/finalizar"
+      }
+    },
+    {
+      "name": "Lotes - Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/lotes/1"
+      }
+    },
+    {
+      "name": "Ordenes - List",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/ordenes"
+      }
+    },
+    {
+      "name": "Ordenes - Iniciar",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/ordenes/iniciar"
+      }
+    },
+    {
+      "name": "Ordenes - Finalizar",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 1,\n  \"noLote\": \"PCT-01-2026\",\n  \"comentario\": \"Orden completada\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}{{apiPrefix}}/production/ordenes/finalizar"
+      }
+    },
+    {
+      "name": "Logs - All",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/logs"
+      }
+    },
+    {
+      "name": "Logs - By Module",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}{{apiPrefix}}/production/logs/by-modulo?modulo=LOTES"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "apiPrefix",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
