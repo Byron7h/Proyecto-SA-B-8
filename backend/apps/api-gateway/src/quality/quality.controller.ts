@@ -7,11 +7,16 @@ import {
   ParseIntPipe,
   Patch,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { mapRpcError } from '../common/utils/rpc-error.util';
 import { MS_QUALITY_SERVICE } from '../config/services';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { SYSTEM_ROLES } from '../auth/constants/roles.constants';
 import {
   AnalyzeQualityBatchDto,
   AssignQualityBatchDto,
@@ -21,12 +26,18 @@ import {
 } from './dto/quality.dto';
 
 @Controller('quality')
+@UseGuards(AuthGuard, RolesGuard)
 export class QualityController {
   constructor(
     @Inject(MS_QUALITY_SERVICE)
     private readonly msQualityClient: ClientProxy,
   ) {}
 
+  @Roles(
+    SYSTEM_ROLES.ADMIN,
+    SYSTEM_ROLES.SUPERVISOR_QC,
+    SYSTEM_ROLES.OPERATOR_QC,
+  )
   @Get('batches')
   listBatches(@Query() query: ListQualityBatchesQueryDto) {
     return this.forward('quality.batches.list', {
@@ -35,6 +46,7 @@ export class QualityController {
     });
   }
 
+  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_QC)
   @Patch('batches/:id/assign')
   assignBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -48,6 +60,7 @@ export class QualityController {
     });
   }
 
+  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.OPERATOR_QC)
   @Patch('batches/:id/analyze')
   analyzeBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -64,6 +77,7 @@ export class QualityController {
     });
   }
 
+  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_QC)
   @Patch('batches/:id/release')
   releaseBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -76,6 +90,7 @@ export class QualityController {
     });
   }
 
+  @Roles(SYSTEM_ROLES.ADMIN)
   @Get('logs')
   listLogs(@Query() query: ListQualityLogsQueryDto) {
     return this.forward('quality.logs.list', query as object);
