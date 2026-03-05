@@ -16,17 +16,27 @@ import PlanningEdit from '../pages/planning/PlanningEdit';
 import PlanningExpired from '../pages/planning/PlanningExpired';
 import PlanningProduction from '../pages/planning/PlanningProduction';
 import PlanningLogs from '../pages/planning/PlanningLogs';
+import StockLotes from '../pages/inventario/StockLotes';
 import StockList from '../pages/inventario/StockList';
 import StockBajo from '../pages/inventario/StockBajo';
 import PedidosList from '../pages/inventario/PedidosList';
 import PedidoCreate from '../pages/inventario/PedidoCreate';
 import PedidoDetalle from '../pages/inventario/PedidoDetalle';
 import InventarioLogs from '../pages/inventario/InventarioLogs';
+import ProductionFormulas from '../pages/production/ProductionFormulas';
+import ProductionLotes from '../pages/production/ProductionLotes';
+import ProductionOrdenes from '../pages/production/ProductionOrdenes';
+import ProductionLogs from '../pages/production/ProductionLogs';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
-import { ADMIN_ROLES, INTERNAL_ROLES } from '../constants/roles';
+import {
+  ADMIN_ROLES,
+  INVENTORY_ROLES,
+  PLANNING_ROLES,
+  PRODUCTION_ROLES,
+} from '../constants/roles';
 
 export default function AppRoutes() {
   return (
@@ -131,7 +141,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningList />
             </ProtectedRoute>
           )}
@@ -139,7 +149,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/nueva"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningCreate />
             </ProtectedRoute>
           )}
@@ -147,7 +157,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/en-produccion"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningProduction />
             </ProtectedRoute>
           )}
@@ -155,7 +165,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/caducadas"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningExpired />
             </ProtectedRoute>
           )}
@@ -163,7 +173,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/logs"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningLogs />
             </ProtectedRoute>
           )}
@@ -171,15 +181,23 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/:id/editar"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
               <PlanningEdit />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/inventario/lotes"
+          element={(
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+              <StockLotes />
             </ProtectedRoute>
           )}
         />
         <Route
           path="/inventario/stock"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <StockList />
             </ProtectedRoute>
           )}
@@ -187,7 +205,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/bajo-stock"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <StockBajo />
             </ProtectedRoute>
           )}
@@ -195,7 +213,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <PedidosList />
             </ProtectedRoute>
           )}
@@ -203,7 +221,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos/nuevo"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <PedidoCreate />
             </ProtectedRoute>
           )}
@@ -211,7 +229,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos/:id"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <PedidoDetalle />
             </ProtectedRoute>
           )}
@@ -219,8 +237,40 @@ export default function AppRoutes() {
         <Route
           path="/inventario/logs"
           element={(
-            <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
+            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
               <InventarioLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/formulas"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionFormulas />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/lotes"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionLotes />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/ordenes"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionOrdenes />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/produccion/logs"
+          element={(
+            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+              <ProductionLogs />
             </ProtectedRoute>
           )}
         />

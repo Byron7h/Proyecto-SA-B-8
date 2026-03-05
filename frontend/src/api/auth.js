@@ -1,6 +1,6 @@
 import api from './axios';
 
-const BASE = '/auth';
+const BASE = '/api/auth';
 
 export const authApi = {
   login: (payload) => api.post(`${BASE}/login`, payload),
