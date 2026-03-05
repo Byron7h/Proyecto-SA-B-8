@@ -7,6 +7,7 @@
 3. [Calendario de Eventos Ágiles](#3-calendario-de-eventos-ágiles)
 4. [Sprint 0 — Análisis e Infraestructura](#4-sprint-0--análisis-e-infraestructura)
 5. [Sprint 1 — Backend Core](#5-sprint-1--backend-core)
+6. [Sprint 2 — Frontend e Integración](#6-sprint-2--frontend-e-integración)
 
 ---
 
@@ -242,38 +243,44 @@ El tablero Scrumban del equipo está organizado en las siguientes columnas, en o
 
 | Tarea | Prioridad | Responsable | Estado |
 |---|---|---|---|
-| Configuración NATS en API Gateway — guards y rutas (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Configuración de 5 bases de datos PostgreSQL independientes (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | / |
-| docker-compose.yml para desarrollo local (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Diagrama de arquitectura del sistema (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | / |
-| [ms-users] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy | / |
-| [ms-quality] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy | / |
-| [ms-notifications] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy, Gerson | / |
-| [ms-production] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Byron | / |
-| [ms-planning] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Gerson | / |
-| [ms-inventory] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Gerson | / |
-| Setup del proyecto frontend | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de autenticación y usuarios | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — validación de roles (ocultar áreas no permitidas) | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de Producción | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de Control de Calidad | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de Planificación | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de Inventario y Distribución | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Frontend — módulo de Usuarios (Admin) | 🟨 Media | Byron, Edmy, Gerson | / |
-| Frontend — E-Commerce (catálogo y carrito) | 🟨 Media | Byron, Edmy, Gerson | / |
-| [ms-quality] Liberación de lotes hacia Inventario | 🟥 Alta | Edmy, Gerson | / |
-| [ms-inventory] Módulo de distribución y pedidos | 🟥 Alta | Gerson | / |
-| Notificación bajo stock: Inventario → Planificación | 🟨 Media | Gerson | / |
-| Diagrama de arquitectura del sistema | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Manifiestos Kubernetes — namespace y configuración | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Despliegue de NATS y microservicios en Kubernetes | 🟥 Alta | Byron, Edmy, Gerson | / |
-| README por microservicio y documentación final | 🟥 Alta | Byron, Edmy, Gerson | / |
-| Colección Postman o Swagger del API Gateway | 🟥 Alta | Byron, Edmy, Gerson | / |
+| Configuración NATS en API Gateway — guards y rutas (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Configuración de 5 bases de datos PostgreSQL independientes (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| docker-compose.yml para desarrollo local (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Diagrama de arquitectura del sistema (Proveniente del Sprint 1) | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| [ms-users] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy | Finalizada |
+| [ms-quality] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy | Finalizada |
+| [ms-notifications] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Edmy, Gerson | Finalizada |
+| [ms-production] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Byron | Finalizada |
+| [ms-planning] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Gerson | Finalizada |
+| [ms-inventory] Dockerfile (Proveniente del Sprint 1) | 🟥 Alta | Gerson | Finalizada |
+| Setup del proyecto frontend | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de autenticación y usuarios | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — validación de roles (ocultar áreas no permitidas) | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de Producción | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de Control de Calidad | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de Planificación | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de Inventario y Distribución | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Frontend — módulo de Usuarios (Admin) | 🟨 Media | Byron, Edmy, Gerson | Finalizada |
+| Frontend — E-Commerce (catálogo y carrito) | 🟨 Media | Byron, Edmy, Gerson | Finalizada |
+| [ms-quality] Liberación de lotes hacia Inventario | 🟥 Alta | Edmy, Gerson | Finalizada |
+| [ms-inventory] Módulo de distribución y pedidos | 🟥 Alta | Gerson | Finalizada |
+| Notificación bajo stock: Inventario → Planificación | 🟨 Media | Gerson | Finalizada |
+| Diagrama de arquitectura del sistema | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Manifiestos Kubernetes — namespace y configuración | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Despliegue de NATS y microservicios en Kubernetes | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| README por microservicio y documentación final | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
+| Colección Postman o Swagger del API Gateway | 🟥 Alta | Byron, Edmy, Gerson | Finalizada |
 
 ### Imagen del Tablero — Inicio Sprint 2 (25 feb)
 
 ![image](imgs/s2-1.png)
 ![image](imgs/s2-2.png)
 ![image](imgs/s2-3.png)
+
+### Imagen del Tablero — Final Sprint 2 / Entrega (4 mar)
+
+![image](imgs/s2-f1.png)
+![image](imgs/s2-f2.png)
+![image](imgs/s2-f3.png)
 
 
