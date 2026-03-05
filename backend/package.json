@@ -18,8 +18,10 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./apps/backend/test/jest-e2e.json",
+    "start:dev:quality": "npm run start:dev:ms-quality",
     "start:dev:ms-inventory": "nest start ms-inventory --watch",
     "start:dev:ms-planning": "nest start ms-planning --watch",
+    "start:dev:ms-quality": "nest start ms-quality --watch",
     "start:dev:ms-users": "nest start ms-users --watch",
     "start:dev:ms-notifications": "nest start ms-notifications --watch",
     "start:dev:api": "nest start api-gateway --watch"

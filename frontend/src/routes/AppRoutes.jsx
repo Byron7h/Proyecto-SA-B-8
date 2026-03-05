@@ -27,6 +27,8 @@ import ProductionFormulas from '../pages/production/ProductionFormulas';
 import ProductionLotes from '../pages/production/ProductionLotes';
 import ProductionOrdenes from '../pages/production/ProductionOrdenes';
 import ProductionLogs from '../pages/production/ProductionLogs';
+import QualitySampling from '../pages/quality/QualitySampling';
+import QualityLogs from '../pages/quality/QualityLogs';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
 import PublicRoute from './PublicRoute';
@@ -36,6 +38,7 @@ import {
   INVENTORY_ROLES,
   PLANNING_ROLES,
   PRODUCTION_ROLES,
+  QUALITY_ROLES,
 } from '../constants/roles';
 
 export default function AppRoutes() {
@@ -271,6 +274,30 @@ export default function AppRoutes() {
           element={(
             <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
               <ProductionLogs />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_ROLES}>
+              <QualitySampling />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/muestreo"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_ROLES}>
+              <QualitySampling />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/logs"
+          element={(
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
+              <QualityLogs />
             </ProtectedRoute>
           )}
         />

@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsObject,
@@ -31,4 +32,8 @@ export class AnalyzeBatchDto {
   @IsOptional()
   @IsString()
   comments?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  skipAssignmentCheck?: boolean;
 }

@@ -168,18 +168,18 @@ export class LotesService {
     if (dto.comentario) lote.comentario = dto.comentario;
     const saved = await this.loteRepository.save(lote);
 
-    // Payload listo para que ms-quality lo reenvíe a inventory.batches.receive
-    this.natsClient.emit('lote_finalizado', {
-      nombreProducto: saved.nombreProducto, // nombre_producto
-      tipoProducto: saved.tipo, // tipo_producto
-      cantidad: saved.cantidad, // cantidad
-      unidad: dto.unidad ?? 'unidad', // unidad
-      numeroLote: saved.correlativo, // numero_lote
-      fechaVencimiento:
+    this.natsClient.emit('production.batches.finalized', {
+      batchId: saved.id,
+      batchNumber: saved.correlativo,
+      productName: saved.nombreProducto,
+      productType: saved.tipo,
+      quantity: saved.cantidad,
+      unit: dto.unidad ?? 'unidad',
+      expirationDate:
         saved.fechaCaducidad instanceof Date
           ? saved.fechaCaducidad.toISOString()
-          : new Date(saved.fechaCaducidad).toISOString(), // ISO string
-      usuarioId: usuarioId ?? 0, // creado_por
+          : new Date(saved.fechaCaducidad).toISOString(),
+      performedBy: usuarioId ?? 0,
     });
 
     await this.logsService.registrar({

@@ -13,7 +13,24 @@ export class NotifyBatchDto {
   productName?: string;
 
   @IsOptional()
+  @IsString()
+  productType?: string;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
+  quantity?: number;
+
+  @IsOptional()
+  @IsString()
+  unit?: string;
+
+  @IsOptional()
+  @IsString()
+  expirationDate?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
   performedBy?: number;
 }

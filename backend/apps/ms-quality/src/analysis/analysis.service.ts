@@ -45,7 +45,8 @@ export class AnalysisService {
 
     if (
       batchReference.assignedTo &&
-      batchReference.assignedTo !== payload.analystId
+      batchReference.assignedTo !== payload.analystId &&
+      !payload.skipAssignmentCheck
     ) {
       this.rpcError(403, 'El analista no está asignado a este lote');
     }
@@ -113,27 +114,67 @@ export class AnalysisService {
       this.rpcError(400, 'Solo se pueden liberar lotes aprobados');
     }
 
-    const previousStatus = batchReference.status;
+    const releaseInstant = new Date();
+    const releaseResult = await this.batchReferenceRepository
+      .createQueryBuilder()
+      .update(BatchReferenceEntity)
+      .set({
+        status: QualityStatus.RELEASED,
+        releasedAt: releaseInstant,
+      })
+      .where('id = :id', { id: payload.batchReferenceId })
+      .andWhere('status = :status', { status: QualityStatus.APPROVED })
+      .execute();
 
-    batchReference.status = QualityStatus.RELEASED;
-    batchReference.releasedAt = new Date();
-    const updatedBatchReference =
-      await this.batchReferenceRepository.save(batchReference);
+    if (!releaseResult.affected) {
+      this.rpcError(409, 'El lote ya fue liberado por otra operación');
+    }
+
+    const updatedBatchReference = await this.getBatchReferenceOrFail(
+      payload.batchReferenceId,
+    );
 
     await this.logsService.createLog({
       batchReferenceId: updatedBatchReference.id,
       action: 'QUALITY_BATCH_RELEASED',
-      previousStatus,
+      previousStatus: QualityStatus.APPROVED,
       newStatus: updatedBatchReference.status,
       performedBy: payload.performedBy,
       comment: payload.comment,
     });
 
+    const notificationMarkInstant = new Date();
+    const notificationMarkResult = await this.batchReferenceRepository
+      .createQueryBuilder()
+      .update(BatchReferenceEntity)
+      .set({
+        inventoryNotifiedAt: notificationMarkInstant,
+      })
+      .where('id = :id', { id: payload.batchReferenceId })
+      .andWhere('inventory_notified_at IS NULL')
+      .execute();
+
+    if (!notificationMarkResult.affected) {
+      return this.success(
+        200,
+        'Lote liberado (evento a inventario ya enviado previamente)',
+        {
+          batchReference: this.mapBatchReference(updatedBatchReference),
+        },
+      );
+    }
+
     await firstValueFrom(
       this.natsClient.emit('inventory.batches.receive', {
-        batchId: updatedBatchReference.batchId,
-        batchNumber: updatedBatchReference.batchNumber,
-        productName: updatedBatchReference.productName,
+        nombreProducto: updatedBatchReference.productName,
+        tipoProducto: updatedBatchReference.productType,
+        cantidad: updatedBatchReference.quantity,
+        unidad: updatedBatchReference.unit,
+        numeroLote: updatedBatchReference.batchNumber,
+        fechaVencimiento: updatedBatchReference.expirationDate
+          ? updatedBatchReference.expirationDate.toISOString()
+          : null,
+        usuarioId: payload.performedBy,
       }),
     );
 
@@ -170,10 +211,16 @@ export class AnalysisService {
       batchId: batchReference.batchId,
       batchNumber: batchReference.batchNumber,
       productName: batchReference.productName,
+      productType: batchReference.productType,
+      quantity: batchReference.quantity,
+      unit: batchReference.unit,
+      expirationDate: batchReference.expirationDate,
+      sourceUserId: batchReference.sourceUserId,
       status: batchReference.status,
       assignedTo: batchReference.assignedTo,
       assignedAt: batchReference.assignedAt,
       releasedAt: batchReference.releasedAt,
+      inventoryNotifiedAt: batchReference.inventoryNotifiedAt,
       receivedAt: batchReference.receivedAt,
     };
   }

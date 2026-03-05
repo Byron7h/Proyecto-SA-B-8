@@ -54,8 +54,11 @@ const navigation = [
     ],
   },
   {
-    section: 'Otros modulos',
-    items: [{ to: '/calidad', label: 'Calidad', icon: 'shield', disabled: true, allowedRoles: QUALITY_ROLES }],
+    section: 'Calidad',
+    items: [
+      { to: '/calidad/muestreo', label: 'Muestreo', icon: 'shield', allowedRoles: QUALITY_ROLES },
+      { to: '/calidad/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
+    ],
   },
 ];
 

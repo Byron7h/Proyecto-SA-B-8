@@ -6,9 +6,17 @@ import { ProductionModule } from './production/production.module';
 import { UsersModule } from './users/users.module';
 import { PlanningModule } from './planning/planning.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { QualityModule } from './quality/quality.module';
 
 @Module({
-  imports: [AuthModule, UsersModule, PlanningModule, ProductionModule, InventoryModule],
+  imports: [
+    AuthModule,
+    UsersModule,
+    PlanningModule,
+    ProductionModule,
+    InventoryModule,
+    QualityModule,
+  ],
   controllers: [ApiGatewayController],
   providers: [ApiGatewayService],
 })

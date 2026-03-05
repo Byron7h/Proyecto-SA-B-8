@@ -1,0 +1,64 @@
+.quality-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.quality-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.quality-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quality-filter-field label {
+  font-size: 13px;
+}
+
+.quality-filter-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.quality-input {
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.quality-textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.quality-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quality-pagination {
+  margin-top: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.quality-log-details {
+  display: inline-block;
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
