@@ -577,6 +577,72 @@ Cada requerimiento se identifica con el código **RF-X-Y-Z**, donde:
 
 ---
 
+## CU6 — Gestión de Notificaciones
+
+Microservicio transversal (`ms-notifications`) que centraliza el envío de correos electrónicos para todos los eventos del sistema. Los demás microservicios lo invocan vía NATS; nunca expone HTTP directamente.
+
+---
+
+### CU6.1 — Enviar Correo de Credenciales de Acceso
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-1-1 | El sistema debe enviar automáticamente un correo al nuevo empleado con sus credenciales (username y contraseña temporal) al momento de ser registrado. | Sistema |
+| RF-6-1-2 | El correo debe incluir: nombre del empleado, username generado, contraseña temporal e instrucciones para el primer acceso. | Sistema |
+| RF-6-1-3 | El envío debe realizarse mediante una plantilla predefinida activada por el evento de creación de usuario en `ms-users`. | Sistema |
+
+---
+
+### CU6.2 — Enviar Correo de Confirmación de Cuenta
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-2-1 | El sistema debe enviar un correo de confirmación con un enlace que incluya un token JWT de caducidad de 1 minuto al momento del registro. | Sistema |
+| RF-6-2-2 | El correo debe indicar claramente que el enlace expira en 1 minuto y que el usuario debe confirmar antes de poder iniciar sesión. | Sistema |
+| RF-6-2-3 | Si el token caduca, el sistema debe permitir solicitar un nuevo correo de confirmación. | Sistema |
+
+---
+
+### CU6.3 — Enviar Correo de Recuperación de Contraseña
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-3-1 | El sistema debe enviar un correo con un enlace de restablecimiento que incluya un token JWT único con caducidad de 2 minutos. | Sistema |
+| RF-6-3-2 | El correo debe incluir instrucciones claras y advertencia sobre la caducidad del enlace. | Sistema |
+| RF-6-3-3 | El sistema no debe revelar si el correo solicitado existe o no en la base de datos, por seguridad. | Sistema |
+
+---
+
+### CU6.4 — Enviar Confirmación de Cambio de Contraseña
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-4-1 | El sistema debe enviar un correo de confirmación al usuario cuando su contraseña haya sido cambiada exitosamente. | Sistema |
+| RF-6-4-2 | El correo debe indicar la fecha y hora del cambio, y sugerir contactar al Administrador TI si el usuario no realizó la acción. | Sistema |
+
+---
+
+### CU6.5 — Notificar Bajo Stock de Inventario
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-5-1 | El sistema debe enviar un correo de alerta de bajo stock al Jefe de Planificación cuando el Supervisor de Inventario lo solicite desde el módulo de inventario. | Sistema |
+| RF-6-5-2 | El correo debe incluir: nombre del producto, stock actual, número de lote y fecha de la notificación. | Sistema |
+| RF-6-5-3 | El sistema debe registrar que el producto ya fue notificado para evitar envíos duplicados del mismo lote. | Sistema |
+| RF-6-5-4 | El flag de notificado debe resetearse automáticamente cuando ingrese nuevo stock del mismo producto. | Sistema |
+
+---
+
+### CU6.6 — Gestionar Plantillas de Correo *(include)*
+
+| Código | Descripción | Actor |
+|--------|-------------|-------|
+| RF-6-6-1 | El sistema debe utilizar plantillas HTML predefinidas para cada tipo de correo: credenciales, confirmación de cuenta, recuperación de contraseña, confirmación de cambio y bajo stock. | Sistema |
+| RF-6-6-2 | Cada plantilla debe recibir variables de contexto (nombre, token, stock, etc.) inyectadas dinámicamente en el momento del envío. | Sistema |
+| RF-6-6-3 | El sistema debe manejar errores de envío sin interrumpir el flujo del microservicio que originó la notificación. | Sistema |
+
+---
+
 ## Requerimientos Transversales
 
 ### Logs y Auditoría Global
