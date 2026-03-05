@@ -29,6 +29,7 @@ import type { CurrentUser } from '../auth/interfaces/current-user.interface';
 import { firstValueFrom } from 'rxjs';
 import { mapRpcError } from '../common/utils/rpc-error.util';
 import { MS_USERS_SERVICE } from '../config/services';
+import { ROLE_NAME } from '../auth/constants/role.constants';
 
 @Controller('users')
 export class UsersController {
@@ -38,7 +39,7 @@ export class UsersController {
   ) {}
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Post('employees')
   createEmployee(
     @Body() payload: UsersCreateEmployeeDto,
@@ -84,7 +85,7 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Get()
   listUsers(
     @Query() query: UsersListUsersDto,
@@ -93,14 +94,14 @@ export class UsersController {
   }
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Get('roles')
   listRoles(): Promise<Record<string, unknown>> {
     return this.forward('users.roles.list', {});
   }
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Patch(':id/deactivate')
   deactivateUser(
     @Param('id', ParseIntPipe) userId: number,
@@ -112,13 +113,12 @@ export class UsersController {
       userId,
       reason: payload.reason,
       performedByUserId: user.id,
-      performedByRol: user.rol,
       requestMeta,
     });
   }
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Patch(':id/reactivate')
   reactivateUser(
     @Param('id', ParseIntPipe) userId: number,
@@ -128,13 +128,12 @@ export class UsersController {
     return this.forward('users.reactivate', {
       userId,
       performedByUserId: user.id,
-      performedByRol: user.rol,
       requestMeta,
     });
   }
 
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs')
   listLogs(@Query() query: LogsListLogsDto): Promise<Record<string, unknown>> {
     return this.forward('users.log.list', query as object);

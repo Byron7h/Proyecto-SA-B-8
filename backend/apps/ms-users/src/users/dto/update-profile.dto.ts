@@ -1,4 +1,13 @@
-import { IsEmail, IsInt, IsOptional, IsString, Matches } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEmail,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  ValidateNested,
+} from 'class-validator';
+import { UsersRequestMetaDto } from './request-meta.dto';
 
 export class UsersUpdateProfileDto {
   @IsInt()
@@ -24,4 +33,9 @@ export class UsersUpdateProfileDto {
   @IsOptional()
   @IsString()
   username?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UsersRequestMetaDto)
+  requestMeta?: UsersRequestMetaDto;
 }

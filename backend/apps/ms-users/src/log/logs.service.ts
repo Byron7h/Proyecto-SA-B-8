@@ -41,8 +41,16 @@ export class LogsService {
       query.andWhere('log.action = :action', { action: payload.action });
     }
 
-    if (payload.entity) {
-      query.andWhere('log.entity = :entity', { entity: payload.entity });
+    if (payload.fechaInicio) {
+      query.andWhere('log.createdAt >= :fechaInicio', {
+        fechaInicio: this.parseRangeStart(payload.fechaInicio),
+      });
+    }
+
+    if (payload.fechaFin) {
+      query.andWhere('log.createdAt <= :fechaFin', {
+        fechaFin: this.parseRangeEnd(payload.fechaFin),
+      });
     }
 
     if (payload.userId) {
@@ -78,5 +86,21 @@ export class LogsService {
         },
       },
     };
+  }
+
+  private parseRangeStart(dateText: string): Date {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+      return new Date(`${dateText}T00:00:00.000Z`);
+    }
+
+    return new Date(dateText);
+  }
+
+  private parseRangeEnd(dateText: string): Date {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+      return new Date(`${dateText}T23:59:59.999Z`);
+    }
+
+    return new Date(dateText);
   }
 }

@@ -1,8 +1,10 @@
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
 import './Header.css';
 
 const PAGE_TITLES = {
   '/': 'Inicio',
+  '/perfil': 'Mi perfil',
   '/planificacion': 'Ordenes de planificacion',
   '/planificacion/nueva': 'Nueva orden',
   '/planificacion/en-produccion': 'Ordenes en produccion',
@@ -27,21 +29,31 @@ function getTitle(pathname) {
     return 'Detalle del pedido';
   }
 
-  return 'PharmFlow';
+  return 'PHARM – USAC.SA';
 }
 
 export default function Header() {
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
   const title = getTitle(pathname);
+  const username = user?.username || 'Usuario';
+  const role = typeof user?.rol === 'string'
+    ? user.rol
+    : user?.rol?.name || 'SIN ROL';
+  const initial = username.charAt(0).toUpperCase();
 
   return (
     <header className="header">
       <h2 className="header-title">{title}</h2>
       <div className="header-right">
         <div className="header-user">
-          <div className="header-avatar">U</div>
-          <span>Usuario</span>
+          <div className="header-avatar">{initial}</div>
+          <div className="header-user-info">
+            <span className="header-username">{username}</span>
+            <span className="header-role">{role}</span>
+          </div>
         </div>
+        <button className="header-logout" type="button" onClick={logout}>Salir</button>
       </div>
     </header>
   );

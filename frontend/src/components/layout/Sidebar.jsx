@@ -1,4 +1,6 @@
 import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
+import { ADMIN_ROLES, INTERNAL_ROLES } from '../../constants/roles';
 import './Sidebar.css';
 
 const navigation = [
@@ -6,16 +8,24 @@ const navigation = [
     section: 'General',
     items: [
       { to: '/', label: 'Inicio', icon: 'home' },
+      { to: '/perfil', label: 'Mi perfil', icon: 'user' },
+    ],
+  },
+  {
+    section: 'Administración',
+    items: [
+      { to: '/admin/usuarios', label: 'Usuarios', icon: 'user', allowedRoles: ADMIN_ROLES },
+      { to: '/admin/logs', label: 'Logs usuarios', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {
     section: 'Planificacion',
     items: [
-      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard' },
-      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus' },
-      { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory' },
-      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock' },
-      { to: '/planificacion/logs', label: 'Historial', icon: 'list' },
+      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: INTERNAL_ROLES },
+      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: INTERNAL_ROLES },
     ],
   },
   {
@@ -48,6 +58,12 @@ const icons = {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
       <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
+  ),
+  user: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21a8 8 0 00-16 0" />
+      <circle cx="12" cy="7" r="4" />
     </svg>
   ),
   clipboard: (
@@ -113,15 +129,33 @@ const icons = {
 };
 
 export default function Sidebar() {
+  const { user } = useAuth();
+  const currentRole = user?.rol;
+
+  const hasAccess = (item) => {
+    if (!Array.isArray(item.allowedRoles) || item.allowedRoles.length === 0) {
+      return true;
+    }
+
+    return Boolean(currentRole) && item.allowedRoles.includes(currentRole);
+  };
+
+  const visibleNavigation = navigation
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => hasAccess(item)),
+    }))
+    .filter((group) => group.items.length > 0);
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <h1>PharmFlow</h1>
+        <h1>PHARM – USAC.SA</h1>
         <span>Sistema de Gestion</span>
       </div>
 
       <nav className="sidebar-nav">
-        {navigation.map((group) => (
+        {visibleNavigation.map((group) => (
           <div key={group.section} className="sidebar-section">
             <div className="sidebar-section-title">{group.section}</div>
             {group.items.map((item) => (

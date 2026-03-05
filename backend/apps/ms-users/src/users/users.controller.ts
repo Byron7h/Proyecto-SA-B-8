@@ -3,16 +3,11 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
 import { UsersDeactivateUserDto } from './dto/deactivate-user.dto';
+import { UsersGetProfileDto } from './dto/get-profile.dto';
+import { UsersListUsersDto } from './dto/list-users.dto';
 import { UsersReactivateUserDto } from './dto/reactivate-user.dto';
 import { UsersUpdateProfileDto } from './dto/update-profile.dto';
-import {
-  type DeactivateUserPayload,
-  UsersService,
-  type GetProfilePayload,
-  type ListUsersPayload,
-  type ReactivateUserPayload,
-  type UpdateProfilePayload,
-} from './users.service';
+import { UsersService } from './users.service';
 
 @Controller('users')
 /**
@@ -45,33 +40,27 @@ export class UsersController {
   }
 
   @MessagePattern('users.get.profile')
-  getProfile(@Payload() payload: GetProfilePayload) {
+  getProfile(@Payload() payload: UsersGetProfileDto) {
     return this.usersService.getProfile(payload);
   }
 
   @MessagePattern('users.update.profile')
-  updateProfile(
-    @Payload() payload: UsersUpdateProfileDto & UpdateProfilePayload,
-  ) {
+  updateProfile(@Payload() payload: UsersUpdateProfileDto) {
     return this.usersService.updateProfile(payload);
   }
 
   @MessagePattern('users.deactivate')
-  deactivateUser(
-    @Payload() payload: UsersDeactivateUserDto & DeactivateUserPayload,
-  ) {
+  deactivateUser(@Payload() payload: UsersDeactivateUserDto) {
     return this.usersService.deactivateUser(payload);
   }
 
   @MessagePattern('users.reactivate')
-  reactivateUser(
-    @Payload() payload: UsersReactivateUserDto & ReactivateUserPayload,
-  ) {
+  reactivateUser(@Payload() payload: UsersReactivateUserDto) {
     return this.usersService.reactivateUser(payload);
   }
 
   @MessagePattern('users.list')
-  listUsers(@Payload() payload: ListUsersPayload) {
+  listUsers(@Payload() payload: UsersListUsersDto) {
     return this.usersService.listUsers(payload);
   }
 

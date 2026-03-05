@@ -1,0 +1,104 @@
+.auth-flow-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-flow-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.auth-flow-card h1 {
+  color: var(--color-primary);
+  font-size: 1.3rem;
+}
+
+.auth-flow-card p {
+  color: var(--color-text-secondary);
+}
+
+.auth-flow-card label {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.auth-flow-card input {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  outline: none;
+}
+
+.auth-flow-card input:focus {
+  border-color: var(--color-primary);
+}
+
+.auth-flow-card button {
+  margin-top: 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+  padding: 10px;
+}
+
+.auth-flow-card button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.auth-flow-card button:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.auth-flow-error {
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.auth-flow-success {
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.auth-flow-note {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.auth-flow-actions {
+  margin-top: 6px;
+  display: flex;
+  gap: 12px;
+}
+
+.auth-flow-link {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.auth-flow-link:hover {
+  text-decoration: underline;
+}
+
+.auth-flow-link-secondary {
+  color: var(--color-text-secondary);
+}

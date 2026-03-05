@@ -10,47 +10,14 @@ import { NotificationsClient } from '../notifications/notifications.client';
 import { UserStatus, UserType } from './constants/user.constants';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
+import { UsersDeactivateUserDto } from './dto/deactivate-user.dto';
+import { UsersGetProfileDto } from './dto/get-profile.dto';
+import { UsersListUsersDto } from './dto/list-users.dto';
+import { UsersReactivateUserDto } from './dto/reactivate-user.dto';
 import { RoleEntity } from './entities/role.entity';
 import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
-
-export type GetProfilePayload = {
-  userId: number;
-};
-
-export type UpdateProfilePayload = {
-  userId: number;
-  email?: string;
-  phone?: string;
-  address?: string;
-  nit?: string;
-  username?: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
-
-export type ListUsersPayload = {
-  estado?: string;
-  rol?: string;
-  nombre?: string;
-  correo?: string;
-  page?: number;
-  limit?: number;
-};
-
-export type DeactivateUserPayload = {
-  userId: number;
-  reason: string;
-  performedByUserId: number;
-  performedByRol: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
-
-export type ReactivateUserPayload = {
-  userId: number;
-  performedByUserId: number;
-  performedByRol: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
+import { UsersUpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -125,7 +92,7 @@ export class UsersService {
     await this.ensureUsernameAvailable(payload.username);
 
     const role = await this.getRoleByNameOrFail(
-      'CLIENT',
+      UserType.CLIENT,
       'El rol CLIENT no existe',
     );
 
@@ -173,7 +140,7 @@ export class UsersService {
 
   /** Obtiene el perfil del usuario junto con su rol principal y metadatos de estado. */
   async getProfile(
-    payload: GetProfilePayload,
+    payload: UsersGetProfileDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -186,7 +153,7 @@ export class UsersService {
 
   /** Actualiza el perfil aplicando reglas por tipo de usuario y validaciones de unicidad. */
   async updateProfile(
-    payload: UpdateProfilePayload,
+    payload: UsersUpdateProfileDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -248,7 +215,9 @@ export class UsersService {
   }
 
   /** Lista usuarios con filtros opcionales, paginación y auditoría de consulta. */
-  async listUsers(payload: ListUsersPayload): Promise<Record<string, unknown>> {
+  async listUsers(
+    payload: UsersListUsersDto,
+  ): Promise<Record<string, unknown>> {
     const page = payload.page ?? 1;
     const limit = payload.limit ?? 20;
 
@@ -286,17 +255,6 @@ export class UsersService {
 
     const [users, total] = await query.getManyAndCount();
 
-    await this.logsService.createLog({
-      action: 'USERS_LISTED',
-      entity: 'USER',
-      details: {
-        estado: payload.estado ?? null,
-        rol: payload.rol ?? null,
-        nombre: payload.nombre ?? null,
-        correo: payload.correo ?? null,
-      },
-    });
-
     return this.success(200, 'Usuarios obtenidos correctamente', {
       users: users.map((user) => {
         const rol = user.userRoles[0]?.role?.name ?? null;
@@ -328,11 +286,6 @@ export class UsersService {
       order: { id: 'ASC' },
     });
 
-    await this.logsService.createLog({
-      action: 'ROLES_LISTED',
-      entity: 'ROLE',
-    });
-
     return this.success(200, 'Roles obtenidos correctamente', {
       roles: roles.map((role) => ({
         id: role.id,
@@ -346,7 +299,7 @@ export class UsersService {
 
   /** Desactiva un usuario sin eliminarlo físicamente, guardando fecha y motivo. */
   async deactivateUser(
-    payload: DeactivateUserPayload,
+    payload: UsersDeactivateUserDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -361,7 +314,7 @@ export class UsersService {
     const updatedUser = await this.userRepository.save(user);
 
     await this.logsService.createLog({
-      userId: payload.performedByUserId,
+      userId: Number(payload.performedByUserId),
       action: 'USER_DEACTIVATED',
       entity: 'USER',
       entityId: String(updatedUser.id),
@@ -381,10 +334,8 @@ export class UsersService {
 
   /** Reactiva un usuario inactivo; operación permitida únicamente para rol ADMIN. */
   async reactivateUser(
-    payload: ReactivateUserPayload,
+    payload: UsersReactivateUserDto,
   ): Promise<Record<string, unknown>> {
-    this.ensureAdminRoleOrFail(payload.performedByRol);
-
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
     if (user.status !== UserStatus.INACTIVE) {
@@ -398,7 +349,7 @@ export class UsersService {
     const updatedUser = await this.userRepository.save(user);
 
     await this.logsService.createLog({
-      userId: payload.performedByUserId,
+      userId: Number(payload.performedByUserId),
       action: 'USER_REACTIVATED',
       entity: 'USER',
       entityId: String(updatedUser.id),
@@ -490,20 +441,13 @@ export class UsersService {
     };
   }
 
-  /** Valida que la operación solicitada sea ejecutada por un administrador. */
-  private ensureAdminRoleOrFail(roleName: string): void {
-    if (roleName !== 'ADMIN') {
-      this.rpcError(403, 'Solo un administrador puede reactivar usuarios');
-    }
-  }
-
   /** Restringe los campos editables según el tipo de usuario. */
   private validateProfileUpdatePermissions(
     userType: UserType,
-    payload: UpdateProfilePayload,
+    payload: UsersUpdateProfileDto,
   ): void {
     const internalForbidden: Array<
-      keyof Pick<UpdateProfilePayload, 'nit' | 'username'>
+      keyof Pick<UsersUpdateProfileDto, 'nit' | 'username'>
     > = ['nit', 'username'];
 
     if (userType !== UserType.CLIENT) {

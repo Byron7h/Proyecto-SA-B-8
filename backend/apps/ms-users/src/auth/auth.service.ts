@@ -14,6 +14,8 @@ import { AuthLoginDto } from './dto/login.dto';
 import { AuthResendVerificationDto } from './dto/resend-verification.dto';
 import { AuthResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { AuthForgotPasswordDto } from './dto/forgot-password.dto';
+import { AuthResetPasswordDto } from './dto/reset-password.dto';
+import { AuthValidateTokenDto } from './dto/validate-token.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { NotificationsClient } from '../notifications/notifications.client';
 
@@ -22,15 +24,28 @@ type VerificationTokenType =
   | 'PASSWORD_SETUP'
   | 'PASSWORD_RESET';
 
-export type ResetPasswordPayload = {
-  token: string;
-  newPassword: string;
-  confirmPassword: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
-
 @Injectable()
 export class AuthService {
+  private readonly emailVerificationTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_EMAIL_VERIFICATION_TOKEN_TTL_MS',
+    10 * 60 * 1000,
+  );
+
+  private readonly passwordSetupTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_PASSWORD_SETUP_TOKEN_TTL_MS',
+    30 * 60 * 1000,
+  );
+
+  private readonly passwordResetTokenTtlMs = this.getPositiveIntFromEnv(
+    'AUTH_PASSWORD_RESET_TOKEN_TTL_MS',
+    2 * 60 * 1000,
+  );
+
+  private readonly passwordResetJwtExpiresInSeconds = Math.max(
+    1,
+    Math.floor(this.passwordResetTokenTtlMs / 1000),
+  );
+
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
@@ -135,7 +150,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         verification.user,
         'PASSWORD_SETUP',
-        30 * 60 * 1000,
+        this.passwordSetupTokenTtlMs,
       );
 
     await this.userRepository.save(verification.user);
@@ -183,7 +198,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         user,
         'EMAIL_VERIFICATION',
-        10 * 60 * 1000,
+        this.emailVerificationTokenTtlMs,
       );
 
     await this.notificationsClient.sendConfirmationEmail(
@@ -222,7 +237,7 @@ export class AuthService {
       await this.createAndStoreVerificationToken(
         user,
         'PASSWORD_SETUP',
-        30 * 60 * 1000,
+        this.passwordSetupTokenTtlMs,
       );
 
     await this.notificationsClient.sendPasswordSetupEmail(
@@ -252,6 +267,10 @@ export class AuthService {
       this.rpcError(404, 'El correo no está registrado');
     }
 
+    if (user.status !== UserStatus.ACTIVE) {
+      this.rpcError(403, 'Solo usuarios activos pueden recuperar contraseña');
+    }
+
     await this.markUnusedTokensAsUsed(user.id, 'PASSWORD_RESET');
 
     const resetToken = await this.jwtService.signAsync(
@@ -260,13 +279,13 @@ export class AuthService {
         purpose: 'PASSWORD_RESET',
         nonce: randomBytes(8).toString('hex'),
       },
-      { expiresIn: '2m' },
+      { expiresIn: this.passwordResetJwtExpiresInSeconds },
     );
 
     await this.createAndStoreVerificationToken(
       user,
       'PASSWORD_RESET',
-      2 * 60 * 1000,
+      this.passwordResetTokenTtlMs,
       resetToken,
     );
 
@@ -292,7 +311,7 @@ export class AuthService {
 
   /** Restablece contraseña validando token, expiración y confirmación. */
   async resetPassword(
-    payload: ResetPasswordPayload,
+    payload: AuthResetPasswordDto,
   ): Promise<Record<string, unknown>> {
     if (payload.newPassword !== payload.confirmPassword) {
       this.rpcError(400, 'La confirmación de contraseña no coincide');
@@ -410,11 +429,15 @@ export class AuthService {
   }
 
   /** Valida JWT y devuelve token renovado junto a los datos mínimos del usuario. */
-  async validateToken(token: string): Promise<Record<string, unknown>> {
+  async validateToken(
+    payload: AuthValidateTokenDto,
+  ): Promise<Record<string, unknown>> {
     try {
-      const payload = this.jwtService.verify<Record<string, unknown>>(token);
+      const tokenPayload = this.jwtService.verify<Record<string, unknown>>(
+        payload.token,
+      );
 
-      const userId = Number(payload.sub);
+      const userId = Number(tokenPayload.sub);
       const user = await this.userRepository.findOne({
         where: { id: userId },
         relations: { userRoles: { role: true } },
@@ -582,5 +605,15 @@ export class AuthService {
       statusCode,
       message,
     });
+  }
+
+  private getPositiveIntFromEnv(key: string, fallback: number): number {
+    const value = Number(process.env[key]);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      return fallback;
+    }
+
+    return Math.floor(value);
   }
 }

@@ -21,7 +21,7 @@ export class RoleEntity {
   @Column({ type: 'varchar', nullable: true, length: 50 })
   area: string | null;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 
   @OneToMany(() => UserRoleEntity, (userRole) => userRole.role)

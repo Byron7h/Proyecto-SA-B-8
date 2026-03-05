@@ -1,4 +1,5 @@
 import {
+  IsDateString,
   IsEmail,
   IsInt,
   IsNotEmpty,
@@ -139,8 +140,12 @@ export class LogsListLogsDto {
   action?: string;
 
   @IsOptional()
-  @IsString()
-  entity?: string;
+  @IsDateString()
+  fechaInicio?: string;
+
+  @IsOptional()
+  @IsDateString()
+  fechaFin?: string;
 
   @IsOptional()
   @Type(() => Number)
