@@ -326,11 +326,6 @@ export class UsersService {
       order: { id: 'ASC' },
     });
 
-    await this.logsService.createLog({
-      action: 'ROLES_LISTED',
-      entity: 'ROLE',
-    });
-
     return this.success(200, 'Roles obtenidos correctamente', {
       roles: roles.map((role) => ({
         id: role.id,

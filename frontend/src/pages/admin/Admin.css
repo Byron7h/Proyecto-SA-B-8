@@ -39,6 +39,11 @@
   background: var(--color-danger-bg);
 }
 
+.admin-status-pending {
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+}
+
 .admin-pagination {
   display: flex;
   justify-content: space-between;

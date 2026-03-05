@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import DataTable from '../../components/ui/DataTable';
@@ -71,72 +73,34 @@ function downloadTextFile(content, filename, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
-
-function openUsersPdf(rows) {
-  const printWindow = window.open('', '_blank', 'noopener,noreferrer');
-
-  if (!printWindow) {
-    throw new Error('No se pudo abrir la ventana de impresión');
-  }
-
+function downloadUsersPdf(rows) {
+  const doc = new jsPDF({ orientation: 'landscape' });
   const generatedAt = new Date().toLocaleString('es-GT');
-  const tableRows = rows.map((row) => `
-    <tr>
-      <td>${escapeHtml(row.id)}</td>
-      <td>${escapeHtml(row.username || '')}</td>
-      <td>${escapeHtml(`${row.firstName || ''} ${row.lastName || ''}`.trim())}</td>
-      <td>${escapeHtml(row.email || '')}</td>
-      <td>${escapeHtml(row.rol || '')}</td>
-      <td>${escapeHtml(row.status || '')}</td>
-      <td>${escapeHtml(row.createdAt ? new Date(row.createdAt).toLocaleString('es-GT') : '')}</td>
-    </tr>
-  `).join('');
 
-  printWindow.document.write(`
-    <html>
-      <head>
-        <title>Usuarios</title>
-        <style>
-          body { font-family: Arial, sans-serif; padding: 24px; color: #1A2332; }
-          h1 { margin: 0 0 8px; }
-          p { margin: 0 0 16px; color: #5A6A7E; }
-          table { width: 100%; border-collapse: collapse; font-size: 12px; }
-          th, td { border: 1px solid #DFE3E8; padding: 8px; text-align: left; }
-          th { background: #F4F6F9; }
-        </style>
-      </head>
-      <body>
-        <h1>Listado de usuarios</h1>
-        <p>Generado: ${escapeHtml(generatedAt)}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Username</th>
-              <th>Nombre</th>
-              <th>Correo</th>
-              <th>Rol</th>
-              <th>Estado</th>
-              <th>Creado</th>
-            </tr>
-          </thead>
-          <tbody>${tableRows}</tbody>
-        </table>
-      </body>
-    </html>
-  `);
+  doc.setFontSize(14);
+  doc.text('Listado de usuarios', 14, 14);
+  doc.setFontSize(10);
+  doc.text(`Generado: ${generatedAt}`, 14, 20);
 
-  printWindow.document.close();
-  printWindow.focus();
-  printWindow.print();
+  const body = rows.map((row) => [
+    row.id,
+    row.username || '',
+    `${row.firstName || ''} ${row.lastName || ''}`.trim(),
+    row.email || '',
+    row.rol || '',
+    (row.status || '').toUpperCase(),
+    row.createdAt ? new Date(row.createdAt).toLocaleString('es-GT') : '',
+  ]);
+
+  autoTable(doc, {
+    startY: 26,
+    head: [['ID', 'Username', 'Nombre', 'Correo', 'Rol', 'Estado', 'Creado']],
+    body,
+    styles: { fontSize: 8 },
+    headStyles: { fillColor: [15, 91, 108] },
+  });
+
+  doc.save('usuarios.pdf');
 }
 
 export default function AdminUsers() {
@@ -169,6 +133,24 @@ export default function AdminUsers() {
   const [deactivationTarget, setDeactivationTarget] = useState(null);
   const [deactivationReason, setDeactivationReason] = useState('');
   const [reactivationTarget, setReactivationTarget] = useState(null);
+
+  const getStatusClassName = (status) => {
+    const normalized = String(status || '').toUpperCase();
+
+    if (normalized === 'ACTIVE') {
+      return 'admin-status-active';
+    }
+
+    if (normalized === 'INACTIVE') {
+      return 'admin-status-inactive';
+    }
+
+    if (normalized === 'PENDING') {
+      return 'admin-status-pending';
+    }
+
+    return 'admin-status-pending';
+  };
 
   const buildListParams = useCallback((page = 1, limit = PAGE_SIZE) => {
     const params = { page, limit };
@@ -292,6 +274,13 @@ export default function AdminUsers() {
       return;
     }
 
+    if (deactivationTarget.rol === 'ADMIN') {
+      setError('No se permite desactivar usuarios con rol ADMIN.');
+      setDeactivationTarget(null);
+      setDeactivationReason('');
+      return;
+    }
+
     if (deactivationReason.trim().length < 3) {
       setError('La razón de desactivación debe tener al menos 3 caracteres.');
       return;
@@ -379,7 +368,7 @@ export default function AdminUsers() {
       setExporting(true);
       setError('');
       const allUsers = await fetchAllFilteredUsers();
-      openUsersPdf(allUsers);
+      downloadUsersPdf(allUsers);
     } catch (err) {
       setError(getErrorMessage(err, 'No se pudo exportar PDF.'));
     } finally {
@@ -405,8 +394,8 @@ export default function AdminUsers() {
       key: 'status',
       label: 'Estado',
       render: (row) => (
-        <span className={`admin-status ${row.status === 'ACTIVE' ? 'admin-status-active' : 'admin-status-inactive'}`}>
-          {row.status === 'ACTIVE' ? 'Activo' : row.status === 'INACTIVE' ? 'Inactivo' : row.status}
+        <span className={`admin-status ${getStatusClassName(row.status)}`}>
+          {(row.status || '').toUpperCase()}
         </span>
       ),
     },
@@ -416,7 +405,11 @@ export default function AdminUsers() {
       width: '180px',
       render: (row) => (
         <div className="table-actions">
-          {row.status === 'INACTIVE' ? (
+          {row.rol === 'ADMIN' ? (
+            <Button size="sm" variant="secondary" disabled>
+              Protegido
+            </Button>
+          ) : row.status === 'INACTIVE' ? (
             <Button size="sm" variant="success" onClick={() => setReactivationTarget(row)}>
               Reactivar
             </Button>
