@@ -8,6 +8,28 @@ import '../../styles/pages.css';
 import './Admin.css';
 
 const PAGE_SIZE = 20;
+const ACTION_OPTIONS = [
+  { value: '', label: 'Todas' },
+  { value: 'LOGIN_SUCCESS', label: 'LOGIN_SUCCESS' },
+  { value: 'LOGIN_FAILED', label: 'LOGIN_FAILED' },
+  { value: 'USER_REGISTERED_BY_ADMIN', label: 'USER_REGISTERED_BY_ADMIN' },
+  { value: 'USER_REGISTERED_CLIENT', label: 'USER_REGISTERED_CLIENT' },
+  { value: 'USER_PROFILE_UPDATED', label: 'USER_PROFILE_UPDATED' },
+  { value: 'USER_DEACTIVATED', label: 'USER_DEACTIVATED' },
+  { value: 'USER_REACTIVATED', label: 'USER_REACTIVATED' },
+  { value: 'USER_EMAIL_VERIFIED', label: 'USER_EMAIL_VERIFIED' },
+  {
+    value: 'USER_EMAIL_VERIFICATION_RESENT',
+    label: 'USER_EMAIL_VERIFICATION_RESENT',
+  },
+  { value: 'USER_PASSWORD_SETUP_RESENT', label: 'USER_PASSWORD_SETUP_RESENT' },
+  {
+    value: 'USER_PASSWORD_RESET_REQUESTED',
+    label: 'USER_PASSWORD_RESET_REQUESTED',
+  },
+  { value: 'USER_PASSWORD_RESET_SUCCESS', label: 'USER_PASSWORD_RESET_SUCCESS' },
+  { value: 'USER_INITIAL_PASSWORD_SET', label: 'USER_INITIAL_PASSWORD_SET' },
+];
 
 function resolveApiData(response) {
   return response?.data?.data ?? response?.data ?? {};
@@ -88,33 +110,40 @@ export default function AdminLogs() {
 
   const [filters, setFilters] = useState({
     action: '',
-    entity: '',
+    fechaInicio: '',
+    fechaFin: '',
     userId: '',
   });
 
-  const buildParams = useCallback((page = 1) => {
+  const buildParamsFromFilters = useCallback((page, sourceFilters) => {
     const params = { page, limit: PAGE_SIZE };
 
-    if (filters.action.trim()) {
-      params.action = filters.action.trim();
+    if (sourceFilters.action.trim()) {
+      params.action = sourceFilters.action.trim();
     }
 
-    if (filters.entity.trim()) {
-      params.entity = filters.entity.trim();
+    if (sourceFilters.fechaInicio) {
+      params.fechaInicio = sourceFilters.fechaInicio;
     }
 
-    if (filters.userId.trim()) {
-      params.userId = Number(filters.userId.trim());
+    if (sourceFilters.fechaFin) {
+      params.fechaFin = sourceFilters.fechaFin;
+    }
+
+    if (sourceFilters.userId.trim()) {
+      params.userId = Number(sourceFilters.userId.trim());
     }
 
     return params;
-  }, [filters]);
+  }, []);
 
-  const fetchLogs = useCallback(async (page = 1) => {
+  const fetchLogs = useCallback(async (page = 1, sourceFilters = filters) => {
     try {
       setLoading(true);
       setError('');
-      const response = await usersApi.listLogs(buildParams(page));
+      const response = await usersApi.listLogs(
+        buildParamsFromFilters(page, sourceFilters),
+      );
       const data = resolveApiData(response);
       setLogs(data.logs || []);
       setMeta(data.meta || { total: 0, page, limit: PAGE_SIZE });
@@ -123,7 +152,7 @@ export default function AdminLogs() {
     } finally {
       setLoading(false);
     }
-  }, [buildParams]);
+  }, [buildParamsFromFilters, filters]);
 
   useEffect(() => {
     fetchLogs(1);
@@ -137,10 +166,15 @@ export default function AdminLogs() {
   const applyFilters = () => fetchLogs(1);
 
   const clearFilters = () => {
-    setFilters({ action: '', entity: '', userId: '' });
-    setTimeout(() => {
-      fetchLogs(1);
-    }, 0);
+    const nextFilters = {
+      action: '',
+      fechaInicio: '',
+      fechaFin: '',
+      userId: '',
+    };
+
+    setFilters(nextFilters);
+    fetchLogs(1, nextFilters);
   };
 
   const totalPages = useMemo(() => {
@@ -224,25 +258,42 @@ export default function AdminLogs() {
         <div className="logs-filters-row">
           <div className="filter-group">
             <label htmlFor="action">Acción</label>
-            <input
+            <select
               id="action"
               name="action"
               value={filters.action}
               onChange={handleChange}
               className="filter-input"
-              placeholder="Ej: USER_DEACTIVATED"
+            >
+              {ACTION_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="filter-group">
+            <label htmlFor="fechaInicio">Fecha inicio</label>
+            <input
+              id="fechaInicio"
+              name="fechaInicio"
+              value={filters.fechaInicio}
+              onChange={handleChange}
+              className="filter-input"
+              type="date"
             />
           </div>
 
           <div className="filter-group">
-            <label htmlFor="entity">Entidad</label>
+            <label htmlFor="fechaFin">Fecha fin</label>
             <input
-              id="entity"
-              name="entity"
-              value={filters.entity}
+              id="fechaFin"
+              name="fechaFin"
+              value={filters.fechaFin}
               onChange={handleChange}
               className="filter-input"
-              placeholder="Ej: USER"
+              type="date"
             />
           </div>
 

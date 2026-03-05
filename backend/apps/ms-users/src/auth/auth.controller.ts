@@ -6,11 +6,9 @@ import { AuthLoginDto } from './dto/login.dto';
 import { AuthResendVerificationDto } from './dto/resend-verification.dto';
 import { AuthResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { AuthForgotPasswordDto } from './dto/forgot-password.dto';
-import { AuthService, type ResetPasswordPayload } from './auth.service';
-
-type ValidateTokenPayload = {
-  token: string;
-};
+import { AuthResetPasswordDto } from './dto/reset-password.dto';
+import { AuthValidateTokenDto } from './dto/validate-token.dto';
+import { AuthService } from './auth.service';
 
 @Controller('auth')
 /**
@@ -46,7 +44,7 @@ export class AuthController {
   }
 
   @MessagePattern('users.auth.reset.password')
-  resetPassword(@Payload() payload: ResetPasswordPayload) {
+  resetPassword(@Payload() payload: AuthResetPasswordDto) {
     return this.authService.resetPassword(payload);
   }
 
@@ -62,7 +60,7 @@ export class AuthController {
   }
 
   @MessagePattern('users.auth.validate.token')
-  validateToken(@Payload() payload: ValidateTokenPayload) {
-    return this.authService.validateToken(payload.token);
+  validateToken(@Payload() payload: AuthValidateTokenDto) {
+    return this.authService.validateToken(payload);
   }
 }

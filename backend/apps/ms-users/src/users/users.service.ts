@@ -10,45 +10,14 @@ import { NotificationsClient } from '../notifications/notifications.client';
 import { UserStatus, UserType } from './constants/user.constants';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
+import { UsersDeactivateUserDto } from './dto/deactivate-user.dto';
+import { UsersGetProfileDto } from './dto/get-profile.dto';
+import { UsersListUsersDto } from './dto/list-users.dto';
+import { UsersReactivateUserDto } from './dto/reactivate-user.dto';
 import { RoleEntity } from './entities/role.entity';
 import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
-
-export type GetProfilePayload = {
-  userId: number;
-};
-
-export type UpdateProfilePayload = {
-  userId: number;
-  email?: string;
-  phone?: string;
-  address?: string;
-  nit?: string;
-  username?: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
-
-export type ListUsersPayload = {
-  estado?: string;
-  rol?: string;
-  nombre?: string;
-  correo?: string;
-  page?: number;
-  limit?: number;
-};
-
-export type DeactivateUserPayload = {
-  userId: number;
-  reason: string;
-  performedByUserId: number;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
-
-export type ReactivateUserPayload = {
-  userId: number;
-  performedByUserId: number;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
+import { UsersUpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -171,7 +140,7 @@ export class UsersService {
 
   /** Obtiene el perfil del usuario junto con su rol principal y metadatos de estado. */
   async getProfile(
-    payload: GetProfilePayload,
+    payload: UsersGetProfileDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -184,7 +153,7 @@ export class UsersService {
 
   /** Actualiza el perfil aplicando reglas por tipo de usuario y validaciones de unicidad. */
   async updateProfile(
-    payload: UpdateProfilePayload,
+    payload: UsersUpdateProfileDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -246,7 +215,9 @@ export class UsersService {
   }
 
   /** Lista usuarios con filtros opcionales, paginación y auditoría de consulta. */
-  async listUsers(payload: ListUsersPayload): Promise<Record<string, unknown>> {
+  async listUsers(
+    payload: UsersListUsersDto,
+  ): Promise<Record<string, unknown>> {
     const page = payload.page ?? 1;
     const limit = payload.limit ?? 20;
 
@@ -328,7 +299,7 @@ export class UsersService {
 
   /** Desactiva un usuario sin eliminarlo físicamente, guardando fecha y motivo. */
   async deactivateUser(
-    payload: DeactivateUserPayload,
+    payload: UsersDeactivateUserDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -343,7 +314,7 @@ export class UsersService {
     const updatedUser = await this.userRepository.save(user);
 
     await this.logsService.createLog({
-      userId: payload.performedByUserId,
+      userId: Number(payload.performedByUserId),
       action: 'USER_DEACTIVATED',
       entity: 'USER',
       entityId: String(updatedUser.id),
@@ -363,7 +334,7 @@ export class UsersService {
 
   /** Reactiva un usuario inactivo; operación permitida únicamente para rol ADMIN. */
   async reactivateUser(
-    payload: ReactivateUserPayload,
+    payload: UsersReactivateUserDto,
   ): Promise<Record<string, unknown>> {
     const user = await this.getUserWithRoleOrFail(payload.userId);
 
@@ -378,7 +349,7 @@ export class UsersService {
     const updatedUser = await this.userRepository.save(user);
 
     await this.logsService.createLog({
-      userId: payload.performedByUserId,
+      userId: Number(payload.performedByUserId),
       action: 'USER_REACTIVATED',
       entity: 'USER',
       entityId: String(updatedUser.id),
@@ -473,10 +444,10 @@ export class UsersService {
   /** Restringe los campos editables según el tipo de usuario. */
   private validateProfileUpdatePermissions(
     userType: UserType,
-    payload: UpdateProfilePayload,
+    payload: UsersUpdateProfileDto,
   ): void {
     const internalForbidden: Array<
-      keyof Pick<UpdateProfilePayload, 'nit' | 'username'>
+      keyof Pick<UsersUpdateProfileDto, 'nit' | 'username'>
     > = ['nit', 'username'];
 
     if (userType !== UserType.CLIENT) {

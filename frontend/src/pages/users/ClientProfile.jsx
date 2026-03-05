@@ -36,6 +36,8 @@ export default function ClientProfile() {
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
 
+  const isInternalUser = profile?.user_type && profile.user_type !== 'CLIENT';
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -76,13 +78,19 @@ export default function ClientProfile() {
     setSuccess('');
 
     try {
-      const payload = {
-        username: form.username.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        address: form.address.trim(),
-        nit: form.nit.trim(),
-      };
+      const payload = isInternalUser
+        ? {
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            address: form.address.trim(),
+          }
+        : {
+            username: form.username.trim(),
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            address: form.address.trim(),
+            nit: form.nit.trim(),
+          };
 
       const response = await usersApi.updateProfile(payload);
       const data = resolveApiData(response);
@@ -113,7 +121,11 @@ export default function ClientProfile() {
       <div className="page-header">
         <div>
           <h1>Mi perfil</h1>
-          <p>Administra tu información de cliente</p>
+          <p>
+            {isInternalUser
+              ? 'Para usuarios internos solo puedes actualizar correo, teléfono y dirección'
+              : 'Administra tu información de cliente'}
+          </p>
         </div>
       </div>
 
@@ -129,7 +141,8 @@ export default function ClientProfile() {
             type="text"
             value={form.username}
             onChange={handleChange}
-            required
+            required={!isInternalUser}
+            disabled={isInternalUser}
           />
         </div>
 
@@ -180,7 +193,8 @@ export default function ClientProfile() {
             type="text"
             value={form.nit}
             onChange={handleChange}
-            required
+            required={!isInternalUser}
+            disabled={isInternalUser}
           />
         </div>
 

@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class LogsListLogsDto {
   @IsOptional()
@@ -7,8 +14,12 @@ export class LogsListLogsDto {
   action?: string;
 
   @IsOptional()
-  @IsString()
-  entity?: string;
+  @IsDateString()
+  fechaInicio?: string;
+
+  @IsOptional()
+  @IsDateString()
+  fechaFin?: string;
 
   @IsOptional()
   @Type(() => Number)

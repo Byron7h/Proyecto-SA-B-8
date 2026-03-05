@@ -14,6 +14,8 @@ import { AuthLoginDto } from './dto/login.dto';
 import { AuthResendVerificationDto } from './dto/resend-verification.dto';
 import { AuthResendPasswordSetupDto } from './dto/resend-password-setup.dto';
 import { AuthForgotPasswordDto } from './dto/forgot-password.dto';
+import { AuthResetPasswordDto } from './dto/reset-password.dto';
+import { AuthValidateTokenDto } from './dto/validate-token.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { NotificationsClient } from '../notifications/notifications.client';
 
@@ -21,13 +23,6 @@ type VerificationTokenType =
   | 'EMAIL_VERIFICATION'
   | 'PASSWORD_SETUP'
   | 'PASSWORD_RESET';
-
-export type ResetPasswordPayload = {
-  token: string;
-  newPassword: string;
-  confirmPassword: string;
-  requestMeta?: { ipAddress?: string; userAgent?: string };
-};
 
 @Injectable()
 export class AuthService {
@@ -316,7 +311,7 @@ export class AuthService {
 
   /** Restablece contraseña validando token, expiración y confirmación. */
   async resetPassword(
-    payload: ResetPasswordPayload,
+    payload: AuthResetPasswordDto,
   ): Promise<Record<string, unknown>> {
     if (payload.newPassword !== payload.confirmPassword) {
       this.rpcError(400, 'La confirmación de contraseña no coincide');
@@ -434,11 +429,15 @@ export class AuthService {
   }
 
   /** Valida JWT y devuelve token renovado junto a los datos mínimos del usuario. */
-  async validateToken(token: string): Promise<Record<string, unknown>> {
+  async validateToken(
+    payload: AuthValidateTokenDto,
+  ): Promise<Record<string, unknown>> {
     try {
-      const payload = this.jwtService.verify<Record<string, unknown>>(token);
+      const tokenPayload = this.jwtService.verify<Record<string, unknown>>(
+        payload.token,
+      );
 
-      const userId = Number(payload.sub);
+      const userId = Number(tokenPayload.sub);
       const user = await this.userRepository.findOne({
         where: { id: userId },
         relations: { userRoles: { role: true } },
