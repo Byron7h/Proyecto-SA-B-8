@@ -12,7 +12,7 @@
 
 .admin-grid-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
   gap: 12px;
 }
 
@@ -74,4 +74,16 @@
   word-break: break-word;
   font-size: 0.82rem;
   color: var(--color-text-secondary);
+}
+
+@media (max-width: 1200px) {
+  .admin-grid-form {
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-grid-form {
+    grid-template-columns: 1fr;
+  }
 }

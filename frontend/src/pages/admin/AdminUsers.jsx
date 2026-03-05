@@ -400,6 +400,14 @@ export default function AdminUsers() {
       ),
     },
     {
+      key: 'deactivationReason',
+      label: 'Razón de desactivación',
+      render: (row) => {
+        const isInactive = String(row.status || '').toUpperCase() === 'INACTIVE';
+        return isInactive ? row.deactivationReason || '--' : '--';
+      },
+    },
+    {
       key: 'acciones',
       label: 'Acciones',
       width: '180px',

@@ -28,6 +28,6 @@ export class UserRoleEntity {
   @JoinColumn({ name: 'role_id' })
   role: RoleEntity;
 
-  @CreateDateColumn({ name: 'assigned_at' })
+  @CreateDateColumn({ name: 'assigned_at', type: 'timestamptz' })
   assignedAt: Date;
 }

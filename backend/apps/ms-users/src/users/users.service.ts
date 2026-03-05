@@ -284,17 +284,6 @@ export class UsersService {
 
     const [users, total] = await query.getManyAndCount();
 
-    await this.logsService.createLog({
-      action: 'USERS_LISTED',
-      entity: 'USER',
-      details: {
-        estado: payload.estado ?? null,
-        rol: payload.rol ?? null,
-        nombre: payload.nombre ?? null,
-        correo: payload.correo ?? null,
-      },
-    });
-
     return this.success(200, 'Usuarios obtenidos correctamente', {
       users: users.map((user) => {
         const rol = user.userRoles[0]?.role?.name ?? null;

@@ -23,6 +23,63 @@ function getErrorMessage(error, fallback) {
   return responseMessage || error?.message || fallback;
 }
 
+function parseLogDate(value) {
+  if (!value) {
+    return null;
+  }
+
+  if (value instanceof Date) {
+    return value;
+  }
+
+  const raw = String(value).trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  const noTimezoneMatch = raw.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/,
+  );
+
+  if (noTimezoneMatch) {
+    const [
+      ,
+      year,
+      month,
+      day,
+      hours,
+      minutes,
+      seconds,
+      milliseconds = '0',
+    ] = noTimezoneMatch;
+
+    const parsed = new Date(
+      Date.UTC(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hours),
+        Number(minutes),
+        Number(seconds),
+        Number(milliseconds.padEnd(3, '0')),
+      ),
+    );
+
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  const hasTimezone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(raw);
+  const normalized = hasTimezone ? raw : `${raw}Z`;
+  const parsed = new Date(normalized);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  return parsed;
+}
+
 export default function AdminLogs() {
   const [logs, setLogs] = useState([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: PAGE_SIZE });
@@ -95,17 +152,21 @@ export default function AdminLogs() {
   const currentPage = meta.page || 1;
 
   const formatDateTime = (value) => {
-    if (!value) {
+    const parsedDate = parseLogDate(value);
+
+    if (!parsedDate) {
       return '--';
     }
 
-    return new Date(value).toLocaleString('es-GT', {
+    return parsedDate.toLocaleString('es-GT', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
+      hour12: false,
+      timeZone: 'America/Guatemala',
     });
   };
 
@@ -131,6 +192,11 @@ export default function AdminLogs() {
       key: 'entityId',
       label: 'ID Entidad',
       render: (row) => row.entityId || '--',
+    },
+    {
+      key: 'ipAddress',
+      label: 'IP',
+      render: (row) => row.ipAddress || '--',
     },
     {
       key: 'details',

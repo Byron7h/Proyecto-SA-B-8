@@ -23,12 +23,12 @@ export class VerificationTokenEntity {
   @Column({ type: 'varchar', length: 20 })
   type: string;
 
-  @Column({ type: 'timestamp', name: 'expires_at' })
+  @Column({ type: 'timestamptz', name: 'expires_at' })
   expiresAt: Date;
 
   @Column({ type: 'boolean', default: false })
   used: boolean;
 
-  @CreateDateColumn({ name: 'created_at' })
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 }
