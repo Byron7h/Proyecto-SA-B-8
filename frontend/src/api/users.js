@@ -1,6 +1,6 @@
 import api from './axios';
 
-const BASE = '/users';
+const BASE = '/api/users';
 
 export const usersApi = {
   createClient: (payload) => api.post(`${BASE}/clients`, payload),
