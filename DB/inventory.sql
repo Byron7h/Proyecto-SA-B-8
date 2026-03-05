@@ -16,7 +16,7 @@ CREATE TABLE inventarios (
     tipo_producto VARCHAR(50),
     cantidad INTEGER NOT NULL CHECK (cantidad >= 0),
     unidad VARCHAR(20),
-    numero_lote VARCHAR(50) NOT NULL,
+    numero_lote VARCHAR(50) UNIQUE NOT NULL,
     fecha_vencimiento DATE NOT NULL,
     fecha_ingreso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     estado_id INTEGER NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE inventarios (
         ON DELETE RESTRICT
 );
 
-CREATE INDEX idx_inventarios_numero_lote ON inventarios(numero_lote);
+CREATE UNIQUE INDEX idx_inventarios_numero_lote ON inventarios(numero_lote);
 
 CREATE TABLE pedidos_distribucion (
     id SERIAL PRIMARY KEY,

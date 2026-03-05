@@ -16,6 +16,9 @@ const PAGE_TITLES = {
   '/inventario/pedidos': 'Pedidos de distribucion',
   '/inventario/pedidos/nuevo': 'Nuevo pedido',
   '/inventario/logs': 'Historial de inventario',
+  '/calidad': 'Muestreo de calidad',
+  '/calidad/muestreo': 'Muestreo de calidad',
+  '/calidad/logs': 'Historial de quality',
 };
 
 function getTitle(pathname) {

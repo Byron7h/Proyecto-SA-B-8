@@ -27,6 +27,26 @@ export class BatchReferenceEntity {
   })
   productName: string | null;
 
+  @Column({
+    name: 'product_type',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
+  productType: string | null;
+
+  @Column({ name: 'quantity', type: 'integer', nullable: true })
+  quantity: number | null;
+
+  @Column({ name: 'unit', type: 'varchar', length: 30, nullable: true })
+  unit: string | null;
+
+  @Column({ name: 'expiration_date', type: 'timestamp', nullable: true })
+  expirationDate: Date | null;
+
+  @Column({ name: 'source_user_id', type: 'integer', nullable: true })
+  sourceUserId: number | null;
+
   @CreateDateColumn({ name: 'received_at' })
   receivedAt: Date;
 
@@ -41,6 +61,9 @@ export class BatchReferenceEntity {
 
   @Column({ name: 'released_at', type: 'timestamp', nullable: true })
   releasedAt: Date | null;
+
+  @Column({ name: 'inventory_notified_at', type: 'timestamp', nullable: true })
+  inventoryNotifiedAt: Date | null;
 
   @OneToMany(() => QualityAnalysisEntity, (analysis) => analysis.batchReference)
   analyses: QualityAnalysisEntity[];

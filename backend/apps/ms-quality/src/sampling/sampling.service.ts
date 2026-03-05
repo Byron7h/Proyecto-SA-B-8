@@ -40,6 +40,13 @@ export class SamplingService {
         batchId: payload.batchId,
         batchNumber: payload.batchNumber,
         productName: payload.productName ?? null,
+        productType: payload.productType ?? null,
+        quantity: payload.quantity ?? null,
+        unit: payload.unit ?? null,
+        expirationDate: payload.expirationDate
+          ? new Date(payload.expirationDate)
+          : null,
+        sourceUserId: payload.performedBy ?? null,
         status: QualityStatus.PENDING,
       }),
     );
@@ -153,6 +160,11 @@ export class SamplingService {
       batchId: batchReference.batchId,
       batchNumber: batchReference.batchNumber,
       productName: batchReference.productName,
+      productType: batchReference.productType,
+      quantity: batchReference.quantity,
+      unit: batchReference.unit,
+      expirationDate: batchReference.expirationDate,
+      sourceUserId: batchReference.sourceUserId,
       status: batchReference.status,
       assignedTo: batchReference.assignedTo,
       assignedAt: batchReference.assignedAt,

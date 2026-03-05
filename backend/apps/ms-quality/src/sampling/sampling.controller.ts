@@ -1,5 +1,5 @@
 import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { EventPattern, MessagePattern, Payload } from '@nestjs/microservices';
 import { AssignBatchDto } from './dto/assign-batch.dto';
 import { ListBatchesDto } from './dto/list-batches.dto';
 import { NotifyBatchDto } from './dto/notify-batch.dto';
@@ -12,6 +12,11 @@ import { SamplingService } from './sampling.service';
  */
 export class SamplingController {
   constructor(private readonly samplingService: SamplingService) {}
+
+  @EventPattern('production.batches.finalized')
+  handleBatchFinalized(@Payload() payload: NotifyBatchDto) {
+    return this.samplingService.notifyBatch(payload);
+  }
 
   @MessagePattern('quality.batches.notify')
   notifyBatch(@Payload() payload: NotifyBatchDto) {
