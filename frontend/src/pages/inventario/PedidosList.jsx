@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { inventarioApi } from '../../api/inventario';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -11,6 +13,8 @@ import '../../styles/pages.css';
 
 export default function PedidosList() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isOperator = user?.rol === ROLE_NAME.OPERATOR_INVENTORY || user?.rol === ROLE_NAME.ADMIN;
   const [pedidos, setPedidos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -73,20 +77,22 @@ export default function PedidosList() {
           <Button size="sm" variant="secondary" onClick={() => navigate(`/inventario/pedidos/${row.id}`)}>
             Ver
           </Button>
-          <Button
-            size="sm"
-            variant="success"
-            onClick={() =>
-              setModal({
-                title: 'Enviar pedido',
-                message: `Se enviara el pedido ${row.numero_pedido} a distribucion.`,
-                onConfirm: () => handleEnviar(row.id),
-                variant: 'success',
-              })
-            }
-          >
-            Enviar
-          </Button>
+          {isOperator && (
+            <Button
+              size="sm"
+              variant="success"
+              onClick={() =>
+                setModal({
+                  title: 'Enviar pedido',
+                  message: `Se enviara el pedido ${row.numero_pedido} a distribucion.`,
+                  onConfirm: () => handleEnviar(row.id),
+                  variant: 'success',
+                })
+              }
+            >
+              Enviar
+            </Button>
+          )}
         </div>
       );
     }
@@ -97,20 +103,22 @@ export default function PedidosList() {
           <Button size="sm" variant="secondary" onClick={() => navigate(`/inventario/pedidos/${row.id}`)}>
             Ver
           </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() =>
-              setModal({
-                title: 'Finalizar pedido',
-                message: `Se marcara el pedido ${row.numero_pedido} como entregado.`,
-                onConfirm: () => handleFinalizar(row.id),
-                variant: 'primary',
-              })
-            }
-          >
-            Finalizar
-          </Button>
+          {isOperator && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() =>
+                setModal({
+                  title: 'Finalizar pedido',
+                  message: `Se marcara el pedido ${row.numero_pedido} como entregado.`,
+                  onConfirm: () => handleFinalizar(row.id),
+                  variant: 'primary',
+                })
+              }
+            >
+              Finalizar
+            </Button>
+          )}
         </div>
       );
     }
@@ -162,7 +170,9 @@ export default function PedidosList() {
           <h1>Pedidos de distribucion</h1>
           <p>Gestion de pedidos de distribucion a clientes</p>
         </div>
-        <Button onClick={() => navigate('/inventario/pedidos/nuevo')}>Nuevo pedido</Button>
+        {isOperator && (
+          <Button onClick={() => navigate('/inventario/pedidos/nuevo')}>Nuevo pedido</Button>
+        )}
       </div>
 
       {error && <Alert type="error">{error}</Alert>}

@@ -8,6 +8,8 @@ import Modal from '../../components/ui/Modal';
 import '../../styles/pages.css';
 
 export default function ProductionOrdenes() {
+  
+  
   const [ordenes, setOrdenes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -18,13 +20,30 @@ export default function ProductionOrdenes() {
   const [noLote, setNoLote] = useState('');
   const [comentario, setComentario] = useState('');
 
+  useEffect(() => {
+    
+  }, []);
+
   const cargar = useCallback(async () => {
     try {
+      
+      const token = localStorage.getItem('accessToken') ||
+        localStorage.getItem('token') ||
+        sessionStorage.getItem('accessToken');
+      
+      
       setLoading(true);
       setError(null);
-      const { data } = await productionApi.obtenerOrdenes();
-      setOrdenes(Array.isArray(data) ? data : data?.data || []);
+      const response = await productionApi.obtenerOrdenes();
+     
+    
+      
+      const ordenesArray = Array.isArray(response.data) ? response.data : response.data?.data || [];
+      
+      
+      setOrdenes(ordenesArray);
     } catch (err) {
+      
       setError(err.response?.data?.message || 'No se pudieron cargar las ordenes');
     } finally {
       setLoading(false);
@@ -32,6 +51,7 @@ export default function ProductionOrdenes() {
   }, []);
 
   useEffect(() => {
+
     cargar();
   }, [cargar]);
 

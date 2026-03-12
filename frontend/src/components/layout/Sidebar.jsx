@@ -3,8 +3,13 @@ import { useAuth } from '../../context/useAuth';
 import {
   ADMIN_ROLES,
   INVENTORY_ROLES,
+  SUPERVISOR_INVENTORY_ROLES,
+  OPERATOR_INVENTORY_ROLES,
   PLANNING_ROLES,
+  CHIEF_PLANNING_ROLES,
+  ASSISTANT_PLANNING_ROLES,
   PRODUCTION_ROLES,
+  SUPERVISOR_PRODUCTION_ROLES,
   QUALITY_ROLES,
 } from '../../constants/roles';
 import './Sidebar.css';
@@ -27,30 +32,30 @@ const navigation = [
   {
     section: 'Planificacion',
     items: [
-      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: PLANNING_ROLES },
+      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: CHIEF_PLANNING_ROLES },
+      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: CHIEF_PLANNING_ROLES },
       { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: PLANNING_ROLES },
+      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: ASSISTANT_PLANNING_ROLES },
+      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {
     section: 'Inventario',
     items: [
-      { to: '/inventario/lotes', label: 'Stock por lote', icon: 'box', allowedRoles: INVENTORY_ROLES },
+      { to: '/inventario/lotes', label: 'Stock por lote', icon: 'box', allowedRoles: SUPERVISOR_INVENTORY_ROLES },
       { to: '/inventario/stock', label: 'Inventario general', icon: 'box', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/logs', label: 'Historial', icon: 'list', allowedRoles: INVENTORY_ROLES },
+      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck', allowedRoles: OPERATOR_INVENTORY_ROLES },
+      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus', allowedRoles: OPERATOR_INVENTORY_ROLES },
+      { to: '/inventario/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {
     section: 'Produccion',
     items: [
-      { to: '/produccion/formulas', label: 'Formulas', icon: 'clipboard', allowedRoles: PRODUCTION_ROLES },
+      { to: '/produccion/formulas', label: 'Formulas', icon: 'clipboard', allowedRoles: SUPERVISOR_PRODUCTION_ROLES },
       { to: '/produccion/lotes', label: 'Lotes', icon: 'box', allowedRoles: PRODUCTION_ROLES },
-      { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory', allowedRoles: PRODUCTION_ROLES },
-      { to: '/produccion/logs', label: 'Historial', icon: 'list', allowedRoles: PRODUCTION_ROLES },
+      { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory', allowedRoles: SUPERVISOR_PRODUCTION_ROLES },
+      { to: '/produccion/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {

@@ -16,7 +16,7 @@ import { MS_QUALITY_SERVICE } from '../config/services';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { SYSTEM_ROLES } from '../auth/constants/roles.constants';
+import { ROLE_NAME } from '../auth/constants/role.constants';
 import {
   AnalyzeQualityBatchDto,
   AssignQualityBatchDto,
@@ -34,9 +34,9 @@ export class QualityController {
   ) {}
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_QC,
-    SYSTEM_ROLES.OPERATOR_QC,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_QC,
+    ROLE_NAME.OPERATOR_QC,
   )
   @Get('batches')
   listBatches(@Query() query: ListQualityBatchesQueryDto) {
@@ -46,7 +46,7 @@ export class QualityController {
     });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_QC)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_QC)
   @Patch('batches/:id/assign')
   assignBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -60,7 +60,7 @@ export class QualityController {
     });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.OPERATOR_QC)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.OPERATOR_QC)
   @Patch('batches/:id/analyze')
   analyzeBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -77,7 +77,7 @@ export class QualityController {
     });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_QC)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_QC)
   @Patch('batches/:id/release')
   releaseBatch(
     @Param('id', ParseIntPipe) batchReferenceId: number,
@@ -90,7 +90,7 @@ export class QualityController {
     });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN)
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs')
   listLogs(@Query() query: ListQualityLogsQueryDto) {
     return this.forward('quality.logs.list', query as object);

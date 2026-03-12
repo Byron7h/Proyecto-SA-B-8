@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { productionApi } from '../../api/production';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import DataTable from '../../components/ui/DataTable';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
@@ -17,6 +19,8 @@ const INITIAL_FORM = {
 };
 
 export default function ProductionLotes() {
+  const { user } = useAuth();
+  const isSupervisor = user?.rol === ROLE_NAME.SUPERVISOR_PRODUCTION || user?.rol === ROLE_NAME.ADMIN;
   const [lotes, setLotes] = useState([]);
   const [formulas, setFormulas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -191,16 +195,18 @@ export default function ProductionLotes() {
           <Button size="sm" variant="secondary" onClick={() => handleEditar(row)}>
             Editar
           </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              setModalFinalizar({ id: row.id, nombre: row.correlativo || row.nombreProducto });
-              setComentarioFinalizar('');
-            }}
-          >
-            Finalizar
-          </Button>
+          {isSupervisor && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                setModalFinalizar({ id: row.id, nombre: row.correlativo || row.nombreProducto });
+                setComentarioFinalizar('');
+              }}
+            >
+              Finalizar
+            </Button>
+          )}
           <Button
             size="sm"
             variant="danger"
@@ -220,12 +226,14 @@ export default function ProductionLotes() {
           <h1>Lotes de produccion</h1>
           <p>Crear, modificar, finalizar y eliminar lotes</p>
         </div>
-        <Button
-          variant="secondary"
-          onClick={() => setMostrarTodos((prev) => !prev)}
-        >
-          {mostrarTodos ? 'Ver solo visibles' : 'Ver todos'}
-        </Button>
+        {isSupervisor && (
+          <Button
+            variant="secondary"
+            onClick={() => setMostrarTodos((prev) => !prev)}
+          >
+            {mostrarTodos ? 'Ver solo visibles' : 'Ver todos'}
+          </Button>
+        )}
       </div>
 
       {error && <Alert type="error">{error}</Alert>}

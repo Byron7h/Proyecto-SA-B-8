@@ -10,7 +10,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        url: configService.get<string>('DATABASE_URL'),
+        url: configService.get<string>('DATABASE_URL_INVENTORY'),
         
         autoLoadEntities: true,
         synchronize: false, // SOLO en desarrollo

@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { inventarioApi } from '../../api/inventario';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -9,6 +11,8 @@ import Modal from '../../components/ui/Modal';
 import '../../styles/pages.css';
 
 export default function StockLotes() {
+  const { user } = useAuth();
+  const isSupervisor = user?.rol === ROLE_NAME.SUPERVISOR_INVENTORY || user?.rol === ROLE_NAME.ADMIN;
   const [lotes, setLotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -86,7 +90,7 @@ export default function StockLotes() {
       key: 'acciones',
       label: 'Acciones',
       width: '200px',
-      render: (row) => (
+      render: (row) => isSupervisor ? (
         <Button
           size="sm"
           variant="primary"
@@ -101,7 +105,7 @@ export default function StockLotes() {
         >
           Trasladar a inventario
         </Button>
-      ),
+      ) : null,
     },
   ];
 

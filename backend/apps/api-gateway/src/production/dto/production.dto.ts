@@ -97,6 +97,10 @@ export class UpdateLoteBodyDto {
   cantidad?: number;
 
   @IsOptional()
+  @IsString()
+  tipo?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
