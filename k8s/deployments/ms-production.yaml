@@ -16,20 +16,24 @@ spec:
         app: ms-production
     spec:
       containers:
-        - name: ms-production
-          image: ms-production:latest
-          env:
-            - name: NATS_URL
-              value: nats://nats.pharmapp.svc.cluster.local:4222
-            - name: DATABASE_URL
-              valueFrom:
-                secretKeyRef:
-                  name: db-secrets
-                  key: DATABASE_URL_PRODUCTION
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 300m
-              memory: 256Mi
+      - name: ms-production
+        image: gerson99/proyecto-sa-8-8-ms-production:latest
+        imagePullPolicy: Always
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: app-config
+              key: DATABASE_URL_PRODUCTION
+        - name: TZ
+          value: "America/Guatemala"
+        envFrom:
+        - secretRef:
+            name: app-config
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi

@@ -6,9 +6,14 @@ import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import Alert from '../../components/ui/Alert';
 import Modal from '../../components/ui/Modal';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import '../../styles/pages.css';
 
 export default function StockBajo() {
+  const { user } = useAuth();
+  const isSupervisorInventory = user?.rol === ROLE_NAME.SUPERVISOR_INVENTORY;
+
   const [productos, setProductos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -87,29 +92,31 @@ export default function StockBajo() {
       label: 'Acciones',
       width: '160px',
       render: (row) =>
-        row.notificado ? (
-          <Button size="sm" variant="secondary" disabled>
-            Notificado
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="warning"
-            onClick={() => {
-              setEmailNotif('');
-              setModal({
-                title: 'Notificar bajo stock',
-                message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
-                onConfirm: () => handleNotificar(row.id, row.nombre_producto),
-                variant: 'warning',
-                productId: row.id,
-                productName: row.nombre_producto,
-              });
-            }}
-          >
-            Notificar
-          </Button>
-        ),
+        isSupervisorInventory ? (
+          row.notificado ? (
+            <Button size="sm" variant="secondary" disabled>
+              Notificado
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="warning"
+              onClick={() => {
+                setEmailNotif('');
+                setModal({
+                  title: 'Notificar bajo stock',
+                  message: `Se notificará sobre el bajo stock de ${row.nombre_producto} (${row.cantidad} unidades).`,
+                  onConfirm: () => handleNotificar(row.id, row.nombre_producto),
+                  variant: 'warning',
+                  productId: row.id,
+                  productName: row.nombre_producto,
+                });
+              }}
+            >
+              Notificar
+            </Button>
+          )
+        ) : null,
     },
   ];
 

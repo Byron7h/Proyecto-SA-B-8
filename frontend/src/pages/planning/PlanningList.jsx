@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { planningApi } from '../../api/planning';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import DataTable from '../../components/ui/DataTable';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
@@ -11,6 +13,8 @@ import '../../styles/pages.css';
 
 export default function PlanningList() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isChief = user?.rol === ROLE_NAME.CHIEF_PLANNING || user?.rol === ROLE_NAME.ADMIN;
   const [ordenes, setOrdenes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -70,6 +74,7 @@ export default function PlanningList() {
     }
 
     if (estado === 'modificando') {
+      if (!isChief) return null;
       return (
         <div className="table-actions">
           <Button size="sm" variant="secondary" onClick={() => navigate(`/planificacion/${row.id}/editar`)}>
@@ -78,6 +83,8 @@ export default function PlanningList() {
         </div>
       );
     }
+
+    if (!isChief) return null;
 
     return (
       <div className="table-actions">
@@ -145,7 +152,9 @@ export default function PlanningList() {
           <h1>Ordenes de planificacion</h1>
           <p>Ordenes activas (creadas, en modificacion y en produccion)</p>
         </div>
-        <Button onClick={() => navigate('/planificacion/nueva')}>Nueva orden</Button>
+        {isChief && (
+          <Button onClick={() => navigate('/planificacion/nueva')}>Nueva orden</Button>
+        )}
       </div>
 
       {error && <Alert type="error">{error}</Alert>}

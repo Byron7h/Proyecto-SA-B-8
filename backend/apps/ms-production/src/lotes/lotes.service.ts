@@ -142,6 +142,7 @@ export class LotesService {
       fechaCaducidad: updateLoteDto.fechaCaducidad ?? lote.fechaCaducidad,
       noOrden: updateLoteDto.noOrden ?? lote.noOrden,
       cantidad: updateLoteDto.cantidad ?? lote.cantidad,
+      tipo: updateLoteDto.tipo ?? lote.tipo,
     });
 
     // Al modificar → cambiar estado a "Modificado" automáticamente

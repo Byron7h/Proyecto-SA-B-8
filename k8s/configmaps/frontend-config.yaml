@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: pharmapp
+data:
+  VITE_API_URL: "http://api-gateway.pharmapp.svc.cluster.local"
+  VITE_API_TIMEOUT: "15000"
+  VITE_AUTH_STORAGE_KEY: "pharm-users-dev-secret"

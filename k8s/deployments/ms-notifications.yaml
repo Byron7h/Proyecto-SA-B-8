@@ -16,15 +16,19 @@ spec:
         app: ms-notifications
     spec:
       containers:
-        - name: ms-notifications
-          image: ms-notifications:latest
-          env:
-            - name: NATS_SERVERS
-              value: nats://nats.pharmapp.svc.cluster.local:4222
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 300m
-              memory: 256Mi
+      - name: ms-notifications
+        image: gerson99/proyecto-sa-8-8-ms-notifications:latest
+        imagePullPolicy: Always
+        envFrom:
+        - secretRef:
+            name: app-config
+        env:
+        - name: TZ
+          value: "America/Guatemala"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi

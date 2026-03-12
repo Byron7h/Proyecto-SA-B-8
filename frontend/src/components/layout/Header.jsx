@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import './Header.css';
+import './header.css';
 
 const PAGE_TITLES = {
   '/': 'Inicio',

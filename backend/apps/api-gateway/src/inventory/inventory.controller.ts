@@ -8,16 +8,17 @@ import {
   Patch,
   Post,
   Query,
-  // UseGuards,
+  UseGuards,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 
-// import { AuthGuard } from '../auth/guards/auth.guard';
-// import { RolesGuard } from '../auth/guards/roles.guard';
-// import { Roles } from '../auth/decorators/roles.decorator';
-// import { User } from '../auth/decorators/user.decorator';
-// import type { CurrentUser } from '../auth/interfaces/current-user.interface';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { User } from '../auth/decorators/user.decorator';
+import type { CurrentUser } from '../auth/interfaces/current-user.interface';
+import { ROLE_NAME } from '../auth/constants/role.constants';
 import { mapRpcError } from '../common/utils/rpc-error.util';
 import { MS_INVENTORY_SERVICE } from '../config/services';
 import {
@@ -27,8 +28,7 @@ import {
   TrasladarInventarioDto,
 } from './dto/inventory.dto';
 
-// TODO: Descomentar guards y roles cuando se integre auth completa
-// @UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard)
 @Controller('inventario')
 export class InventoryController {
   constructor(
@@ -44,14 +44,15 @@ export class InventoryController {
    * Trasladar producto al inventario (ingreso de lote desde calidad).
    * Solo SUPERVISOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY)
   @Post('trasladar')
   trasladar(
     @Body() dto: TrasladarInventarioDto,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.trasladar', {
       ...dto,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -60,7 +61,7 @@ export class InventoryController {
    * El supervisor ve los lotes pendientes de trasladar a inventario.
    * Solo SUPERVISOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY)
   @Get('lotes')
   obtenerLotes(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerLotes', {});
@@ -70,14 +71,15 @@ export class InventoryController {
    * Trasladar un lote de "Disponible" a "Inventariado".
    * Solo SUPERVISOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY)
   @Patch('lotes/:id/trasladar')
   trasladarAInventario(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.trasladarAInventario', {
       id,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -85,15 +87,16 @@ export class InventoryController {
    * Notificar stock bajo de un producto por email.
    * Solo SUPERVISOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY)
   @Post(':id/notificar')
   notificarStock(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: NotificarStockDto,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.notificarStock', {
       inventarioId: id,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
       email: body.email,
     });
   }
@@ -106,14 +109,15 @@ export class InventoryController {
    * Crear un pedido de distribución.
    * Solo OPERADOR_INVENTARIO.
    */
-  // @Roles('OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.OPERATOR_INVENTORY)
   @Post('pedidos')
   crearPedido(
     @Body() dto: CreatePedidoGatewayDto,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.crearPedido', {
       dto,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -121,14 +125,15 @@ export class InventoryController {
    * Enviar un pedido de distribución.
    * Solo OPERADOR_INVENTARIO.
    */
-  // @Roles('OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.OPERATOR_INVENTORY)
   @Patch('pedidos/:id/enviar')
   enviarPedido(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.enviarPedido', {
       id,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -136,14 +141,15 @@ export class InventoryController {
    * Finalizar (entregar) un pedido de distribución.
    * Solo OPERADOR_INVENTARIO.
    */
-  // @Roles('OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.OPERATOR_INVENTORY)
   @Patch('pedidos/:id/finalizar')
   finalizarPedido(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.finalizarPedido', {
       id,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -155,7 +161,7 @@ export class InventoryController {
    * Listar logs de inventario.
    * Solo ADMIN.
    */
-  // @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs')
   getLogs(
     @Query() query: InventoryLogsQueryDto,
@@ -176,7 +182,7 @@ export class InventoryController {
    * Obtener todo el stock del inventario.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO', 'OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
   @Get('stock')
   obtenerStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerStock', {});
@@ -186,7 +192,7 @@ export class InventoryController {
    * Obtener productos con bajo stock.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO', 'OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
   @Get('stock/bajo')
   obtenerBajoStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.bajoStock', {});
@@ -196,7 +202,7 @@ export class InventoryController {
    * Obtener todos los pedidos de distribución.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO', 'OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
   @Get('pedidos')
   obtenerPedidos(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerPedidos', {});
@@ -206,7 +212,7 @@ export class InventoryController {
    * Obtener un pedido de distribución por ID.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  // @Roles('SUPERVISOR_INVENTARIO', 'OPERADOR_INVENTARIO')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
   @Get('pedidos/:id')
   obtenerPedido(
     @Param('id', ParseIntPipe) id: number,

@@ -23,7 +23,7 @@ import { LogsModule } from '../log/logs.module';
         name: 'NATS_SERVICE', // este nombre es el que usamos con @Inject('NATS_SERVICE')
         transport: Transport.NATS,
         options: {
-          servers: [process.env.NATS_URL || 'nats://localhost:4222'],
+          servers: [process.env.NATS_SERVERS || 'nats://localhost:4222'],
         },
       },
     ]),

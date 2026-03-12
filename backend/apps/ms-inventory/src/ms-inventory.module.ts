@@ -21,7 +21,7 @@ import { ConfigModule } from '@nestjs/config';
 
     ConfigModule.forRoot({
           isGlobal: true,
-          envFilePath: 'apps/ms-inventory/.env',
+          envFilePath: '.env',
         }),
     
     ScheduleModule.forRoot(),

@@ -17,15 +17,19 @@ spec:
     spec:
       containers:
       - name: ms-quality
-        image: ms-quality:latest
+        image: gerson99/proyecto-sa-8-8-ms-quality:latest
+        imagePullPolicy: Always
         env:
-        - name: NATS_SERVERS
-          value: nats://nats.pharmapp.svc.cluster.local:4222
         - name: DATABASE_URL_QUALITY
           valueFrom:
             secretKeyRef:
-              name: db-secrets
+              name: app-config
               key: DATABASE_URL_QUALITY
+        - name: TZ
+          value: "America/Guatemala"
+        envFrom:
+        - secretRef:
+            name: app-config
         resources:
           requests:
             cpu: 100m

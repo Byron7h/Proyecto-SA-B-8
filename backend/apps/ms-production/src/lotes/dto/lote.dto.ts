@@ -62,6 +62,10 @@ export class UpdateLoteDto {
   cantidad?: number;
 
   @IsOptional()
+  @IsString()
+  tipo?: string;
+
+  @IsOptional()
   @IsInt()
   @IsPositive()
   formulaId?: number;

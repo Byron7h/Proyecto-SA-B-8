@@ -1,4 +1,4 @@
-import './Alert.css';
+import './alert.css';
 
 export default function Alert({ type = 'info', children }) {
   return (

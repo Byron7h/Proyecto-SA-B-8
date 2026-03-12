@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { inventarioApi } from '../../api/inventario';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
@@ -12,6 +14,8 @@ import '../../styles/pages.css';
 export default function PedidoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isOperator = user?.rol === ROLE_NAME.OPERATOR_INVENTORY || user?.rol === ROLE_NAME.ADMIN;
   const [pedido, setPedido] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -106,7 +110,7 @@ export default function PedidoDetalle() {
           <p>Detalle del pedido de distribucion</p>
         </div>
         <div className="table-actions">
-          {estado === 'Pendiente' && (
+          {estado === 'Pendiente' && isOperator && (
             <Button
               variant="success"
               onClick={() =>
@@ -121,7 +125,7 @@ export default function PedidoDetalle() {
               Enviar
             </Button>
           )}
-          {estado === 'En Tránsito' && (
+          {estado === 'En Tránsito' && isOperator && (
             <Button
               variant="primary"
               onClick={() =>

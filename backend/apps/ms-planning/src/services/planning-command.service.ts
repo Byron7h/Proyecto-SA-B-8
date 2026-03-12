@@ -299,7 +299,7 @@ export class PlanningCommandService {
         producto: original.producto,
         cantidad: original.cantidad,
         creado_por: usuarioId, // <-- clave
-        fecha_vencimiento: new Date(original.fecha_vencimiento.getTime() + 7 * 24 * 60 * 60 * 1000), // +7 días
+        fecha_vencimiento: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // +7 días desde hoy
         estado: estadoCreada,
     });
 
