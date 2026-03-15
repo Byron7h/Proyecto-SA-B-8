@@ -10,22 +10,35 @@ on:
     - develop
 
 jobs:
-  build-ms-planning:
+  build:
     runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        microservice:
+        - api-gateway
+        - ms-inventory
+        - ms-notifications
+        - ms-planning
+        - ms-production
+        - ms-quality
+        - ms-users
+
     defaults:
       run:
         working-directory: ./backend
+
     steps:
     - name: Clonar repositorio
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Instalar Node
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
         node-version: '22'
 
     - name: Instalar dependencias
       run: npm install
 
-    - name: Compilar ms-planning
-      run: npx nest build ms-planning
+    - name: Compilar ${{ matrix.microservice }}
+      run: npx nest build ${{ matrix.microservice }}
