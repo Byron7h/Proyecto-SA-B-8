@@ -1,114 +1,81 @@
 /**
- * FORMULAS SERVICE
+ * Pruebas unitarias de FormulasService (ms-production)
  *
- * Aquí va TODA la lógica de negocio.
- * El controlador solo recibe el mensaje y llama al servicio.
- * El servicio habla con la base de datos (via TypeORM).
+ * 1. create — lanza ConflictException cuando ya existe una fórmula con la misma sigla.
+ *    Escenario: el supervisor intenta registrar una fórmula con una sigla que ya está en uso.
  *
- * Reglas de negocio según el enunciado:
- * - Solo el "Supervisor de Producción" puede gestionar fórmulas (esto se valida en el API Gateway con JWT)
- * - Eliminar = cambiar estado a "Inactiva" (NO borrar de la BD)
- * - Al crear lotes, no mostrar fórmulas inactivas
+ * 2. findOne — lanza NotFoundException cuando el id solicitado no existe en BD.
+ *    Escenario: el Gateway pide una fórmula con un id que fue borrado o es incorrecto.
+ *
+ * 3. remove — cambia el estado a "Inactiva" en lugar de borrar el registro (soft-delete).
+ *    Escenario: regla de negocio — las fórmulas nunca se eliminan físicamente para
+ *    mantener trazabilidad de los lotes de producción históricos.
  */
-
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { getRepositoryToken } from '@nestjs/typeorm';
+import { FormulasService } from './formulas.service';
 import { Formula } from './entities/formula.entity';
-import { CreateFormulaDto, UpdateFormulaDto } from './dto/formula.dto';
+import { LogsService } from '../log/logs.service';
 
-@Injectable()
-export class FormulasService {
-  /**
-   * @InjectRepository(Formula) inyecta el repositorio de TypeORM
-   * que nos permite hacer operaciones CRUD sobre la tabla "formulas"
-   */
-  constructor(
-    @InjectRepository(Formula)
-    private readonly formulaRepository: Repository<Formula>,
-  ) {}
+describe('FormulasService', () => {
+  let service: FormulasService;
 
-  // ─── CREAR FÓRMULA ─────────────────────────────────────────────────────────
-  async create(createFormulaDto: CreateFormulaDto): Promise<Formula> {
-    // Verificar que no exista una fórmula con la misma sigla
-    const existe = await this.formulaRepository.findOne({
-      where: { sigla: createFormulaDto.sigla },
-    });
+  const formulaRepositoryMock = {
+    findOne: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+    find: jest.fn(),
+  };
+  const logsServiceMock = { registrar: jest.fn() };
 
-    if (existe) {
-      // ConflictException → HTTP 409
-      throw new ConflictException(
-        `Ya existe una fórmula con la sigla "${createFormulaDto.sigla}"`,
-      );
-    }
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        FormulasService,
+        {
+          provide: getRepositoryToken(Formula),
+          useValue: formulaRepositoryMock,
+        },
+        { provide: LogsService, useValue: logsServiceMock },
+      ],
+    }).compile();
 
-    // formulaRepository.create() construye el objeto (no guarda aún)
-    const formula = this.formulaRepository.create({
-      ...createFormulaDto,
-      estado: createFormulaDto.estado || 'Activa', // Por defecto Activa
-    });
+    service = module.get<FormulasService>(FormulasService);
+    jest.clearAllMocks();
+  });
 
-    // .save() guarda en la base de datos
-    return await this.formulaRepository.save(formula);
-  }
+  it('create: lanza ConflictException cuando ya existe una fórmula con la misma sigla', async () => {
+    formulaRepositoryMock.findOne.mockResolvedValue({
+      id: 1,
+      sigla: 'ASP-500',
+      nombre: 'Aspirina 500mg',
+    }); // sigla ocupada
 
-  // ─── LISTAR FÓRMULAS ────────────────────────────────────────────────────────
-  async findAll(): Promise<Formula[]> {
-    // Traer TODAS las fórmulas (activas e inactivas) para el admin
-    return await this.formulaRepository.find({
-      order: { fechaCreacion: 'DESC' },
-    });
-  }
+    await expect(
+      service.create({ sigla: 'ASP-500', nombre: 'Aspirina Nueva' } as any),
+    ).rejects.toThrow(ConflictException);
+  });
 
-  // ─── LISTAR SOLO ACTIVAS (para usarse en creación de lotes) ────────────────
-  async findActivas(): Promise<Formula[]> {
-    return await this.formulaRepository.find({
-      where: { estado: 'Activa' },
-      order: { nombre: 'ASC' },
-    });
-  }
+  it('findOne: lanza NotFoundException cuando el id no existe en BD', async () => {
+    formulaRepositoryMock.findOne.mockResolvedValue(null); // no encontrada
 
-  // ─── BUSCAR UNA FÓRMULA POR ID ──────────────────────────────────────────────
-  async findOne(id: number): Promise<Formula> {
-    const formula = await this.formulaRepository.findOne({ where: { id } });
+    await expect(service.findOne(9999)).rejects.toThrow(NotFoundException);
+  });
 
-    if (!formula) {
-      // NotFoundException → HTTP 404
-      throw new NotFoundException(`Fórmula con ID ${id} no encontrada`);
-    }
+  it('remove: cambia el estado a "Inactiva" sin borrar el registro de BD', async () => {
+    const formulaMock = { id: 3, nombre: 'Ibuprofeno 200mg', estado: 'Activa' };
+    // findOne llamado dos veces: una por findOne interno y otra por remove->findOne
+    formulaRepositoryMock.findOne.mockResolvedValue(formulaMock);
+    formulaRepositoryMock.save.mockImplementation((obj) =>
+      Promise.resolve(obj),
+    );
+    logsServiceMock.registrar.mockResolvedValue(undefined);
 
-    return formula;
-  }
+    await service.remove(3);
 
-  // ─── MODIFICAR FÓRMULA ──────────────────────────────────────────────────────
-  async update(id: number, updateFormulaDto: UpdateFormulaDto): Promise<Formula> {
-    const formula = await this.findOne(id); // Lanza 404 si no existe
-
-    // Si cambian la sigla, verificar que no esté en uso
-    if (updateFormulaDto.sigla && updateFormulaDto.sigla !== formula.sigla) {
-      const siglaDuplicada = await this.formulaRepository.findOne({
-        where: { sigla: updateFormulaDto.sigla },
-      });
-      if (siglaDuplicada) {
-        throw new ConflictException(
-          `La sigla "${updateFormulaDto.sigla}" ya está en uso`,
-        );
-      }
-    }
-
-    // Object.assign mezcla los cambios en el objeto existente
-    Object.assign(formula, updateFormulaDto);
-    return await this.formulaRepository.save(formula);
-  }
-
-  // ─── ELIMINAR FÓRMULA (soft delete = cambiar estado) ───────────────────────
-  async remove(id: number): Promise<{ message: string }> {
-    const formula = await this.findOne(id);
-
-    // NO hacemos DELETE en BD, solo cambiamos el estado (trazabilidad)
-    formula.estado = 'Inactiva';
-    await this.formulaRepository.save(formula);
-
-    return { message: `Fórmula "${formula.nombre}" desactivada correctamente` };
-  }
-}
+    // El registro se modifica en BD, no se borra
+    expect(formulaRepositoryMock.save).toHaveBeenCalledTimes(1);
+    expect(formulaMock.estado).toBe('Inactiva');
+  });
+});
