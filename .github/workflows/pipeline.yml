@@ -1,0 +1,65 @@
+name: Pipeline CI - PHARM USAC
+
+on:
+  push:
+    branches:
+    - develop
+    - 'feature/**'
+  pull_request:
+    branches:
+    - develop
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        microservice:
+        - api-gateway
+        - ms-inventory
+        - ms-notifications
+        - ms-planning
+        - ms-production
+        - ms-quality
+        - ms-users
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Instalar Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Instalar dependencias
+      run: npm install
+
+    - name: Compilar ${{ matrix.microservice }}
+      run: npx nest build ${{ matrix.microservice }}
+
+  unit-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Instalar Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Instalar dependencias
+      run: npm install
+
+    - name: Correr tests unitarios
+      run: npm test
