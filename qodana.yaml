@@ -9,5 +9,5 @@ exclude:
   - node_modules
   - dist
   - .qodana
-- name: MaliciousDependency
+- name: MaliciousLibrariesLocal
 - name: Eslint
