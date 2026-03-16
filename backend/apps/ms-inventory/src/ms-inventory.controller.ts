@@ -14,7 +14,7 @@ export class MsInventarioController {
   ) {}
 
   // Recibe lote liberado — conectará con ms-calidad (via NATS)
-  @MessagePattern('inventario.trasladar')
+  @MessagesPattern('inventario.trasladar')
   trasladar(@Payload() payload: {
     nombreProducto: string;
     tipoProducto: string;
