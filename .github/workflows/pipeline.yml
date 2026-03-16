@@ -83,4 +83,4 @@ jobs:
       env:
         QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
       with:
-        args: --project-dir,./backend
+        project-dir: ./backend
