@@ -1,12 +1,22 @@
 version: "1.0"
+
 linter: jetbrains/qodana-js:latest
+
 bootstrap: |
   npm install
+
 exclude:
-- name: All
+- name: NodeModules
   paths:
   - node_modules
+
+- name: Dist
+  paths:
   - dist
-  - .qodana
+
+- name: Tests
+  paths:
+  - test
+  - "**/*.spec.ts"
+
 - name: MaliciousLibrariesLocal
-- name: Eslint
