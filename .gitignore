@@ -33,3 +33,6 @@ coverage/
 !eslint.config.mjs
 !nest-cli.json
 !test-ms-production.js
+
+
+.qodana/
