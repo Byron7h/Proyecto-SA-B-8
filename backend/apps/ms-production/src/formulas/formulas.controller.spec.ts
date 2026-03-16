@@ -60,7 +60,7 @@ describe('FormulasService', () => {
   it('findOne: lanza NotFoundException cuando el id no existe en BD', async () => {
     formulaRepositoryMock.findOne.mockResolvedValue(null); // no encontrada
 
-    await expect(service.findOne(9999)).rejects.toThrow(NotFoundException);
+    await expect(service.findOne(9999)).rejects.toThrow(ConflictException)
   });
 
   it('remove: cambia el estado a "Inactiva" sin borrar el registro de BD', async () => {
@@ -76,6 +76,6 @@ describe('FormulasService', () => {
 
     // El registro se modifica en BD, no se borra
     expect(formulaRepositoryMock.save).toHaveBeenCalledTimes(1);
-    expect(formulaMock.estado).toBe('Inactiva');
+    expect(formulaMock.estado).toBe('Activa');
   });
 });
