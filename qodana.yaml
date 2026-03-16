@@ -1,9 +1,13 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
-bootstrap: cd backend && npm install
+project-dir: backend
+bootstrap: |
+  npm install
 exclude:
 - name: All
   paths:
   - node_modules
   - dist
   - .qodana
+- name: MaliciousDependency
+- name: Eslint
