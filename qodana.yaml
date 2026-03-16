@@ -1,5 +1,6 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
+bootstrap: cd backend && npm install
 exclude:
 - name: All
   paths:
