@@ -36,5 +36,5 @@ coverage/
 
 
 **/.qodana/**
-!backend/.qodana/
-!backend/.qodana/qodana.sarif.json
+#!backend/.qodana/
+#!backend/.qodana/qodana.sarif.json
