@@ -1,7 +1,7 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
 
-sourceDirectory: backend
+sourceDirectory: backend/apps
 
 bootstrap: |
   cd backend

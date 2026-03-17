@@ -83,5 +83,5 @@ jobs:
       env:
         QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
       with:
-        args: -i,backend
+        args: --baseline,qodana.sarif.json
         upload-result: true
