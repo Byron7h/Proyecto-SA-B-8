@@ -4,11 +4,11 @@ failThreshold: 100
 bootstrap: |
   npm ci
 exclude:
-- name: All
-  paths:
-  - node_modules
-  - dist
-  - .qodana
-  - .idea
-- name: Eslint
-- name: MaliciousLibrariesLocal
+    - name: All
+      paths:
+      - node_modules
+      - dist
+      - .qodana
+      - .idea
+    - name: Eslint
+    - name: MaliciousLibrariesLocal
