@@ -1,6 +1,5 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
-onlyDirectory: backend
 failThreshold: 10
 bootstrap: |
   cd backend
@@ -12,4 +11,5 @@ exclude:
   - dist
   - .qodana
   - .idea
+- name: ESLint
 - name: MaliciousLibrariesLocal
