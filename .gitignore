@@ -33,8 +33,9 @@ coverage/
 !eslint.config.mjs
 !nest-cli.json
 !test-ms-production.js
+qodana.sarif.json
 
 
 **/.qodana/**
-#!backend/.qodana/
-#!backend/.qodana/qodana.sarif.json
+!backend/.qodana/
+!backend/.qodana/qodana.sarif.json
