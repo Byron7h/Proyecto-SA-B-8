@@ -35,4 +35,6 @@ coverage/
 !test-ms-production.js
 
 
-.qodana/
+**/.qodana/**
+!backend/.qodana/
+!backend/.qodana/qodana.sarif.json

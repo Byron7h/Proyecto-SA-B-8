@@ -1,23 +1,23 @@
 version: "1.0"
-
 linter: jetbrains/qodana-js:latest
 
 bootstrap: |
-  cd backend
   npm install
-  npm install eslint --save-dev
+
+include:
+- name: backend
+  paths:
+  - .
 
 exclude:
 - name: NodeModules
   paths:
   - node_modules
+
 - name: Dist
   paths:
   - dist
-- name: Tests
-  paths:
-  - test
-  - "**/*.spec.ts"
+
 - name: MaliciousLibrariesLocal
 
-baseline: .qodana/qodana.sarif.json
+- name: ESLint
