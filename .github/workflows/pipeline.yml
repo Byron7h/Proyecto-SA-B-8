@@ -83,5 +83,5 @@ jobs:
       env:
         QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
       with:
-        args: --config,qodana.yaml
+        args: -i,backend
         upload-result: true
