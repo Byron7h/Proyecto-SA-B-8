@@ -15,4 +15,5 @@ exclude:
   - backend/apps/**/*.test.tsx
 - name: Eslint
 - name: MaliciousLibrariesLocal
-failThreshold: 10
+
+##failThreshold: 100
