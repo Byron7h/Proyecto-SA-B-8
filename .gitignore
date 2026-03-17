@@ -31,7 +31,6 @@ coverage/
 *.js
 *.js.map
 !eslint.config.mjs
-!.eslintrc.js
 !nest-cli.json
 !test-ms-production.js
 qodana.sarif.json

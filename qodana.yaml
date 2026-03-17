@@ -9,7 +9,10 @@ exclude:
   - dist
   - .qodana
   - .idea
-  - backend/apps/**/test
   - backend/apps/**/*.spec.ts
+  - backend/apps/**/*.spec.tsx
+  - backend/apps/**/*.test.ts
+  - backend/apps/**/*.test.tsx
+- name: Eslint
 - name: MaliciousLibrariesLocal
 failThreshold: 10
