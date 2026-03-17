@@ -1,19 +1,52 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
+
+# Instalar dependencias antes de analizar
 bootstrap: |
   cd backend && npm ci
+
+# Paths a analizar
+paths:
+# Código backend solo para linting
+- backend/apps
+# Dependencias para vulnerabilidades
+- backend/package.json
+- backend/yarn.lock # o package-lock.json
+
+# Exclusiones de carpetas y tests
 exclude:
 - name: All
   paths:
-  - node_modules
-  - dist
+  - backend/apps/**/node_modules
+  - backend/apps/**/dist
   - .qodana
   - .idea
   - backend/apps/**/*.spec.ts
   - backend/apps/**/*.spec.tsx
   - backend/apps/**/*.test.ts
   - backend/apps/**/*.test.tsx
-- name: Eslint
-- name: MaliciousLibrariesLocal
+
+# Filtrar falsos positivos de ESLint install
+- name: ESLintInstallError
+  paths:
+  - "**/*"
+
+##version: "1.0"
+##linter: jetbrains/qodana-js:latest
+##bootstrap: |
+##  cd backend && npm ci
+##exclude:
+##- name: All
+##  paths:
+##  - node_modules
+##  - dist
+##  - .qodana
+##  - .idea
+##  - backend/apps/**/*.spec.ts
+##  - backend/apps/**/*.spec.tsx
+##  - backend/apps/**/*.test.ts
+##  - backend/apps/**/*.test.tsx
+##- name: Eslint
+##- name: MaliciousLibrariesLocal
 
 ##failThreshold: 100
