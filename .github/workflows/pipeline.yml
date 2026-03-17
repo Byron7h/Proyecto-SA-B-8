@@ -69,7 +69,6 @@ jobs:
   ## Job para correr Qodana, solo en develop o en PRs hacia develop, NO en feature
   qodana:
     needs: unit-tests
-    # Solo corre en develop o en PRs hacia develop, NO en feature
     if: github.ref == 'refs/heads/develop' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -83,5 +82,5 @@ jobs:
       env:
         QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
       with:
-        args: --baseline,qodana.sarif.json
+        args: "-i backend --baseline qodana.sarif.json"
         upload-result: true
