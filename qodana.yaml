@@ -1,8 +1,9 @@
 version: "1.0"
 linter: jetbrains/qodana-js:latest
-failThreshold: 100
+failThreshold: 10
 bootstrap: |
-  npm ci
+  cd backend
+  npm ci --include=dev
 exclude:
 - name: All
   paths:
@@ -10,5 +11,4 @@ exclude:
   - dist
   - .qodana
   - .idea
-- name: Eslint
 - name: MaliciousLibrariesLocal
