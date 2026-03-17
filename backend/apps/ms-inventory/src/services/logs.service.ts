@@ -22,11 +22,17 @@ export class LogsService {
 
   async registrar(datos: RegistrarLogDto): Promise<void> {
     const log = this.logRepo.create({
-      inventario: datos.inventarioId ? { id: datos.inventarioId } as any : null,
-      pedido: datos.pedidoId ? { id: datos.pedidoId } as any : null,
+      inventario: datos.inventarioId
+        ? ({ id: datos.inventarioId } as any)
+        : null,
+      pedido: datos.pedidoId ? ({ id: datos.pedidoId } as any) : null,
       accion: datos.accion,
-      estado_anterior: datos.estadoAnteriorId ? { id: datos.estadoAnteriorId } as any : null,
-      estado_nuevo: datos.estadoNuevoId ? { id: datos.estadoNuevoId } as any : null,
+      estado_anterior: datos.estadoAnteriorId
+        ? ({ id: datos.estadoAnteriorId } as any)
+        : null,
+      estado_nuevo: datos.estadoNuevoId
+        ? ({ id: datos.estadoNuevoId } as any)
+        : null,
       realizado_por: datos.realizadoPor,
       comentario: datos.comentario ?? null,
     });
@@ -39,7 +45,8 @@ export class LogsService {
     fechaFin?: string;
     accion?: string;
   }): Promise<LogInventario[]> {
-    const query = this.logRepo.createQueryBuilder('log')
+    const query = this.logRepo
+      .createQueryBuilder('log')
       .leftJoinAndSelect('log.inventario', 'inventario')
       .leftJoinAndSelect('log.pedido', 'pedido')
       .leftJoinAndSelect('log.estado_anterior', 'estadoAnterior')

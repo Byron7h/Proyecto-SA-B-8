@@ -45,7 +45,10 @@ export class LotesService {
   ) {}
 
   // ─── CREAR LOTE ─────────────────────────────────────────────────────────────
-  async create(createLoteDto: CreateLoteDto, usuarioId?: number): Promise<Lote> {
+  async create(
+    createLoteDto: CreateLoteDto,
+    usuarioId?: number,
+  ): Promise<Lote> {
     const formula = await this.formulasService.findOne(createLoteDto.formulaId);
 
     // Regla: no se pueden usar fórmulas inactivas
@@ -79,7 +82,11 @@ export class LotesService {
       modulo: 'LOTES',
       accion: 'CREAR_LOTE',
       descripcion: `Se creó el lote "${saved.correlativo}" para el producto "${saved.nombreProducto}"`,
-      metadata: { loteId: saved.id, correlativo: saved.correlativo, formulaId: formula.id },
+      metadata: {
+        loteId: saved.id,
+        correlativo: saved.correlativo,
+        formulaId: formula.id,
+      },
     });
 
     return saved;
@@ -120,7 +127,11 @@ export class LotesService {
   }
 
   // ─── MODIFICAR LOTE ─────────────────────────────────────────────────────────
-  async update(id: number, updateLoteDto: UpdateLoteDto, usuarioId?: number): Promise<Lote> {
+  async update(
+    id: number,
+    updateLoteDto: UpdateLoteDto,
+    usuarioId?: number,
+  ): Promise<Lote> {
     const lote = await this.findOne(id);
 
     // Si cambian la fórmula, validar que la nueva exista y esté activa
@@ -129,9 +140,7 @@ export class LotesService {
         updateLoteDto.formulaId,
       );
       if (nuevaFormula.estado === 'Inactiva') {
-        throw new BadRequestException(
-          `La fórmula seleccionada está inactiva`,
-        );
+        throw new BadRequestException(`La fórmula seleccionada está inactiva`);
       }
       lote.formula = nuevaFormula;
       lote.formulaId = nuevaFormula.id;
@@ -162,7 +171,11 @@ export class LotesService {
   }
 
   // ─── FINALIZAR LOTE (Supervisor de Producción) ──────────────────────────────
-  async finalizar(id: number, dto: FinalizarLoteDto, usuarioId?: number): Promise<Lote> {
+  async finalizar(
+    id: number,
+    dto: FinalizarLoteDto,
+    usuarioId?: number,
+  ): Promise<Lote> {
     const lote = await this.findOne(id);
 
     lote.estado = 'Finalizado';

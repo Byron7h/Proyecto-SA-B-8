@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PedidoDistribucion } from '../domain/entitites/pedidoDistribucion.entity';
@@ -44,7 +48,10 @@ export class PedidosService {
     return estado;
   }
 
-  async crear(dto: CreatePedidoDto, usuarioId: number): Promise<PedidoDistribucion> {
+  async crear(
+    dto: CreatePedidoDto,
+    usuarioId: number,
+  ): Promise<PedidoDistribucion> {
     for (const detalle of dto.detalles) {
       const hayStock = await this.inventarioService.verificarStock(
         detalle.inventario_id,
@@ -120,7 +127,9 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'Pendiente') {
-      throw new BadRequestException('Solo se pueden enviar pedidos en estado Pendiente');
+      throw new BadRequestException(
+        'Solo se pueden enviar pedidos en estado Pendiente',
+      );
     }
 
     const estadoTransito = await this.obtenerEstado('En Tránsito');
@@ -144,7 +153,9 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'En Tránsito') {
-      throw new BadRequestException('Solo se pueden finalizar pedidos en estado En Tránsito');
+      throw new BadRequestException(
+        'Solo se pueden finalizar pedidos en estado En Tránsito',
+      );
     }
 
     const estadoFinalizado = await this.obtenerEstado('Finalizado');

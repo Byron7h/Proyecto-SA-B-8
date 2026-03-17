@@ -33,11 +33,7 @@ export class QualityController {
     private readonly msQualityClient: ClientProxy,
   ) {}
 
-  @Roles(
-    ROLE_NAME.ADMIN,
-    ROLE_NAME.SUPERVISOR_QC,
-    ROLE_NAME.OPERATOR_QC,
-  )
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_QC, ROLE_NAME.OPERATOR_QC)
   @Get('batches')
   listBatches(@Query() query: ListQualityBatchesQueryDto) {
     return this.forward('quality.batches.list', {

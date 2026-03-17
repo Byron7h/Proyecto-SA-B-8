@@ -11,7 +11,11 @@
  * - Al crear lotes, no mostrar fórmulas inactivas
  */
 
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Formula } from './entities/formula.entity';
@@ -34,7 +38,10 @@ export class FormulasService {
   ) {}
 
   // ─── CREAR FÓRMULA ─────────────────────────────────────────────────────────
-  async create(createFormulaDto: CreateFormulaDto, usuarioId?: number): Promise<Formula> {
+  async create(
+    createFormulaDto: CreateFormulaDto,
+    usuarioId?: number,
+  ): Promise<Formula> {
     // Verificar que no exista una fórmula con la misma sigla
     const existe = await this.formulaRepository.findOne({
       where: { sigla: createFormulaDto.sigla },
@@ -98,7 +105,11 @@ export class FormulasService {
   }
 
   // ─── MODIFICAR FÓRMULA ──────────────────────────────────────────────────────
-  async update(id: number, updateFormulaDto: UpdateFormulaDto, usuarioId?: number): Promise<Formula> {
+  async update(
+    id: number,
+    updateFormulaDto: UpdateFormulaDto,
+    usuarioId?: number,
+  ): Promise<Formula> {
     const formula = await this.findOne(id); // Lanza 404 si no existe
 
     // Si cambian la sigla, verificar que no esté en uso por otra fórmula

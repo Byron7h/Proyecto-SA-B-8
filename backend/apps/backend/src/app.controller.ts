@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Inject, Patch, Param, Get, Query } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Inject,
+  Patch,
+  Param,
+  Get,
+  Query,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
 @Controller('api/planning')
@@ -26,17 +35,13 @@ export class PlanningController {
   }
 
   @Patch(':id/guardar')
-  guardar(
-  @Param('id') id: number,
-  @Body() dto: any
-  ) {
+  guardar(@Param('id') id: number, @Body() dto: any) {
     return this.client.send('planning.guardarModificacion', {
       id: Number(id),
       dto,
       userId: 1,
     });
   }
-
 
   @Patch(':id/enviar-produccion')
   enviarProduccion(@Param('id') id: number) {
@@ -53,7 +58,7 @@ export class PlanningController {
   }
 
   // Endpoint para generar una nueva orden a partir de una existente
-  
+
   @Post(':id/generar-nueva')
   generarNueva(@Param('id') id: number, @Body() body: { usuarioId: number }) {
     return this.client.send('planning.generarNueva', {
@@ -63,8 +68,8 @@ export class PlanningController {
   }
 
   @Patch(':id/eliminar')
-    eliminar(@Param('id') id: number) {
-      return this.client.send('planning.eliminar', {
+  eliminar(@Param('id') id: number) {
+    return this.client.send('planning.eliminar', {
       id: Number(id),
       userId: 1,
     });

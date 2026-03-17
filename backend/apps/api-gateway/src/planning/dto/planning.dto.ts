@@ -26,7 +26,10 @@ export class CreatePlanningOrderDto {
   cantidad: number;
 
   @IsNotEmpty({ message: 'La fecha de vencimiento es obligatoria' })
-  @IsDateString({}, { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' },
+  )
   fecha_vencimiento: string;
 }
 
@@ -49,7 +52,10 @@ export class UpdatePlanningOrderDto {
   cantidad?: number;
 
   @IsOptional()
-  @IsDateString({}, { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' },
+  )
   fecha_vencimiento?: string;
 }
 

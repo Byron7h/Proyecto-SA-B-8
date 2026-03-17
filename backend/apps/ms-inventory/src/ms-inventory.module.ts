@@ -18,12 +18,11 @@ import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
-
     ConfigModule.forRoot({
-          isGlobal: true,
-          envFilePath: '.env',
-        }),
-    
+      isGlobal: true,
+      envFilePath: '.env',
+    }),
+
     ScheduleModule.forRoot(),
     ClientsModule.register([
       {
@@ -45,8 +44,11 @@ import { ConfigModule } from '@nestjs/config';
     ]),
   ],
   controllers: [MsInventarioController],
-  providers: [InventarioService, PedidosService, LogsService, InventarioCronService],
+  providers: [
+    InventarioService,
+    PedidosService,
+    LogsService,
+    InventarioCronService,
+  ],
 })
 export class MsInventarioModule {}
-
-

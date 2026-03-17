@@ -31,7 +31,9 @@ export class RolesGuard implements CanActivate {
     }
 
     if (!requiredRoles.includes(userRole)) {
-      console.warn(`[RolesGuard] ACCESO DENEGADO — rol del usuario: "${userRole}" | roles requeridos: [${requiredRoles.join(', ')}]`);
+      console.warn(
+        `[RolesGuard] ACCESO DENEGADO — rol del usuario: "${userRole}" | roles requeridos: [${requiredRoles.join(', ')}]`,
+      );
       throw new ForbiddenException('No tiene permisos para esta acción');
     }
 

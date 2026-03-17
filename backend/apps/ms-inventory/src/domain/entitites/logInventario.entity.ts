@@ -1,4 +1,11 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Inventario } from './inventario.entity';
 import { PedidoDistribucion } from './pedidoDistribucion.entity';
 import { EstadoInventario } from './estadoInventario.entity';

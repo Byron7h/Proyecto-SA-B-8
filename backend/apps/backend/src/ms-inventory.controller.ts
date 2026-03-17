@@ -1,4 +1,13 @@
-import { Controller, Post, Body, Inject, Patch, Param, Get, Query } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Inject,
+  Patch,
+  Param,
+  Get,
+  Query,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
 @Controller('api/inventario')

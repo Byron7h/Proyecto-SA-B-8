@@ -1,10 +1,8 @@
-import { Controller} from '@nestjs/common';
+import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { CreatePlanificacionDto } from './domain/dto/crearPlanificacion.dto';
 import { PlanningCommandService } from './services/planning-command.service';
 import { PlanningQueryService } from './services/planning-query.service';
-
-
 
 @Controller()
 export class PlanningController {
@@ -46,10 +44,7 @@ export class PlanningController {
   //generar nueva orden a partir de una existente
   @MessagePattern('planning.generarNueva')
   generarNueva(@Payload() data: any) {
-    return this.commandService.generarNuevaOrden(
-      data.id,
-      data.usuarioId,
-    );
+    return this.commandService.generarNuevaOrden(data.id, data.usuarioId);
   }
 
   // guardar modificaciones
@@ -80,8 +75,15 @@ export class PlanningController {
   }
 
   @MessagePattern('planning.logs')
-  obtenerLogs(@Payload() data: { usuario?: number; fechaInicio?: string; fechaFin?: string; accion?: string }) {
+  obtenerLogs(
+    @Payload()
+    data: {
+      usuario?: number;
+      fechaInicio?: string;
+      fechaFin?: string;
+      accion?: string;
+    },
+  ) {
     return this.queryService.obtenerLogs(data);
   }
-  
 }

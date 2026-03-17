@@ -13,7 +13,6 @@ import { PlanningCommandService } from './services/planning-command.service';
 import { PlanningQueryService } from './services/planning-query.service';
 import { PlanningCronService } from './services/planning-cron.service';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -36,11 +35,7 @@ import { PlanningCronService } from './services/planning-cron.service';
       },
     ]),
 
-    TypeOrmModule.forFeature([
-      Planificacion,
-      Estado,
-      LogPlanificacion,
-    ]),
+    TypeOrmModule.forFeature([Planificacion, Estado, LogPlanificacion]),
   ],
   controllers: [PlanningController],
   providers: [

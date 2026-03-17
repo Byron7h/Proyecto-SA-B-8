@@ -15,15 +15,18 @@ export class MsInventarioController {
 
   // Recibe lote liberado — conectará con ms-calidad (via NATS)
   @MessagePattern('inventario.trasladar')
-  trasladar(@Payload() payload: {
-    nombreProducto: string;
-    tipoProducto: string;
-    cantidad: number;
-    unidad: string;
-    numeroLote: string;
-    fechaVencimiento: string;
-    usuarioId: number;
-  }) {
+  trasladar(
+    @Payload()
+    payload: {
+      nombreProducto: string;
+      tipoProducto: string;
+      cantidad: number;
+      unidad: string;
+      numeroLote: string;
+      fechaVencimiento: string;
+      usuarioId: number;
+    },
+  ) {
     return this.inventarioService.trasladar(payload);
   }
 
@@ -36,17 +39,18 @@ export class MsInventarioController {
   //   - fecha_ingreso = CURRENT_TIMESTAMP (automático por @CreateDateColumn)
   //
   @EventPattern('inventory.batches.receive')
-    recibirLoteDeCalidad(
-     @Payload() data: {
-       nombreProducto: string;      // nombre_producto
-       tipoProducto: string;        // tipo_producto
-       cantidad: number;            // cantidad
-       unidad: string;              // unidad
-       numeroLote: string;          // numero_lote
-       fechaVencimiento: string;    // fecha_vencimiento (ISO string)
-       usuarioId: number;           // creado_por
-     },
-   ) {
+  recibirLoteDeCalidad(
+    @Payload()
+    data: {
+      nombreProducto: string; // nombre_producto
+      tipoProducto: string; // tipo_producto
+      cantidad: number; // cantidad
+      unidad: string; // unidad
+      numeroLote: string; // numero_lote
+      fechaVencimiento: string; // fecha_vencimiento (ISO string)
+      usuarioId: number; // creado_por
+    },
+  ) {
     return this.inventarioService.trasladar(data);
   }
 
@@ -62,7 +66,10 @@ export class MsInventarioController {
 
   @MessagePattern('inventario.trasladarAInventario')
   trasladarAInventario(@Payload() payload: { id: number; usuarioId: number }) {
-    return this.inventarioService.trasladarAInventario(payload.id, payload.usuarioId);
+    return this.inventarioService.trasladarAInventario(
+      payload.id,
+      payload.usuarioId,
+    );
   }
 
   @MessagePattern('inventario.bajoStock')
@@ -72,8 +79,19 @@ export class MsInventarioController {
 
   // Obtiene correo del jefe de planificacion — conectará con ms-autenticacion (via NATS)
   @MessagePattern('inventario.notificarStock')
-  notificarStock(@Payload() payload: { inventarioId: number; usuarioId: number; email?: string }) {
-    return this.inventarioService.notificarStock(payload.inventarioId, payload.usuarioId, payload.email);
+  notificarStock(
+    @Payload()
+    payload: {
+      inventarioId: number;
+      usuarioId: number;
+      email?: string;
+    },
+  ) {
+    return this.inventarioService.notificarStock(
+      payload.inventarioId,
+      payload.usuarioId,
+      payload.email,
+    );
   }
 
   @MessagePattern('inventario.crearPedido')
@@ -102,12 +120,15 @@ export class MsInventarioController {
   }
 
   @MessagePattern('inventario.logs')
-  obtenerLogs(@Payload() payload: {
-    usuarioId?: number;
-    fechaInicio?: string;
-    fechaFin?: string;
-    accion?: string;
-  }) {
+  obtenerLogs(
+    @Payload()
+    payload: {
+      usuarioId?: number;
+      fechaInicio?: string;
+      fechaFin?: string;
+      accion?: string;
+    },
+  ) {
     return this.logsService.obtenerLogs(payload);
   }
 }

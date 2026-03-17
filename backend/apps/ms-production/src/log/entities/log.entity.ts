@@ -7,7 +7,12 @@
  * Se guarda: quién hizo qué, cuándo y en qué módulo.
  */
 
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+} from 'typeorm';
 
 @Entity('logs_produccion')
 export class Log {

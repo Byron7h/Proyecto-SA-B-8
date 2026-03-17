@@ -60,7 +60,9 @@ export class PlanningCronService {
       const afectadas = result.affected ?? 0;
 
       if (afectadas > 0) {
-        this.logger.log(`Cron completado: ${afectadas} orden(es) marcada(s) como caducada(s)`);
+        this.logger.log(
+          `Cron completado: ${afectadas} orden(es) marcada(s) como caducada(s)`,
+        );
       } else {
         this.logger.log('Cron completado: no hay órdenes vencidas nuevas');
       }

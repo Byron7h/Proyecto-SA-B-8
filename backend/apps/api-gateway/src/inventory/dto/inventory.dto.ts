@@ -36,7 +36,10 @@ export class TrasladarInventarioDto {
   numeroLote: string;
 
   @IsNotEmpty({ message: 'La fecha de vencimiento es obligatoria' })
-  @IsDateString({}, { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' },
+  )
   fechaVencimiento: string;
 }
 

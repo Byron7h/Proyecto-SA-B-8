@@ -105,7 +105,7 @@ export class OrdenesService {
   ): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
     orden.estado = 'Finalizada';
-    // sacar los datos del lote 
+    // sacar los datos del lote
     orden.noLote = data.noLote;
     orden.comentarioFinalizacion = data.comentario;
     const saved = await this.ordenRepository.save(orden);

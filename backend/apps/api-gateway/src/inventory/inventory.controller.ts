@@ -182,7 +182,11 @@ export class InventoryController {
    * Obtener todo el stock del inventario.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('stock')
   obtenerStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerStock', {});
@@ -192,7 +196,11 @@ export class InventoryController {
    * Obtener productos con bajo stock.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('stock/bajo')
   obtenerBajoStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.bajoStock', {});
@@ -202,7 +210,11 @@ export class InventoryController {
    * Obtener todos los pedidos de distribución.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('pedidos')
   obtenerPedidos(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerPedidos', {});
@@ -212,7 +224,11 @@ export class InventoryController {
    * Obtener un pedido de distribución por ID.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('pedidos/:id')
   obtenerPedido(
     @Param('id', ParseIntPipe) id: number,

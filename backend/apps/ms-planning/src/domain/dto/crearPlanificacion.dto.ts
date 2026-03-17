@@ -1,7 +1,6 @@
 import { IsNotEmpty, IsNumber, IsDateString } from 'class-validator';
 
 export class CreatePlanificacionDto {
-
   @IsNotEmpty()
   descripcion: string;
 

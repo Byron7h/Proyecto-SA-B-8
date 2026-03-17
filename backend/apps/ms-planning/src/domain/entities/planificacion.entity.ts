@@ -11,7 +11,6 @@ import { Estado } from './estado.entity';
 
 @Entity('Planificaciones')
 export class Planificacion {
-
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -43,7 +42,7 @@ export class Planificacion {
   cantidad: number;
 
   // FK Estado
-  @ManyToOne(() => Estado, estado => estado.planificaciones, { eager: true })
+  @ManyToOne(() => Estado, (estado) => estado.planificaciones, { eager: true })
   @JoinColumn({ name: 'estado_id' })
   estado: Estado;
 

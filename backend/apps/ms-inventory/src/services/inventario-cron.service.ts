@@ -38,7 +38,9 @@ export class InventarioCronService {
       });
 
       if (!estadoVencido) {
-        this.logger.warn('No se encontró el estado "Vencido" en la BD. Ejecuta el INSERT en estados_inventario.');
+        this.logger.warn(
+          'No se encontró el estado "Vencido" en la BD. Ejecuta el INSERT en estados_inventario.',
+        );
         return;
       }
 
@@ -73,7 +75,9 @@ export class InventarioCronService {
         });
       }
 
-      this.logger.log(`Cron completado: ${lotesVencidos.length} lote(s) marcado(s) como vencido(s)`);
+      this.logger.log(
+        `Cron completado: ${lotesVencidos.length} lote(s) marcado(s) como vencido(s)`,
+      );
     } catch (error) {
       this.logger.error('Error en cron de lotes vencidos', error.stack);
     }

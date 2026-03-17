@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Inject, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 
@@ -138,7 +149,6 @@ export class PlanningController {
     return this.forward('planning.eliminar', {
       id,
       userId: user.id,
-    
     });
   }
 
@@ -171,7 +181,11 @@ export class PlanningController {
    * Obtener órdenes creadas.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.CHIEF_PLANNING,
+    ROLE_NAME.ASSISTANT_PLANNING,
+  )
   @Get('creadas')
   getCreatedOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.obtenerCreadas', {});
@@ -191,7 +205,11 @@ export class PlanningController {
    * Obtener órdenes en producción.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.CHIEF_PLANNING,
+    ROLE_NAME.ASSISTANT_PLANNING,
+  )
   @Get('en-produccion')
   getInProductionOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.enProduccion', {});
@@ -201,7 +219,11 @@ export class PlanningController {
    * Obtener una orden por su ID.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.CHIEF_PLANNING,
+    ROLE_NAME.ASSISTANT_PLANNING,
+  )
   @Get(':id')
   getOrderById(
     @Param('id', ParseIntPipe) id: number,

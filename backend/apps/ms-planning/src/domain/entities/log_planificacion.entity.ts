@@ -1,12 +1,17 @@
 // src/domain/entities/log-planificacion.entity.ts
 
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn} from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { Planificacion } from './planificacion.entity';
 import { Estado } from './estado.entity';
 
 @Entity('logs_planificacion')
 export class LogPlanificacion {
-
   @PrimaryGeneratedColumn()
   id: number;
 
