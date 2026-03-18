@@ -116,11 +116,11 @@ jobs:
         docker build \
           --target production \
           -f ./backend/apps/${{ matrix.microservice }}/Dockerfile \
-          -t geros99/pharm-g8-${{ matrix.microservice }}:latest \
-          -t geros99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }} \
+          -t gerson99/pharm-g8-${{ matrix.microservice }}:latest \
+          -t gerson99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }} \
           ./backend
 
     - name: Subir imagen a Docker Hub
       run: |
-        docker push geros99/pharm-g8-${{ matrix.microservice }}:latest
-        docker push geros99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }}
+        docker push gerson99/pharm-g8-${{ matrix.microservice }}:latest
+        docker push gerson99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }}
