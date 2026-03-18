@@ -5,6 +5,7 @@ on:
     branches:
     - develop
     - 'feature/**'
+    - 'release/**' # detecta cuando se pushea una rama release
   pull_request:
     branches:
     - develop
@@ -130,6 +131,8 @@ jobs:
     needs: unit-tests
     if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Permiso necesario para crear tags y releases
     steps:
     - name: Clonar repositorio
       uses: actions/checkout@v4
@@ -176,6 +179,9 @@ jobs:
         - ms-production
         - ms-quality
         - ms-users
+
+    permissions:
+      contents: write # permiso necesario para leer el tag creado en el job anterior
     steps:
     - name: Clonar repositorio
       uses: actions/checkout@v4
