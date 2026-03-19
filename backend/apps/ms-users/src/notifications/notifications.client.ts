@@ -83,7 +83,7 @@ export class NotificationsClient {
 
   private async sendMail(payload: MailPayload): Promise<void> {
     await firstValueFrom(
-      this.mailClient.send('notifications.email.send', payload),
+      this.mailClient.emit('notifications.email.send', payload),
     );
   }
 }

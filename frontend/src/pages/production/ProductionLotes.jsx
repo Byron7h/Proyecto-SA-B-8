@@ -173,6 +173,12 @@ export default function ProductionLotes() {
     });
   };
 
+  const isRejectedStatus = (value) => {
+    if (!value) return false;
+    const normalized = String(value).trim().toLowerCase();
+    return normalized === 'rechazado' || normalized === 'rejected';
+  };
+
   const columns = [
     { key: 'id', label: 'ID' },
     { key: 'correlativo', label: 'Correlativo' },
@@ -190,32 +196,38 @@ export default function ProductionLotes() {
       key: 'acciones',
       label: 'Acciones',
       width: '260px',
-      render: (row) => (
-        <div className="table-actions">
-          <Button size="sm" variant="secondary" onClick={() => handleEditar(row)}>
-            Editar
-          </Button>
-          {isSupervisor && (
+      render: (row) => {
+        if (isRejectedStatus(row.estado)) {
+          return '--';
+        }
+
+        return (
+          <div className="table-actions">
+            <Button size="sm" variant="secondary" onClick={() => handleEditar(row)}>
+              Editar
+            </Button>
+            {isSupervisor && (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setModalFinalizar({ id: row.id, nombre: row.correlativo || row.nombreProducto });
+                  setComentarioFinalizar('');
+                }}
+              >
+                Finalizar
+              </Button>
+            )}
             <Button
               size="sm"
-              variant="primary"
-              onClick={() => {
-                setModalFinalizar({ id: row.id, nombre: row.correlativo || row.nombreProducto });
-                setComentarioFinalizar('');
-              }}
+              variant="danger"
+              onClick={() => setModalEliminar({ id: row.id, nombre: row.correlativo || row.nombreProducto })}
             >
-              Finalizar
+              Eliminar
             </Button>
-          )}
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => setModalEliminar({ id: row.id, nombre: row.correlativo || row.nombreProducto })}
-          >
-            Eliminar
-          </Button>
-        </div>
-      ),
+          </div>
+        );
+      },
     },
   ];
 

@@ -67,6 +67,20 @@ export default function QualitySampling({ viewMode = 'all' }) {
   const [releaseComment, setReleaseComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const operatorNameById = useMemo(() => {
+    const map = new Map();
+
+    operatorOptions.forEach((option) => {
+      const id = Number(option.value);
+
+      if (Number.isInteger(id) && id > 0) {
+        map.set(id, option.label);
+      }
+    });
+
+    return map;
+  }, [operatorOptions]);
+
   const fetchBatches = useCallback(async () => {
     try {
       setLoading(true);
@@ -87,7 +101,9 @@ export default function QualitySampling({ viewMode = 'all' }) {
     }
   }, [currentUserId, isAdmin, isOperatorView, statusFilter]);
 
-  const fetchOperatorOptions = useCallback(async () => {
+  const fetchOperatorOptions = useCallback(async (options = {}) => {
+    const { silent = false } = options;
+
     try {
       setLoadingOperatorOptions(true);
       const response = await usersApi.listOptions({
@@ -97,7 +113,9 @@ export default function QualitySampling({ viewMode = 'all' }) {
       const data = resolveApiData(response);
       setOperatorOptions(data.options || []);
     } catch (err) {
-      setError(getErrorMessage(err, 'No se pudieron cargar los operadores de calidad.'));
+      if (!silent) {
+        setError(getErrorMessage(err, 'No se pudieron cargar los operadores de calidad.'));
+      }
       setOperatorOptions([]);
     } finally {
       setLoadingOperatorOptions(false);
@@ -107,6 +125,10 @@ export default function QualitySampling({ viewMode = 'all' }) {
   useEffect(() => {
     fetchBatches();
   }, [fetchBatches]);
+
+  useEffect(() => {
+    fetchOperatorOptions({ silent: true });
+  }, [fetchOperatorOptions]);
 
   const resetModalState = () => {
     setAssignOperatorId('');
@@ -118,24 +140,24 @@ export default function QualitySampling({ viewMode = 'all' }) {
     setModal(null);
   };
 
-  const openAssignModal = (row) => {
+  const openAssignModal = useCallback((row) => {
     setAssignOperatorId('');
     setAssignComment('');
     fetchOperatorOptions();
     setModal({ type: 'assign', row });
-  };
+  }, [fetchOperatorOptions]);
 
-  const openAnalyzeModal = (row) => {
+  const openAnalyzeModal = useCallback((row) => {
     setAnalyzeDecision('APPROVED');
     setAnalyzeType('');
     setAnalyzeComments('');
     setModal({ type: 'analyze', row });
-  };
+  }, []);
 
-  const openReleaseModal = (row) => {
+  const openReleaseModal = useCallback((row) => {
     setReleaseComment('');
     setModal({ type: 'release', row });
-  };
+  }, []);
 
   const handleAssign = async () => {
     if (isSubmitting) {
@@ -286,7 +308,22 @@ export default function QualitySampling({ viewMode = 'all' }) {
     {
       key: 'assignedTo',
       label: 'Operador asignado',
-      render: (row) => row.assignedTo || '--',
+      render: (row) => {
+        const assignedName =
+          row.assignedToName || row.assignedOperatorName || row.operatorName;
+
+        if (assignedName) {
+          return assignedName;
+        }
+
+        const assignedId = Number(row.assignedTo);
+
+        if (Number.isInteger(assignedId) && assignedId > 0) {
+          return operatorNameById.get(assignedId) || String(assignedId);
+        }
+
+        return '--';
+      },
     },
     {
       key: 'receivedAt',
@@ -367,6 +404,7 @@ export default function QualitySampling({ viewMode = 'all' }) {
     isAdmin,
     isOperator,
     isSupervisor,
+    operatorNameById,
     openAnalyzeModal,
     openAssignModal,
     openReleaseModal,

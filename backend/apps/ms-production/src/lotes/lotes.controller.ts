@@ -71,6 +71,10 @@ export class LotesController {
       performedBy?: number;
     },
   ) {
-    return this.lotesService.rejectBatch(data.batchId, data.reason, data.performedBy);
+    return this.lotesService.rejectBatch(
+      data.batchId,
+      data.reason,
+      data.performedBy,
+    );
   }
 }
