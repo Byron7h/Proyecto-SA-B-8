@@ -31,8 +31,6 @@ import { Log } from './log/entities/log.entity';
     // ── Configuración de la base de datos (Neon PostgreSQL) ──────────────────
     TypeOrmModule.forRoot({
       type: 'postgres',
-
-      
       url: process.env.DATABASE_URL_PRODUCTION,
       ssl: { rejectUnauthorized: true },
       entities: [Formula, Lote, OrdenProduccion, Log],

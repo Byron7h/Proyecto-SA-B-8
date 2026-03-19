@@ -10,7 +10,8 @@ import {
   ASSISTANT_PLANNING_ROLES,
   PRODUCTION_ROLES,
   SUPERVISOR_PRODUCTION_ROLES,
-  QUALITY_ROLES,
+  QUALITY_OPERATOR_ROLES,
+  QUALITY_SUPERVISOR_ROLES,
 } from '../../constants/roles';
 import './Sidebar.css';
 
@@ -61,7 +62,18 @@ const navigation = [
   {
     section: 'Calidad',
     items: [
-      { to: '/calidad/muestreo', label: 'Muestreo', icon: 'shield', allowedRoles: QUALITY_ROLES },
+      {
+        to: '/calidad/supervision',
+        label: 'Muestreo (Supervisión)',
+        icon: 'shield',
+        allowedRoles: QUALITY_SUPERVISOR_ROLES,
+      },
+      {
+        to: '/calidad/analisis',
+        label: 'Muestreo (Análisis)',
+        icon: 'shield',
+        allowedRoles: QUALITY_OPERATOR_ROLES,
+      },
       { to: '/calidad/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },

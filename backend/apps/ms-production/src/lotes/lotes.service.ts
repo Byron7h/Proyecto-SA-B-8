@@ -212,4 +212,32 @@ export class LotesService {
 
     return { message: `Lote ${lote.correlativo} eliminado` };
   }
+
+  // ─── RECHAZAR LOTE (desde Control de Calidad) ──────────────────────────────
+  async rejectBatch(batchId: number, reason?: string, performedBy?: number): Promise<Lote> {
+    const lote = await this.findOne(batchId);
+
+    // Solo cambiar estado si aún no ha sido rechazado
+    if (lote.estado === 'Rechazado') {
+      throw new BadRequestException(`El lote "${lote.correlativo}" ya fue rechazado`);
+    }
+
+    lote.estado = 'Rechazado';
+    if (reason) {
+      lote.comentario = reason;
+    }
+
+    const saved = await this.loteRepository.save(lote);
+
+    // Registrar el rechazo para auditoría
+    await this.logsService.registrar({
+      usuarioId: performedBy,
+      modulo: 'LOTES',
+      accion: 'RECHAZAR_LOTE',
+      descripcion: `Lote "${saved.correlativo}" rechazado por Control de Calidad. Razón: ${reason || 'No especificada'}`,
+      metadata: { loteId: batchId, correlativo: saved.correlativo, reason },
+    });
+
+    return saved;
+  }
 }
