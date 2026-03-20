@@ -1,7 +1,12 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ClientProxy } from '@nestjs/microservices';
-import { Repository, Not, In } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { firstValueFrom } from 'rxjs';
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
@@ -131,7 +136,9 @@ export class InventarioService {
     });
 
     if (!estadoInventariado) {
-      throw new NotFoundException('Estado "Inventariado" no encontrado en la BD');
+      throw new NotFoundException(
+        'Estado "Inventariado" no encontrado en la BD',
+      );
     }
 
     const estadoAnteriorObj = lote.estado;
@@ -185,7 +192,9 @@ export class InventarioService {
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     if (inventario.cantidad > 100) {
@@ -230,33 +239,47 @@ export class InventarioService {
       comentario: `Notificación de bajo stock enviada${to ? ` a ${to}` : ''}. Stock actual: ${inventario.cantidad}`,
     });
 
-    return { mensaje: `Notificación enviada para producto ${inventario.nombre_producto}` };
+    return {
+      mensaje: `Notificación enviada para producto ${inventario.nombre_producto}`,
+    };
   }
 
-  async verificarStock(inventarioId: number, cantidadRequerida: number): Promise<boolean> {
+  async verificarStock(
+    inventarioId: number,
+    cantidadRequerida: number,
+  ): Promise<boolean> {
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     return inventario.cantidad >= cantidadRequerida;
   }
 
-  async descontarStock(inventarioId: number, cantidad: number): Promise<Inventario> {
+  async descontarStock(
+    inventarioId: number,
+    cantidad: number,
+  ): Promise<Inventario> {
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
       relations: ['estado'],
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     if (inventario.cantidad < cantidad) {
-      throw new BadRequestException('Stock insuficiente para realizar el pedido');
+      throw new BadRequestException(
+        'Stock insuficiente para realizar el pedido',
+      );
     }
 
     inventario.cantidad -= cantidad;

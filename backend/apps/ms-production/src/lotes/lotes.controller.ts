@@ -4,7 +4,7 @@
  */
 
 import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MessagePattern, EventPattern, Payload } from '@nestjs/microservices';
 import { LotesService } from './lotes.service';
 import { CreateLoteDto, UpdateLoteDto, FinalizarLoteDto } from './dto/lote.dto';
 
@@ -55,5 +55,26 @@ export class LotesController {
   @MessagePattern({ cmd: 'delete_lote' })
   remove(@Payload() data: { id: number }) {
     return this.lotesService.remove(data.id);
+  }
+
+  /**
+   * Escucha evento de rechazo desde Control de Calidad (ms-quality)
+   * Cuando un lote es rechazado, cambiamos su estado a "Rechazado" en Producción
+   */
+  @EventPattern('production.batches.reject.receive')
+  handleBatchRejected(
+    @Payload()
+    data: {
+      batchId: number;
+      batchNumber?: string;
+      reason?: string;
+      performedBy?: number;
+    },
+  ) {
+    return this.lotesService.rejectBatch(
+      data.batchId,
+      data.reason,
+      data.performedBy,
+    );
   }
 }

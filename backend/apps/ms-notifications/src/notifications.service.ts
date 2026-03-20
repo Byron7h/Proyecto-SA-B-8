@@ -28,7 +28,7 @@ export class NotificationsService {
     });
   }
 
-  async sendEmail(payload: SendEmailDto): Promise<Record<string, unknown>> {
+  async sendEmail(payload: SendEmailDto): Promise<void> {
     const rendered = payload.templateKey
       ? this.renderTemplate(payload.templateKey, payload.variables ?? {})
       : {
@@ -45,11 +45,6 @@ export class NotificationsService {
       html: rendered.html,
       attachments: this.getLogoAttachment(),
     });
-
-    return {
-      statusCode: 200,
-      message: 'Correo enviado exitosamente',
-    };
   }
 
   private renderTemplate(

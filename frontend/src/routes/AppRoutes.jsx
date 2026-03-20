@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import Login from '../pages/users/Login';
 import Register from '../pages/users/Register';
@@ -33,6 +33,7 @@ import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
+import { useAuth } from '../context/useAuth';
 import {
   ADMIN_ROLES,
   INVENTORY_ROLES,
@@ -43,8 +44,30 @@ import {
   ASSISTANT_PLANNING_ROLES,
   PRODUCTION_ROLES,
   SUPERVISOR_PRODUCTION_ROLES,
+  QUALITY_OPERATOR_ROLES,
   QUALITY_ROLES,
+  QUALITY_SUPERVISOR_ROLES,
+  ROLE_NAME,
 } from '../constants/roles';
+
+function QualityLanding() {
+  const { user } = useAuth();
+  const currentRole =
+    typeof user?.rol === 'string' ? user.rol : user?.rol?.name;
+
+  if (currentRole === ROLE_NAME.OPERATOR_QC) {
+    return <Navigate to="/calidad/analisis" replace />;
+  }
+
+  if (
+    currentRole === ROLE_NAME.ADMIN ||
+    currentRole === ROLE_NAME.SUPERVISOR_QC
+  ) {
+    return <Navigate to="/calidad/supervision" replace />;
+  }
+
+  return <Navigate to="/" replace />;
+}
 
 export default function AppRoutes() {
   return (
@@ -286,7 +309,7 @@ export default function AppRoutes() {
           path="/calidad"
           element={(
             <ProtectedRoute allowedRoles={QUALITY_ROLES}>
-              <QualitySampling />
+              <QualityLanding />
             </ProtectedRoute>
           )}
         />
@@ -294,7 +317,23 @@ export default function AppRoutes() {
           path="/calidad/muestreo"
           element={(
             <ProtectedRoute allowedRoles={QUALITY_ROLES}>
-              <QualitySampling />
+              <QualityLanding />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/supervision"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_SUPERVISOR_ROLES}>
+              <QualitySampling viewMode="supervisor" />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/analisis"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_OPERATOR_ROLES}>
+              <QualitySampling viewMode="operator" />
             </ProtectedRoute>
           )}
         />

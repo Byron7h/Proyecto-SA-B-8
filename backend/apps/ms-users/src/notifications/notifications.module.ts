@@ -19,6 +19,6 @@ const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
     ]),
   ],
   providers: [NotificationsClient],
-  exports: [NotificationsClient],
+  exports: [ClientsModule, NotificationsClient],
 })
 export class NotificationsModule {}

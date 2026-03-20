@@ -16,6 +16,7 @@ import {
   UsersCreateClientDto,
   UsersCreateEmployeeDto,
   UsersDeactivateUserRequestDto,
+  UsersListOptionsDto,
   UsersListUsersDto,
   UsersUpdateProfileDto,
 } from './dto/users.dto';
@@ -98,6 +99,15 @@ export class UsersController {
   @Get('roles')
   listRoles(): Promise<Record<string, unknown>> {
     return this.forward('users.roles.list', {});
+  }
+
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_QC)
+  @Get('options')
+  listOptions(
+    @Query() query: UsersListOptionsDto,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('users.options', query as object);
   }
 
   @UseGuards(AuthGuard, RolesGuard)
