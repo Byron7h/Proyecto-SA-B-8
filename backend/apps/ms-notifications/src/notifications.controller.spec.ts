@@ -1,7 +1,7 @@
 /**
  * Pruebas unitarias de NotificationsService (ms-notifications)
  *
- * 1. sendEmail — retorna { statusCode: 200 } cuando el transporter envía el correo.
+ * 1. sendEmail — resuelve sin error cuando el transporter envía el correo.
  *    Escenario: envío estándar con asunto y cuerpo en texto plano + HTML.
  *
  * 2. sendEmail — propaga el error cuando el transporter SMTP falla.
@@ -34,7 +34,7 @@ describe('NotificationsService', () => {
     service = module.get<NotificationsService>(NotificationsService);
   });
 
-  it('sendEmail: retorna statusCode 200 cuando el transporter envía el correo exitosamente', async () => {
+  it('sendEmail: resuelve sin error cuando el transporter envía el correo exitosamente', async () => {
     mockSendMail.mockResolvedValue({ messageId: 'mock-id-123' });
 
     const payload: SendEmailDto = {
@@ -44,10 +44,9 @@ describe('NotificationsService', () => {
       html: '<p>Su cuenta ha sido creada correctamente.</p>',
     };
 
-    const resultado = await service.sendEmail(payload);
+    await expect(service.sendEmail(payload)).resolves.toBeUndefined();
 
     expect(mockSendMail).toHaveBeenCalledTimes(1);
-    expect(resultado).toMatchObject({ statusCode: 200 });
   });
 
   it('sendEmail: propaga el error cuando el transporter SMTP rechaza la conexión', async () => {

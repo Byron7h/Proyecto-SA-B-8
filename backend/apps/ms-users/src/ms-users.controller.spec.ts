@@ -19,7 +19,6 @@ import { RoleEntity } from './users/entities/role.entity';
 import { UserRoleEntity } from './users/entities/user-role.entity';
 import { VerificationTokenEntity } from './auth/entities/verification-token.entity';
 import { LogsService } from './log/logs.service';
-import { NotificationsClient } from './notifications/notifications.client';
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -58,7 +57,10 @@ describe('UsersService', () => {
           useValue: verificationTokenRepoMock,
         },
         { provide: LogsService, useValue: logsServiceMock },
-        { provide: NotificationsClient, useValue: notificationsClientMock },
+        {
+          provide: 'MS_NOTIFICATIONS_CLIENT',
+          useValue: notificationsClientMock,
+        },
       ],
     }).compile();
 
