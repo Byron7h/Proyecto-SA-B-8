@@ -87,7 +87,7 @@ jobs:
         args: --baseline,qodana.sarif.json
         upload-result: true
 
-  ## Job para construir y subir imagenes Docker
+  ## Job para construir y subir imagenes a Google Artifact Registry
   docker:
     needs: qodana
     if: github.ref == 'refs/heads/develop'
@@ -106,25 +106,28 @@ jobs:
     - name: Clonar repositorio
       uses: actions/checkout@v4
 
-    - name: Login a Docker Hub
-      uses: docker/login-action@v3
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
       with:
-        username: ${{ secrets.DOCKER_USERNAME }}
-        password: ${{ secrets.DOCKER_PASSWORD }}
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar Docker para GAR
+      run: |
+        gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
 
     - name: Construir imagen Docker
       run: |
         docker build \
           --target production \
           -f ./backend/apps/${{ matrix.microservice }}/Dockerfile \
-          -t gerson99/pharm-g8-${{ matrix.microservice }}:latest \
-          -t gerson99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }} \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:latest \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:${{ github.sha }} \
           ./backend
 
-    - name: Subir imagen a Docker Hub
+    - name: Subir imagen a GAR
       run: |
-        docker push gerson99/pharm-g8-${{ matrix.microservice }}:latest
-        docker push gerson99/pharm-g8-${{ matrix.microservice }}:${{ github.sha }}
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:latest
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:${{ github.sha }}
 
   ## Job 1 del release: Crear el release formal en GitHub
   release:
@@ -132,19 +135,17 @@ jobs:
     if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     permissions:
-      contents: write # Permiso necesario para crear tags y releases
+      contents: write
     steps:
     - name: Clonar repositorio
       uses: actions/checkout@v4
 
-    # Extrae el número de versión del nombre de la rama -> release/1.0.0 → VERSION = 1.0.0
     - name: Obtener version
       id: version
       run: |
         VERSION=${GITHUB_REF#refs/heads/release/}
         echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
 
-    # Crea un tag en Git con el número de versión ->  v1.0.0
     - name: Crear tag
       run: |
         git config user.name "GitHub Actions"
@@ -152,7 +153,6 @@ jobs:
         git tag v${{ steps.version.outputs.VERSION }}
         git push origin v${{ steps.version.outputs.VERSION }}
 
-    # Crea el release formal en GitHub con ese tag y Aparece en la sección Releases del repositorio
     - name: Crear release en GitHub
       uses: softprops/action-gh-release@v2
       with:
@@ -163,10 +163,9 @@ jobs:
         draft: false
         prerelease: false
 
-  ## Job 2 del release: Construir y subir imagenes versionadas
+  ## Job 2 del release: Construir y subir imagenes versionadas a GAR
   docker-release:
     needs: release
-    # Solo corre cuando se pushea una rama release/**
     if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     strategy:
@@ -179,36 +178,35 @@ jobs:
         - ms-production
         - ms-quality
         - ms-users
-
     permissions:
-      contents: write # permiso necesario para leer el tag creado en el job anterior
+      contents: write
     steps:
     - name: Clonar repositorio
       uses: actions/checkout@v4
 
-    # Extrae el número de versión igual que en el job anterior
     - name: Obtener version
       id: version
       run: |
         VERSION=${GITHUB_REF#refs/heads/release/}
         echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
 
-    - name: Login a Docker Hub
-      uses: docker/login-action@v3
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
       with:
-        username: ${{ secrets.DOCKER_USERNAME }}
-        password: ${{ secrets.DOCKER_PASSWORD }}
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-    # Construye la imagen con el tag de version formal -> gerson99/pharm-g8-ms-users:v1.0.0
+    - name: Configurar Docker para GAR
+      run: |
+        gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
+
     - name: Construir imagen versionada
       run: |
         docker build \
           --target production \
           -f ./backend/apps/${{ matrix.microservice }}/Dockerfile \
-          -t gerson99/pharm-g8-${{ matrix.microservice }}:v${{ steps.version.outputs.VERSION }} \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:v${{ steps.version.outputs.VERSION }} \
           ./backend
 
-    # Sube la imagen con el tag de version formal a Docker Hub
-    - name: Subir imagen versionada a Docker Hub
+    - name: Subir imagen versionada a GAR
       run: |
-        docker push gerson99/pharm-g8-${{ matrix.microservice }}:v${{ steps.version.outputs.VERSION }}
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/${{ matrix.microservice }}:v${{ steps.version.outputs.VERSION }}
