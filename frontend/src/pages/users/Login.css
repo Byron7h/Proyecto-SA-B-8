@@ -101,3 +101,13 @@
 .login-footer a:hover {
   text-decoration: underline;
 }
+
+.login-env {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b45309;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

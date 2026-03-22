@@ -81,6 +81,8 @@ export default function Login() {
         <p className="login-footer">
           ¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link>
         </p>
+
+        <p className="login-env">entorno dev</p>
       </form>
     </div>
   );

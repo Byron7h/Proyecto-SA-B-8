@@ -120,3 +120,29 @@ jobs:
     - name: Subir imagen versionada a GAR
       run: |
         docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:v${{ steps.version.outputs.VERSION }}
+
+  ## Job para desplegar frontend en namespace DEV
+  deploy-dev:
+    needs: docker
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Configurar kubectl
+      uses: azure/setup-kubectl@v3
+
+    - name: Configurar kubeconfig
+      run: |
+        mkdir -p $HOME/.kube
+        echo "${{ secrets.KUBECONFIG }}" > $HOME/.kube/config
+        chmod 600 $HOME/.kube/config
+
+    - name: Actualizar frontend en DEV
+      run: |
+        kubectl rollout restart deployment/frontend -n pharmapp-dev
+
+    - name: Verificar despliegue
+      run: |
+        kubectl rollout status deployment/frontend -n pharmapp-dev
