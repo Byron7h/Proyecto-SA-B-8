@@ -16,23 +16,29 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { OrdenProduccion } from './entities/orden.entity';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { LogsService } from '../logs/logs.service';
 
 @Injectable()
 export class OrdenesService {
   constructor(
     @InjectRepository(OrdenProduccion)
     private readonly ordenRepository: Repository<OrdenProduccion>,
+
+    // LogsService: registra las acciones de iniciar y finalizar órdenes
+    private readonly logsService: LogsService,
   ) {}
 
   // ─── RECIBIR ORDEN DESDE PLANIFICACIÓN (via NATS event) ────────────────────
-  // Cuando Planificación envía una orden a producción, este método la guarda
+  // Cuando Planificación envía una orden a producción, este método la guarda.
+  // No registramos log aquí porque la acción la hizo ms-planning, no un usuario de producción
   async recibirOrden(data: {
     noOrden: string;
     descripcion: string;
     productoAProducir: string;
     fechaLimite: string;
   }): Promise<OrdenProduccion> {
-    // Verificar que no exista ya
+    // Verificar que no exista ya (idempotencia)
+    // Si ms-planning manda el mismo evento dos veces, no se duplica la orden
     const existe = await this.ordenRepository.findOne({
       where: { noOrden: data.noOrden },
     });
@@ -49,7 +55,7 @@ export class OrdenesService {
 
   // ─── LISTAR ÓRDENES "Para producir" y "Produciendo" ────────────────────────
   async findParaProducir(): Promise<OrdenProduccion[]> {
-    // Primero marcar las caducadas (por si el cron no corrió)
+    // Primero marcar las caducadas (por si el cron no corrió aún)
     await this.marcarCaducadas();
 
     return await this.ordenRepository.find({
@@ -59,22 +65,45 @@ export class OrdenesService {
   }
 
   // ─── INICIAR ORDEN (estado → "Produciendo") ─────────────────────────────────
-  async iniciar(id: number): Promise<OrdenProduccion> {
+  async iniciar(id: number, usuarioId?: number): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
     orden.estado = 'Produciendo';
-    return await this.ordenRepository.save(orden);
+    const saved = await this.ordenRepository.save(orden);
+
+    // Registrar quién inició la orden y cuándo
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'ORDENES',
+      accion: 'INICIAR_ORDEN',
+      descripcion: `Se inició la orden "${saved.noOrden}" para producir "${saved.productoAProducir}"`,
+      metadata: { ordenId: id, noOrden: saved.noOrden },
+    });
+
+    return saved;
   }
 
   // ─── FINALIZAR ORDEN ─────────────────────────────────────────────────────────
   async finalizar(
     id: number,
     data: { noLote: string; comentario: string },
+    usuarioId?: number,
   ): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
     orden.estado = 'Finalizada';
     orden.noLote = data.noLote;
     orden.comentarioFinalizacion = data.comentario;
-    return await this.ordenRepository.save(orden);
+    const saved = await this.ordenRepository.save(orden);
+
+    // Registrar la finalización con el número de lote asociado
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'ORDENES',
+      accion: 'FINALIZAR_ORDEN',
+      descripcion: `Se finalizó la orden "${saved.noOrden}" con el lote "${data.noLote}"`,
+      metadata: { ordenId: id, noOrden: saved.noOrden, noLote: data.noLote },
+    });
+
+    return saved;
   }
 
   async findOne(id: number): Promise<OrdenProduccion> {
@@ -90,6 +119,9 @@ export class OrdenesService {
    *
    * Busca órdenes con fechaLimite ya vencida que no estén finalizadas/caducadas
    * y las marca como "Caducada".
+   *
+   * No registramos log individual por orden aquí porque puede haber muchas
+   * órdenes caducando al mismo tiempo y generaría demasiados logs.
    */
   @Cron(CronExpression.EVERY_MINUTE)
   async marcarCaducadas(): Promise<void> {

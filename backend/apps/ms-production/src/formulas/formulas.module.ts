@@ -13,11 +13,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FormulasController } from './formulas.controller';
 import { FormulasService } from './formulas.service';
 import { Formula } from './entities/formula.entity';
+import { LogsModule } from '../logs/logs.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Formula])],
+  imports: [
+    TypeOrmModule.forFeature([Formula]),
+    LogsModule, // para poder usar LogsService dentro de FormulasService
+  ],
   controllers: [FormulasController],
   providers: [FormulasService],
-  exports: [FormulasService], // Lo exportamos para que LotesModule lo pueda usar
+  exports: [FormulasService],
 })
 export class FormulasModule {}

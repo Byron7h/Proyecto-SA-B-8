@@ -19,6 +19,7 @@ async function bootstrap() {
    * Transport.NATS: le dice a NestJS que use NATS como canal de comunicación
    * url: dirección donde corre NATS (en Docker será el nombre del contenedor)
    */
+
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     AppModule,
     {

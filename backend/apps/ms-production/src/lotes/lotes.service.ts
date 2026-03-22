@@ -17,12 +17,15 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  Inject,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ClientProxy } from '@nestjs/microservices';
 import { Lote } from './entities/lote.entity';
 import { CreateLoteDto, UpdateLoteDto, FinalizarLoteDto } from './dto/lote.dto';
 import { FormulasService } from '../formulas/formulas.service';
+import { LogsService } from '../logs/logs.service';
 
 @Injectable()
 export class LotesService {
@@ -32,10 +35,17 @@ export class LotesService {
 
     // Inyectamos FormulasService para verificar que la fórmula exista y esté activa
     private readonly formulasService: FormulasService,
+
+    // LogsService: registra cada acción para auditoría de administradores
+    private readonly logsService: LogsService,
+
+    // Cliente NATS para emitir eventos a otros microservicios
+    // Se usa al finalizar un lote para avisar a ms-quality
+    @Inject('NATS_SERVICE') private readonly natsClient: ClientProxy,
   ) {}
 
   // ─── CREAR LOTE ─────────────────────────────────────────────────────────────
-  async create(createLoteDto: CreateLoteDto): Promise<Lote> {
+  async create(createLoteDto: CreateLoteDto, usuarioId?: number): Promise<Lote> {
     const formula = await this.formulasService.findOne(createLoteDto.formulaId);
 
     // Regla: no se pueden usar fórmulas inactivas
@@ -50,21 +60,35 @@ export class LotesService {
       ...createLoteDto,
       formula,
       estado: 'Creado',
-      correlativo: 'TEMP', // placeholder temporal
+      correlativo: 'TEMP', // placeholder temporal — se reemplaza abajo
     });
 
     const loteSaved = await this.loteRepository.save(loteTemp);
 
     // Generar correlativo: SIGLA-ID-AÑO
+    // Ejemplo: si sigla=AFC, id=1, año=2026 → "AFC-01-2026"
     const año = new Date().getFullYear();
     const idFormateado = String(loteSaved.id).padStart(2, '0'); // "01", "02"...
     loteSaved.correlativo = `${formula.sigla}-${idFormateado}-${año}`;
 
-    return await this.loteRepository.save(loteSaved);
+    const saved = await this.loteRepository.save(loteSaved);
+
+    // Registrar la creación del lote
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'LOTES',
+      accion: 'CREAR_LOTE',
+      descripcion: `Se creó el lote "${saved.correlativo}" para el producto "${saved.nombreProducto}"`,
+      metadata: { loteId: saved.id, correlativo: saved.correlativo, formulaId: formula.id },
+    });
+
+    return saved;
   }
 
   // ─── LISTAR LOTES VISIBLES EN EL APARTADO (Creado, Modificado, Rechazado) ──
   async findVisible(): Promise<Lote[]> {
+    // Solo se muestran estos tres estados según el enunciado
+    // Los lotes Finalizados ya pasaron a Control de Calidad
     return await this.loteRepository.find({
       where: [
         { estado: 'Creado' },
@@ -96,7 +120,7 @@ export class LotesService {
   }
 
   // ─── MODIFICAR LOTE ─────────────────────────────────────────────────────────
-  async update(id: number, updateLoteDto: UpdateLoteDto): Promise<Lote> {
+  async update(id: number, updateLoteDto: UpdateLoteDto, usuarioId?: number): Promise<Lote> {
     const lote = await this.findOne(id);
 
     // Si cambian la fórmula, validar que la nueva exista y esté activa
@@ -120,26 +144,68 @@ export class LotesService {
       cantidad: updateLoteDto.cantidad ?? lote.cantidad,
     });
 
-    // Al modificar → cambiar estado a "Modificado"
+    // Al modificar → cambiar estado a "Modificado" automáticamente
     lote.estado = 'Modificado';
+    const saved = await this.loteRepository.save(lote);
 
-    return await this.loteRepository.save(lote);
+    // Registrar qué se modificó y quién lo hizo
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'LOTES',
+      accion: 'MODIFICAR_LOTE',
+      descripcion: `Se modificó el lote "${saved.correlativo}"`,
+      metadata: { loteId: id, cambios: updateLoteDto },
+    });
+
+    return saved;
   }
 
   // ─── FINALIZAR LOTE (Supervisor de Producción) ──────────────────────────────
-  async finalizar(id: number, dto: FinalizarLoteDto): Promise<Lote> {
+  async finalizar(id: number, dto: FinalizarLoteDto, usuarioId?: number): Promise<Lote> {
     const lote = await this.findOne(id);
 
     lote.estado = 'Finalizado';
     if (dto.comentario) lote.comentario = dto.comentario;
+    const saved = await this.loteRepository.save(lote);
 
-    return await this.loteRepository.save(lote);
+    // Notificar a ms-quality que hay un lote listo para analizar
+    // ms-quality escucha este evento con @EventPattern('lote_finalizado')
+    this.natsClient.emit('lote_finalizado', {
+      loteId: saved.id,
+      correlativo: saved.correlativo,
+      nombreProducto: saved.nombreProducto,
+      cantidad: saved.cantidad,
+      fechaCaducidad: saved.fechaCaducidad,
+    });
+
+    // Registrar la finalización — acción crítica que dispara el flujo de calidad
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'LOTES',
+      accion: 'FINALIZAR_LOTE',
+      descripcion: `Lote "${saved.correlativo}" finalizado y notificado a Control de Calidad`,
+      metadata: { loteId: id, correlativo: saved.correlativo },
+    });
+
+    return saved;
   }
 
   // ─── ELIMINAR LOTE ──────────────────────────────────────────────────────────
-  async remove(id: number): Promise<{ message: string }> {
+  async remove(id: number, usuarioId?: number): Promise<{ message: string }> {
     const lote = await this.findOne(id);
+
+    // A diferencia de fórmulas, los lotes SÍ se eliminan físicamente
     await this.loteRepository.remove(lote);
+
+    // Registrar la eliminación con el correlativo para trazabilidad
+    await this.logsService.registrar({
+      usuarioId,
+      modulo: 'LOTES',
+      accion: 'ELIMINAR_LOTE',
+      descripcion: `Se eliminó el lote "${lote.correlativo}"`,
+      metadata: { loteId: id, correlativo: lote.correlativo },
+    });
+
     return { message: `Lote ${lote.correlativo} eliminado` };
   }
 }
