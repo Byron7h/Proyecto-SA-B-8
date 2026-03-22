@@ -239,12 +239,12 @@ export default function ProductionOrdenes() {
             <input value={modalFinalizar.noLote || '--'} readOnly />
           </div>
           <div className="form-group">
-            <label htmlFor="comentarioOrden">Comentario</label>
+            <label htmlFor="comentarioOrden">Comentario (obligatorio)</label>
             <textarea
               id="comentarioOrden"
               value={comentario}
               onChange={(e) => setComentario(e.target.value)}
-              placeholder="Comentario de finalizacion"
+              placeholder="Comentario de finalizacion (obligatorio)"
             />
           </div>
         </Modal>

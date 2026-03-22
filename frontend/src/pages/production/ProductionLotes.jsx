@@ -194,13 +194,11 @@ export default function ProductionLotes() {
   };
 
   const handleFinalizar = async (id) => {
-    if (!comentarioFinalizar.trim()) {
-      setModalFinalizarError('Debes ingresar comentario para finalizar');
-      return;
-    }
-
     try {
-      await productionApi.finalizarLote(id, { comentario: comentarioFinalizar });
+      const payload = comentarioFinalizar.trim()
+        ? { comentario: comentarioFinalizar.trim() }
+        : {};
+      await productionApi.finalizarLote(id, payload);
       setModalFinalizar(null);
       setComentarioFinalizar('');
       setModalFinalizarError(null);
@@ -405,12 +403,12 @@ export default function ProductionLotes() {
             Finalizar lote <strong>{modalFinalizar.nombre}</strong>.
           </p>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label htmlFor="comentarioFinalizar">Comentario</label>
+            <label htmlFor="comentarioFinalizar">Comentario (opcional)</label>
             <textarea
               id="comentarioFinalizar"
               value={comentarioFinalizar}
               onChange={(e) => setComentarioFinalizar(e.target.value)}
-              placeholder="Comentario de finalizacion"
+              placeholder="Comentario de finalizacion (opcional)"
             />
           </div>
         </Modal>
