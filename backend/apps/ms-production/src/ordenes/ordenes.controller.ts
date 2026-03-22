@@ -33,18 +33,32 @@ export class OrdenesController {
     return this.ordenesService.findParaProducir();
   }
 
+  @MessagePattern({ cmd: 'get_ordenes_disponibles_para_lote' })
+  findDisponiblesParaLote() {
+    return this.ordenesService.findDisponiblesParaLote();
+  }
+
   @MessagePattern({ cmd: 'iniciar_orden_produccion' })
-  iniciar(@Payload() data: { id: number }) {
-    return this.ordenesService.iniciar(data.id);
+  iniciar(
+    @Payload() data: { id: number; usuarioId?: number; usuarioNombre?: string },
+  ) {
+    return this.ordenesService.iniciar(data.id, data.usuarioId, data.usuarioNombre);
   }
 
   @MessagePattern({ cmd: 'finalizar_orden_produccion' })
   finalizar(
-    @Payload() data: { id: number; noLote: string; comentario: string },
+    @Payload()
+    data: {
+      id: number;
+      noLote?: string;
+      comentario: string;
+      usuarioId?: number;
+      usuarioNombre?: string;
+    },
   ) {
     return this.ordenesService.finalizar(data.id, {
       noLote: data.noLote,
       comentario: data.comentario,
-    });
+    }, data.usuarioId, data.usuarioNombre);
   }
 }

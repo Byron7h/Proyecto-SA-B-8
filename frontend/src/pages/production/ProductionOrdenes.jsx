@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { productionApi } from '../../api/production';
 import DataTable from '../../components/ui/DataTable';
 import Button from '../../components/ui/Button';
@@ -8,8 +9,8 @@ import Modal from '../../components/ui/Modal';
 import '../../styles/pages.css';
 
 export default function ProductionOrdenes() {
-  
-  
+  const navigate = useNavigate();
+
   const [ordenes, setOrdenes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,33 +18,18 @@ export default function ProductionOrdenes() {
 
   const [modalIniciar, setModalIniciar] = useState(null);
   const [modalFinalizar, setModalFinalizar] = useState(null);
-  const [noLote, setNoLote] = useState('');
+  const [modalIniciarError, setModalIniciarError] = useState(null);
+  const [modalFinalizarError, setModalFinalizarError] = useState(null);
   const [comentario, setComentario] = useState('');
-
-  useEffect(() => {
-    
-  }, []);
 
   const cargar = useCallback(async () => {
     try {
-      
-      const token = localStorage.getItem('accessToken') ||
-        localStorage.getItem('token') ||
-        sessionStorage.getItem('accessToken');
-      
-      
       setLoading(true);
       setError(null);
       const response = await productionApi.obtenerOrdenes();
-     
-    
-      
       const ordenesArray = Array.isArray(response.data) ? response.data : response.data?.data || [];
-      
-      
       setOrdenes(ordenesArray);
     } catch (err) {
-      
       setError(err.response?.data?.message || 'No se pudieron cargar las ordenes');
     } finally {
       setLoading(false);
@@ -51,7 +37,6 @@ export default function ProductionOrdenes() {
   }, []);
 
   useEffect(() => {
-
     cargar();
   }, [cargar]);
 
@@ -59,40 +44,52 @@ export default function ProductionOrdenes() {
     try {
       await productionApi.iniciarOrden(id);
       setModalIniciar(null);
+      setModalIniciarError(null);
       setSuccess('Orden iniciada correctamente');
       cargar();
     } catch (err) {
-      setModalIniciar(null);
-      setError(err.response?.data?.message || 'Error al iniciar orden');
+      setModalIniciarError(err.response?.data?.message || 'Error al iniciar orden');
     }
   };
 
   const handleFinalizar = async (id) => {
-    if (!noLote.trim() || !comentario.trim()) {
-      setError('No. de lote y comentario son obligatorios');
+    if (!comentario.trim()) {
+      setModalFinalizarError('El comentario es obligatorio');
+      return;
+    }
+
+    const ordenActual = ordenes.find((orden) => orden.id === id);
+    if (!ordenActual?.noLote) {
+      setModalFinalizarError('La orden no tiene lote asociado. Asigne un lote antes de finalizar.');
       return;
     }
 
     try {
       await productionApi.finalizarOrden({
         id,
-        noLote: noLote.trim(),
         comentario: comentario.trim(),
       });
       setModalFinalizar(null);
-      setNoLote('');
+      setModalFinalizarError(null);
       setComentario('');
       setSuccess('Orden finalizada correctamente');
       cargar();
     } catch (err) {
-      setModalFinalizar(null);
-      setNoLote('');
-      setComentario('');
-      setError(err.response?.data?.message || 'Error al finalizar orden');
+      setModalFinalizarError(err.response?.data?.message || 'Error al finalizar orden');
     }
   };
 
   const getEstado = (row) => row.estado || row.status || '--';
+  const getEstadoLote = (row) => row.estadoLoteActual || row.estadoLote || '--';
+
+  const canInitiar = (row) => getEstado(row) === 'Para producir';
+  // Flujo unificado: primero iniciar, luego agregar lote
+  // Solo aparece cuando ya está Produciendo y aún no tiene lote asociado
+  const canAddLote = (row) => getEstado(row) === 'Produciendo' && !row.noLote;
+  const canFinalize = (row) =>
+    getEstado(row) === 'Produciendo' &&
+    row.noLote &&
+    getEstadoLote(row) === 'Aprobado';
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '--';
@@ -126,6 +123,16 @@ export default function ProductionOrdenes() {
       render: (row) => getEstado(row),
     },
     {
+      key: 'noLote',
+      label: 'Lote asociado',
+      render: (row) => row.noLote || '--',
+    },
+    {
+      key: 'estadoLoteActual',
+      label: 'Estado lote',
+      render: (row) => getEstadoLote(row),
+    },
+    {
       key: 'fechaLimite',
       label: 'Fecha limite',
       render: (row) => formatDate(row.fechaLimite || row.fecha_vencimiento),
@@ -133,27 +140,45 @@ export default function ProductionOrdenes() {
     {
       key: 'acciones',
       label: 'Acciones',
-      width: '220px',
+      width: '320px',
       render: (row) => (
         <div className="table-actions">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setModalIniciar({ id: row.id, orden: row.noOrden || row.numeroOrden })}
-          >
-            Iniciar
-          </Button>
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              setModalFinalizar({ id: row.id, orden: row.noOrden || row.numeroOrden });
-              setNoLote('');
-              setComentario('');
-            }}
-          >
-            Finalizar
-          </Button>
+          {canInitiar(row) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setModalIniciar({ id: row.id, orden: row.noOrden || row.numeroOrden });
+                setModalIniciarError(null);
+              }}
+            >
+              Iniciar orden
+            </Button>
+          )}
+
+          {canAddLote(row) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => navigate(`/produccion/lotes?noOrden=${encodeURIComponent(row.noOrden || '')}`)}
+            >
+              Agregar lote
+            </Button>
+          )}
+
+          {canFinalize(row) && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                setModalFinalizar({ id: row.id, orden: row.noOrden || row.numeroOrden, noLote: row.noLote || '' });
+                setComentario('');
+                setModalFinalizarError(null);
+              }}
+            >
+              Finalizar orden
+            </Button>
+          )}
         </div>
       ),
     },
@@ -181,10 +206,14 @@ export default function ProductionOrdenes() {
         <Modal
           title="Iniciar orden"
           onConfirm={() => handleIniciar(modalIniciar.id)}
-          onCancel={() => setModalIniciar(null)}
+          onCancel={() => {
+            setModalIniciar(null);
+            setModalIniciarError(null);
+          }}
           confirmText="Iniciar"
           confirmVariant="success"
         >
+          {modalIniciarError && <Alert type="error">{modalIniciarError}</Alert>}
           Se iniciara la orden <strong>{modalIniciar.orden || `#${modalIniciar.id}`}</strong>.
         </Modal>
       )}
@@ -195,25 +224,21 @@ export default function ProductionOrdenes() {
           onConfirm={() => handleFinalizar(modalFinalizar.id)}
           onCancel={() => {
             setModalFinalizar(null);
-            setNoLote('');
+            setModalFinalizarError(null);
             setComentario('');
           }}
           confirmText="Finalizar"
           confirmVariant="primary"
         >
+          {modalFinalizarError && <Alert type="error">{modalFinalizarError}</Alert>}
           <p style={{ marginBottom: '10px' }}>
             Finalizar orden <strong>{modalFinalizar.orden || `#${modalFinalizar.id}`}</strong>.
           </p>
           <div className="form-group">
-            <label htmlFor="noLote">No. lote</label>
-            <input
-              id="noLote"
-              value={noLote}
-              onChange={(e) => setNoLote(e.target.value)}
-              placeholder="Ej: AFC-01-2026"
-            />
+            <label>No. lote asociado</label>
+            <input value={modalFinalizar.noLote || '--'} readOnly />
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
+          <div className="form-group">
             <label htmlFor="comentarioOrden">Comentario</label>
             <textarea
               id="comentarioOrden"

@@ -18,6 +18,8 @@ import { MS_PRODUCTION_SERVICE } from '../config/services';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { User } from '../auth/decorators/user.decorator';
+import type { CurrentUser } from '../auth/interfaces/current-user.interface';
 import { ROLE_NAME } from '../auth/constants/role.constants';
 import {
   CreateFormulaDto,
@@ -40,8 +42,12 @@ export class ProductionController {
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Post('formulas')
-  createFormula(@Body() payload: CreateFormulaDto) {
-    return this.forward({ cmd: 'create_formula' }, payload);
+  createFormula(@Body() payload: CreateFormulaDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'create_formula' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
@@ -71,14 +77,24 @@ export class ProductionController {
   updateFormula(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateData: UpdateFormulaDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'update_formula' }, { id, updateData });
+    return this.forward({ cmd: 'update_formula' }, {
+      id,
+      updateData,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Delete('formulas/:id')
-  deleteFormula(@Param('id', ParseIntPipe) id: number) {
-    return this.forward({ cmd: 'delete_formula' }, { id });
+  deleteFormula(@Param('id', ParseIntPipe) id: number, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'delete_formula' }, {
+      id,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(
@@ -87,8 +103,12 @@ export class ProductionController {
     ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Post('lotes')
-  createLote(@Body() payload: CreateLoteDto) {
-    return this.forward({ cmd: 'create_lote' }, payload);
+  createLote(@Body() payload: CreateLoteDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'create_lote' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(
@@ -126,8 +146,14 @@ export class ProductionController {
   updateLote(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateData: UpdateLoteBodyDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'update_lote' }, { id, updateData });
+    return this.forward({ cmd: 'update_lote' }, {
+      id,
+      updateData,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
@@ -135,18 +161,24 @@ export class ProductionController {
   finalizarLote(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: FinalizarLoteDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'finalizar_lote' }, { id, dto });
+    return this.forward({ cmd: 'finalizar_lote' }, {
+      id,
+      dto,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(
-    ROLE_NAME.ADMIN,
-    ROLE_NAME.SUPERVISOR_PRODUCTION,
-    ROLE_NAME.ASSISTANT_PRODUCTION,
-  )
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Delete('lotes/:id')
-  deleteLote(@Param('id', ParseIntPipe) id: number) {
-    return this.forward({ cmd: 'delete_lote' }, { id });
+  deleteLote(@Param('id', ParseIntPipe) id: number, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'delete_lote' }, {
+      id,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
@@ -155,16 +187,34 @@ export class ProductionController {
     return this.forward({ cmd: 'get_ordenes_produccion' }, {});
   }
 
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
+  )
+  @Get('ordenes/disponibles-lote')
+  getOrdenesDisponiblesParaLote() {
+    return this.forward({ cmd: 'get_ordenes_disponibles_para_lote' }, {});
+  }
+
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('ordenes/iniciar')
-  iniciarOrden(@Body() payload: IniciarOrdenDto) {
-    return this.forward({ cmd: 'iniciar_orden_produccion' }, payload);
+  iniciarOrden(@Body() payload: IniciarOrdenDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'iniciar_orden_produccion' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('ordenes/finalizar')
-  finalizarOrden(@Body() payload: FinalizarOrdenDto) {
-    return this.forward({ cmd: 'finalizar_orden_produccion' }, payload);
+  finalizarOrden(@Body() payload: FinalizarOrdenDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'finalizar_orden_produccion' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(ROLE_NAME.ADMIN)

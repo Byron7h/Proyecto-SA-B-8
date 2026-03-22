@@ -11,10 +11,11 @@ import { LotesService } from './lotes.service';
 import { Lote } from './entities/lote.entity';
 import { FormulasModule } from '../formulas/formulas.module';
 import { LogsModule } from '../log/logs.module';
+import { OrdenProduccion } from '../ordenes/entities/orden.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Lote]),
+    TypeOrmModule.forFeature([Lote, OrdenProduccion]),
     FormulasModule,
     LogsModule,
     // Registrar el cliente NATS para poder emitir eventos a otros microservicios

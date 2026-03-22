@@ -34,7 +34,11 @@ export class FormulasService {
   ) {}
 
   // ─── CREAR FÓRMULA ─────────────────────────────────────────────────────────
-  async create(createFormulaDto: CreateFormulaDto, usuarioId?: number): Promise<Formula> {
+  async create(
+    createFormulaDto: CreateFormulaDto,
+    usuarioId?: number,
+    usuarioNombre?: string,
+  ): Promise<Formula> {
     // Verificar que no exista una fórmula con la misma sigla
     const existe = await this.formulaRepository.findOne({
       where: { sigla: createFormulaDto.sigla },
@@ -59,6 +63,7 @@ export class FormulasService {
     // Registrar la acción — el usuarioId viene del JWT procesado en el Gateway
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'FORMULAS',
       accion: 'CREAR_FORMULA',
       descripcion: `Se creó la fórmula "${saved.nombre}" con sigla ${saved.sigla}`,
@@ -98,7 +103,12 @@ export class FormulasService {
   }
 
   // ─── MODIFICAR FÓRMULA ──────────────────────────────────────────────────────
-  async update(id: number, updateFormulaDto: UpdateFormulaDto, usuarioId?: number): Promise<Formula> {
+  async update(
+    id: number,
+    updateFormulaDto: UpdateFormulaDto,
+    usuarioId?: number,
+    usuarioNombre?: string,
+  ): Promise<Formula> {
     const formula = await this.findOne(id); // Lanza 404 si no existe
 
     // Si cambian la sigla, verificar que no esté en uso por otra fórmula
@@ -120,6 +130,7 @@ export class FormulasService {
     // Registrar qué campos cambió y quién — útil para auditoría
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'FORMULAS',
       accion: 'MODIFICAR_FORMULA',
       descripcion: `Se modificó la fórmula "${saved.nombre}"`,
@@ -130,7 +141,11 @@ export class FormulasService {
   }
 
   // ─── ELIMINAR FÓRMULA (soft delete = cambiar estado) ───────────────────────
-  async remove(id: number, usuarioId?: number): Promise<{ message: string }> {
+  async remove(
+    id: number,
+    usuarioId?: number,
+    usuarioNombre?: string,
+  ): Promise<{ message: string }> {
     const formula = await this.findOne(id);
 
     // NO hacemos DELETE en BD, solo cambiamos el estado (trazabilidad)
@@ -141,6 +156,7 @@ export class FormulasService {
     // Registrar la desactivación — crítico para auditoría
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'FORMULAS',
       accion: 'ELIMINAR_FORMULA',
       descripcion: `Se desactivó la fórmula "${formula.nombre}" (soft delete)`,

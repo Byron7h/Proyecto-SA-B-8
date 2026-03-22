@@ -130,9 +130,9 @@ export class FinalizarOrdenDto {
   @IsInt()
   id: number;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  noLote: string;
+  noLote?: string;
 
   @IsString()
   @IsNotEmpty()
