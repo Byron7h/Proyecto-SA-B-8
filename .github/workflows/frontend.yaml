@@ -130,14 +130,21 @@ jobs:
     - name: Clonar repositorio
       uses: actions/checkout@v4
 
-    - name: Configurar kubectl
-      uses: azure/setup-kubectl@v3
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-    - name: Configurar kubeconfig
+    - name: Configurar gcloud
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Configurar kubectl
       run: |
-        mkdir -p $HOME/.kube
-        echo "${{ secrets.KUBECONFIG }}" > $HOME/.kube/config
-        chmod 600 $HOME/.kube/config
+        gcloud container clusters get-credentials pharm-g8-cluster \
+          --zone us-central1-a \
+          --project ${{ secrets.GCP_PROJECT_ID }}
 
     - name: Actualizar frontend en DEV
       run: |
@@ -145,4 +152,4 @@ jobs:
 
     - name: Verificar despliegue
       run: |
-        kubectl rollout status deployment/frontend -n pharmapp-dev
+        kubectl rollout status deployment/frontend -n pharmapp-dev --timeout=120s
