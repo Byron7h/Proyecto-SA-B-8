@@ -1,66 +1,20 @@
-## Core del Negocio
-
-!["Core"](./imgs/core.svg)
+---
+title: CASOS DE USO — PHARM USAC.SA
 
 ---
 
-### **Descripción formal del Core**
+# Casos de uso por Microservicio — PHARM USAC.SA
 
-El core del negocio consiste en la gestión integral de los procesos productivos, de control de calidad, planificación y distribución de productos farmacéuticos, garantizando la trazabilidad completa desde la planificación hasta la entrega al cliente final. Permite que la empresa farmacéutica opere asegurando el cumplimiento de buenas prácticas de manufactura, control de calidad riguroso y una gestión de inventario optimizada que soporta tanto operaciones internas como ventas a través de un canal de e-commerce.
 
----
+# MS-USERS-TICKETS — Microservicio de Usuarios y Tickets
 
-## Casos de Uso de la Primera Descomposición
-
-**1. CUN 1 - Gestionar usuarios y seguridad del sistema**
-**2. CUN 2 - Gestionar producción farmacéutica**
-**3. CUN 3 - Gestionar control de calidad**
-**4. CUN 4 - Gestionar planificación de producción**
-**5. CUN 5 - Gestionar inventario y distribución**
-**6. CUN 6 - Gestión de Notificaciones**
-
-!["PrimeraDescomposicion"](./imgs/primeraDescomposicion.svg)
-
-# **Tabla de Objetivos de Negocio (ON)**
-
-| **ID**    | **Descripción del objetivo de negocio**                                                                                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ON-01** | Garantizar la trazabilidad completa de los productos farmacéuticos desde la planificación hasta la entrega al cliente final.                |
-| **ON-02** | Optimizar los procesos de producción reduciendo tiempos de espera y mejorando la eficiencia operativa.                                      |
-| **ON-03** | Asegurar el cumplimiento de estándares de calidad farmacéutica mediante control riguroso de lotes y documentación completa.                 |
-| **ON-04** | Facilitar la gestión de inventario en tiempo real para evitar desabastecimiento y reducir mermas por caducidad.                             |
-| **ON-05** | Expandir los canales de venta mediante una plataforma de e-commerce integrada con la gestión de inventario y distribución.                  |
-| **ON-06** | Garantizar la seguridad de la información mediante autenticación robusta, control de acceso basado en roles y auditoría de actividades.     |
-| **ON-07** | Implementar una arquitectura escalable basada en microservicios que permita el crecimiento del negocio sin afectar la disponibilidad.       |
+> **Microservicio unificado** que centraliza la gestión de usuarios, seguridad del sistema y el nuevo sistema de tickets de soporte.
 
 ---
 
-# **Tabla de Características del Negocio / Sistema (CAR)**
+## CU1 — Gestión de Usuarios y Seguridad
 
-| **ID**     | **Descripción**                                                                                         | **Prioridad** | **Objetivo de negocio asociado** |
-| ---------- | ------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------- |
-| **CAR-01** | El sistema debe permitir la gestión de usuarios con roles y permisos diferenciados.                    | Alta          | ON-06                            |
-| **CAR-02** | El sistema debe permitir la autenticación segura mediante JWT/OAuth2.                                  | Alta          | ON-06                            |
-| **CAR-03** | El sistema debe permitir la creación y seguimiento de órdenes de producción.                           | Alta          | ON-01, ON-02                     |
-| **CAR-04** | El sistema debe permitir la gestión de lotes con trazabilidad completa.                                | Alta          | ON-01, ON-03                     |
-| **CAR-05** | El sistema debe permitir la gestión de fórmulas farmacéuticas.                                         | Alta          | ON-01, ON-02                     |
-| **CAR-06** | El sistema debe permitir el análisis y aprobación/rechazo de lotes por control de calidad.             | Alta          | ON-03                            |
-| **CAR-07** | El sistema debe permitir la gestión de inventario en tiempo real.                                      | Alta          | ON-04                            |
-| **CAR-08** | El sistema debe permitir la gestión de distribución y seguimiento de pedidos.                          | Alta          | ON-04, ON-05                     |
-| **CAR-09** | El sistema debe ofrecer un catálogo de productos accesible públicamente.                               | Media         | ON-05                            |
-| **CAR-10** | El sistema debe permitir la compra de productos mediante e-commerce con pasarela de pago.              | Media         | ON-05                            |
-| **CAR-11** | El sistema debe registrar todas las actividades de usuarios para auditoría (logs).                     | Alta          | ON-06                            |
-| **CAR-12** | El sistema debe estar desplegado en una arquitectura de microservicios con Kubernetes.                 | Alta          | ON-07                            |
-| **CAR-13** | El sistema debe enviar notificaciones por correo electrónico para eventos críticos.                    | Media         | ON-02, ON-06                     |
-| **CAR-14** | El sistema debe validar roles tanto en frontend como en backend para garantizar seguridad.             | Alta          | ON-06                            |
-
----
-
-# **CDU EXPANDIDOS**
-
-## **CU1 - Gestión de Usuarios y Seguridad**
-
-Este proceso de negocio se encarga de la gestión integral de usuarios del sistema, incluyendo la creación de credenciales, autenticación, autorización, gestión de perfiles y auditoría de actividades. Garantiza que cada usuario tenga acceso únicamente a las funcionalidades que corresponden a su rol, protegiendo la integridad y confidencialidad de la información.
+Este proceso se encarga de la gestión integral de usuarios, incluyendo creación de credenciales, autenticación, autorización, gestión de perfiles y auditoría de actividades.
 
 ### **Descripción Detallada**
 
@@ -76,35 +30,249 @@ El proceso incluye:
 - Eliminación lógica de usuarios (inactivación)
 - Registro de actividad del usuario (logs)
 
-### **Diagrama de Casos de Uso Expandido - CU1**
-
-!["cu1"](./imgs/cu1.png)
-
-
+```plantuml
+@startuml
+left to right direction
 
 
-### **Actores**
+actor "Administrador (TI)" as Admin
+actor "Usuario Interno" as UserInt
+actor "Cliente" as Cliente
 
-- **Administrador (TI)**: Responsable de crear usuarios internos, asignar roles, consultar usuarios y gestionar su estado.
-- **Usuario Interno**: Empleado de la empresa que accede al sistema según su rol (Supervisor/Operador de Producción, QC, Planificación, Inventario).
-- **Cliente**: Usuario externo que se registra para realizar compras por mayor.
+rectangle  {
+  usecase "CU1.1 - Registrar Empleado" as CU11
+  usecase "CU1.2 - Registrar Cliente" as CU12
+  usecase "CU1.3 - Iniciar Sesión" as CU13
+  usecase "CU1.4 - Confirmar Correo" as CU14
+  usecase "CU1.5 - Cambiar Contraseña Inicial" as CU15
+  usecase "CU1.6 - Gestionar Perfil" as CU16
+  usecase "CU1.7 - Recuperar Contraseña" as CU17
+  usecase "CU1.8 - Consultar Usuarios" as CU18
+  usecase "CU1.9 - Inactivar Usuario" as CU19
+  usecase "CU1.10 - Reactivar Usuario" as CU110
+  usecase "CU1.11 - Consultar Logs de Actividad" as CU111
+  usecase "CU1.12 - Validar Roles y Permisos" as CU112
+
+  usecase "CU1.13 - Enviar Correo\n(via ms-notifications)" as UC_Email
+  usecase "CU1.14 - Generar Token JWT" as UC_JWT
+  usecase "CU1.15 - Validar Token" as UC_ValidateToken
+  usecase "CU1.16 - Registrar Actividad" as UC_Log
+}
+
+Admin -- CU11
+Cliente -- CU12
+
+UserInt -- CU13
+Cliente -- CU13
+
+UserInt -- CU14
+Cliente -- CU14
+
+UserInt -- CU15
+Cliente -- CU15
+
+UserInt -- CU16
+Cliente -- CU16
+
+UserInt -- CU17
+Cliente -- CU17
+
+Admin -- CU18
+Admin -- CU19
+Admin -- CU110
+Admin -- CU111
+
+CU11 ..> UC_Email : <<include>>
+CU11 ..> UC_Log : <<include>>
+
+CU12 ..> UC_Email : <<include>>
+CU12 ..> UC_Log : <<include>>
+
+CU13 ..> UC_JWT : <<include>>
+CU13 ..> CU112 : <<include>>
+CU13 ..> UC_Log : <<include>>
+
+CU14 ..> UC_ValidateToken : <<include>>
+CU14 ..> UC_Log : <<include>>
+
+CU15 ..> UC_Log : <<include>>
+CU16 ..> UC_Log : <<include>>
+
+CU17 ..> UC_Email : <<include>>
+CU17 ..> UC_ValidateToken : <<include>>
+CU17 ..> UC_Log : <<include>>
+
+CU19 ..> UC_Log : <<include>>
+CU110 ..> UC_Log : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Crea usuarios internos, asigna roles, consulta usuarios y gestiona su estado.
+- **Usuario Interno**: Empleado con acceso según su rol (Producción, QC, Planificación, Inventario).
+- **Cliente**: Usuario externo que se registra para compras por mayor.
 
 ---
 
-### **Diagrama de Casos de Uso Expandido - CU2**
-!["cu2"](./imgs/cu2.png)
+## CU2 — Sistema de Tickets y Soporte
+
+Este proceso centraliza la gestión de incidencias, consultas y soporte técnico. Permite a usuarios internos y clientes externos reportar problemas y hacer seguimiento de su resolución.
+
+### Descripción Detallada
+
+El proceso incluye:
+- Creación de tickets por usuarios internos y clientes
+- Clasificación por tipo (Soporte técnico, Pedido, Inventario, Calidad, etc.)
+- Asignación de tickets a roles específicos
+- Gestión de estados (Abierto, En proceso, Resuelto, Cerrado)
+- Registro de historial de cambios
+- Notificaciones automáticas al actualizar estado
 
 
-### **Actores**
-- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
-- **Supervisor de Producción**: Responsable de gestionar órdenes de producción, finalizar lotes y administrar fórmulas.
-- **Asistente de Planta de Producción**: Operador responsable de crear y modificar lotes.
+```plantuml
+@startuml
+left to right direction
+
+actor "Administrador (TI)" as Admin
+actor "Usuario Interno" as UserInt
+actor "Cliente" as Cliente
+
+rectangle  {
+
+  usecase "CU2.1 - Crear Ticket" as CU71
+  usecase "CU2.2 - Consultar Tickets\nPropios" as CU72
+  usecase "CU2.3 - Asignar Ticket\na Responsable" as CU73
+  usecase "CU2.4 - Actualizar Estado\nde Ticket" as CU74
+  usecase "CU2.5 - Agregar Comentario\na Ticket" as CU75
+  usecase "CU2.6 - Cerrar Ticket" as CU76
+  usecase "CU2.7 - Consultar Todos\nlos Tickets" as CU77
+  usecase "CU2.8 - Filtrar Tickets\npor Criterio" as CU78
+
+  usecase "CU2.9 - Notificar Cambio\nde Estado" as UC_NotifyTicket
+  usecase "CU2.10 - Registrar Historial\nde Cambios" as UC_HistTicket
+}
+
+UserInt -- CU71
+Cliente -- CU71
+
+UserInt -- CU72
+Cliente -- CU72
+
+Admin -- CU73
+Admin -- CU77
+Admin -- CU78
+
+UserInt -- CU74
+UserInt -- CU75
+UserInt -- CU76
+
+CU71 ..> UC_HistTicket : <<include>>
+CU73 ..> UC_NotifyTicket : <<include>>
+CU73 ..> UC_HistTicket : <<include>>
+CU74 ..> UC_NotifyTicket : <<include>>
+CU74 ..> UC_HistTicket : <<include>>
+CU76 ..> UC_NotifyTicket : <<include>>
+CU76 ..> UC_HistTicket : <<include>>
+@enduml
+```
+
+### Actores CU2
+
+- **Administrador (TI)**: Gestiona, asigna y supervisa todos los tickets del sistema.
+- **Usuario Interno**: Puede crear tickets y dar seguimiento a los propios.
+- **Cliente**: Puede crear tickets relacionados con pedidos o soporte general y consultarlos.
 
 ---
 
-## **CU3 - Gestión de Control de Calidad**
+---
 
-Este proceso de negocio se encarga del control de calidad de los lotes producidos mediante muestreo, análisis y liberación de productos. Garantiza que solo los lotes que cumplen con los estándares de calidad sean trasladados a inventario para su distribución.
+# MS-PRODUCTION — Microservicio de Producción Farmacéutica
+
+---
+
+## CU1 — Gestión de Producción Farmacéutica
+
+Gestión integral de la producción, incluyendo órdenes de producción, creación y seguimiento de lotes, y gestión de fórmulas farmacéuticas.
+
+### **Descripción Detallada**
+
+El proceso incluye:
+- Visualización y gestión de órdenes de producción
+- Creación, modificación y finalización de lotes
+- Gestión de fórmulas farmacéuticas
+- Asignación de números de lote con correlativo
+- Control de estados de producción
+- Registro de actividad del área
+
+
+```plantuml
+@startuml
+left to right direction
+
+actor "Supervisor de Producción" as SupProd
+actor "Asistente de Planta de Producción" as AstProd
+actor "Administrador (TI)" as Admin
+
+rectangle {
+
+  usecase "CU1.1 - Listar Órdenes\nde Producción" as CU21
+  usecase "CU1.2 - Iniciar Orden" as CU22
+  usecase "CU1.3 - Finalizar Orden" as CU23
+  usecase "CU1.4 - Crear Lote" as CU24
+  usecase "CU1.5 - Modificar Lote" as CU25
+  usecase "CU1.6 - Finalizar Lote" as CU26
+  usecase "CU1.7 - Eliminar Lote" as CU27
+  usecase "CU1.8 - Crear Fórmula" as CU28
+  usecase "CU1.9 - Modificar Fórmula" as CU29
+  usecase "CU1.10 - Inactivar Fórmula" as CU210
+  usecase "CU1.11 - Consultar Logs\nde Producción" as CU211
+
+  usecase "CU1.12 - Registrar Actividad" as UC_LogProd
+}
+
+SupProd -- CU21
+SupProd -- CU22
+SupProd -- CU23
+SupProd -- CU26
+SupProd -- CU28
+SupProd -- CU29
+SupProd -- CU210
+Admin -- CU211
+
+AstProd -- CU24
+AstProd -- CU25
+AstProd -- CU27
+
+CU22 ..> UC_LogProd : <<include>>
+CU23 ..> UC_LogProd : <<include>>
+CU24 ..> UC_LogProd : <<include>>
+CU25 ..> UC_LogProd : <<include>>
+CU26 ..> UC_LogProd : <<include>>
+CU27 ..> UC_LogProd : <<include>>
+CU28 ..> UC_LogProd : <<include>>
+CU29 ..> UC_LogProd : <<include>>
+CU210 ..> UC_LogProd : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Consulta logs del área de producción.
+- **Supervisor de Producción**: Gestiona órdenes, finaliza lotes y administra fórmulas.
+- **Asistente de Planta de Producción**: Crea y modifica lotes.
+
+---
+
+---
+
+# MS-QUALITY — Microservicio de Control de Calidad
+
+---
+
+## CU1 — Gestión de Control de Calidad
+
+Control de calidad de lotes producidos mediante muestreo, análisis y liberación. Garantiza que solo los lotes aprobados pasen a inventario.
 
 ### **Descripción Detallada**
 
@@ -115,20 +283,56 @@ El proceso incluye:
 - Aprobación o rechazo de lotes
 - Liberación de lotes para inventario
 
-### **Diagrama de Casos de Uso Expandido - CU3**
+```plantuml
+@startuml
+left to right direction
 
-!["Core"](./imgs/3.svg)
 
-### **Actores**
-- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
-- **Supervisor de Control de Calidad**: Responsable de asignar análisis y liberar lotes aprobados.
-- **Operador de Control de Calidad**: Responsable de realizar análisis y aprobar/rechazar lotes.
+actor "Supervisor de Control de Calidad" as SupQC
+actor "Operador de Control de Calidad" as OpQC
+actor "Administrador (TI)" as Admin
+
+rectangle  {
+
+  usecase "CU1.1 - Listar Lotes Finalizados" as CU31
+  usecase "CU1.2 - Asignar Análisis" as CU32
+  usecase "CU1.3 - Realizar Análisis" as CU33
+  usecase "CU1.4 - Liberar Lote" as CU34
+  usecase "CU1.5 - Consultar Logs de Calidad" as CU35
+  usecase "CU1.6 - Aprobar/Rechazar Lote" as UC_Document
+  usecase "CU1.7 - Registrar Actividad" as UC_LogQC
+}
+
+SupQC -- CU31
+SupQC -- CU32
+SupQC -- CU34
+Admin -- CU35
+OpQC -- CU33
+
+CU32 ..> UC_LogQC : <<include>>
+CU33 ..> UC_Document : <<include>>
+CU33 ..> UC_LogQC : <<include>>
+CU34 ..> UC_LogQC : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Consulta logs del área de calidad.
+- **Supervisor de Control de Calidad**: Asigna análisis y libera lotes aprobados.
+- **Operador de Control de Calidad**: Realiza análisis y aprueba/rechaza lotes.
 
 ---
 
-## **CU4 - Gestión de Planificación de Producción**
+---
 
-Este proceso de negocio se encarga de la planificación de la producción mediante la creación y gestión de órdenes de producción. Garantiza que las necesidades de producción estén adecuadamente programadas y comunicadas al área de producción.
+# MS-PLANNING — Microservicio de Planificación de Producción
+
+---
+
+## CU1 — Gestión de Planificación de Producción
+
+Planificación de la producción mediante creación y gestión de órdenes. Asegura que las necesidades productivas estén programadas y comunicadas al área de producción.
 
 ### **Descripción Detallada**
 
@@ -139,21 +343,65 @@ El proceso incluye:
 - Gestión de órdenes caducadas
 - Regeneración de órdenes eliminadas
 
-### **Diagrama de Casos de Uso Expandido - CU4**
+```plantuml
+@startuml
+left to right direction
 
-!["Core"](./imgs/4.svg)
 
-### **Actores**
+actor "Jefe de Planificación" as JefePlan
+actor "Asistente de Planificación" as AstPlan
+actor "Administrador (TI)" as Admin
 
-- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
-- **Jefe de Planificación**: Responsable de crear, modificar y enviar órdenes de producción.
-- **Asistente de Planificación**: Responsable de gestionar órdenes caducadas.
+rectangle {
+
+  usecase "CU1.1 - Crear Orden\nde Producción" as CU41
+  usecase "CU1.2 - Modificar Orden" as CU42
+  usecase "CU1.3 - Enviar Orden\na Producción" as CU43
+  usecase "CU1.4 - Listar Órdenes\nCaducadas" as CU44
+  usecase "CU1.5 - Generar Nueva Orden" as CU45
+  usecase "CU1.6 - Eliminar Orden\nCaducada" as CU46
+  usecase "CU1.7 - Consultar Logs\nde Planificación" as CU47
+  usecase "CU1.8 - Generar Número\nde Orden" as UC_NumOrden
+  usecase "CU1.9 - Registrar Actividad" as UC_LogPlan
+}
+
+JefePlan -- CU41
+JefePlan -- CU42
+JefePlan -- CU43
+Admin -- CU47
+AstPlan -- CU44
+AstPlan -- CU45
+AstPlan -- CU46
+
+CU41 ..> UC_NumOrden : <<include>>
+CU41 ..> UC_LogPlan : <<include>>
+CU42 ..> UC_LogPlan : <<include>>
+CU43 ..> UC_LogPlan : <<include>>
+CU45 ..> UC_NumOrden : <<include>>
+CU45 ..> UC_LogPlan : <<include>>
+CU46 ..> UC_LogPlan : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Consulta logs del área de planificación.
+- **Jefe de Planificación**: Crea, modifica y envía órdenes de producción.
+- **Asistente de Planificación**: Gestiona órdenes caducadas.
 
 ---
 
-## **CU5 - Gestión de Inventario y Distribución**
+---
 
-Este proceso de negocio se encarga de la gestión del inventario de productos terminados y la distribución de pedidos a clientes. Garantiza el control del stock en tiempo real, la preparación adecuada de pedidos y el seguimiento de distribución.
+# MS-INVENTORY-ECOMMERCE — Microservicio de Inventario y E-Commerce
+
+> **Microservicio unificado** que combina la gestión de inventario y distribución con el módulo completo de e-commerce.
+
+---
+
+## CU1 — Gestión de Inventario y Distribución
+
+Gestión del inventario de productos terminados y distribución de pedidos. Control de stock en tiempo real, preparación de pedidos y seguimiento de distribución.
 
 ### **Descripción Detallada**
 
@@ -164,21 +412,125 @@ El proceso incluye:
 - Creación y gestión de pedidos de distribución
 - Seguimiento de envíos
 
-### **Diagrama de Casos de Uso Expandido - CU5**
+```plantuml
+@startuml
+left to right direction
 
-!["Core"](./imgs/5.svg)
+actor "Supervisor de Inventario" as SupInv
+actor "Operador de Inventario" as OpInv
+actor "Administrador (TI)" as Admin
 
-### **Actores**
+rectangle "ms-inventory-ecommerce :: CU5 - Inventario y Distribución" {
 
-- **Administrador (TI)**: Usuario con la capacidad de observar los logs del sistema.
-- **Supervisor de Inventario**: Responsable de trasladar lotes a inventario y supervisar el stock.
-- **Operador de Inventario**: Responsable de preparar y enviar pedidos.
+  usecase "CU1.1 - Listar Lotes Liberados" as CU51
+  usecase "CU1.2 - Trasladar Lote\na Inventario" as CU52
+  usecase "CU1.3 - Consultar Stock General" as CU53
+  usecase "CU1.4 - Notificar Bajo Stock\n(via ms-notifications)" as CU54
+  usecase "CU1.5 - Crear Pedido" as CU55
+  usecase "CU1.6 - Enviar Pedido" as CU56
+  usecase "CU1.7 - Finalizar Pedido" as CU57
+  usecase "CU1.8 - Consultar Logs\nde Inventario" as CU58
+  usecase "CU1.9 - Actualizar Inventario" as UC_UpdateInv
+  usecase "CU1.10 - Registrar Actividad" as UC_LogInv
+}
+
+SupInv -- CU51
+SupInv -- CU52
+SupInv -- CU53
+Admin -- CU58
+OpInv -- CU55
+OpInv -- CU56
+OpInv -- CU57
+
+CU53 <.. CU54 : <<extend>>
+CU52 ..> UC_UpdateInv : <<include>>
+CU52 ..> UC_LogInv : <<include>>
+CU54 ..> UC_LogInv : <<include>>
+CU55 ..> UC_UpdateInv : <<include>>
+CU55 ..> UC_LogInv : <<include>>
+CU56 ..> UC_LogInv : <<include>>
+CU57 ..> UC_LogInv : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Consulta logs del área de inventario.
+- **Supervisor de Inventario**: Traslada lotes a inventario y supervisa el stock.
+- **Operador de Inventario**: Prepara y envía pedidos.
 
 ---
 
-## **CU6 - Gestión de Notificaciones**
+## CU2 — E-Commerce
 
-Este proceso de negocio se encarga de centralizar el envío de correos electrónicos para eventos críticos del sistema. Garantiza que las áreas y usuarios reciban notificaciones oportunas relacionadas con credenciales de acceso, confirmación de cuenta, recuperación y cambio de contraseña, y alertas de bajo stock.
+Módulo de comercio electrónico integrado con inventario. Permite a los clientes navegar el catálogo, gestionar su carrito de compras y realizar pedidos. Los pedidos generados se procesan directamente en el área de inventario.
+
+### Descripción Detallada
+
+El proceso incluye:
+- Visualización del catálogo de productos (público, sin login)
+- Gestión del carrito de compras (requiere autenticación)
+- Proceso de pago mediante pasarela de pago
+- Generación automática de pedidos en inventario
+- Aplicación de descuentos por volumen
+- Consulta de historial de pedidos por el cliente
+- Notificaciones automáticas de confirmación y estado de pedido
+- Actualización de stock en tiempo real al confirmar compra
+
+
+```plantuml
+@startuml
+left to right direction
+
+
+actor "Cliente" as Cliente
+actor "Operador de Inventario" as OpInv
+
+rectangle  {
+
+  usecase "CU2.1 - Consultar\nCatálogo de Productos" as CU81
+  usecase "CU2.2 - Agregar Producto\nal Carrito" as CU82
+  usecase "CU2.3 - Gestionar\nCarrito de Compras" as CU83
+  usecase "CU2.4 - Aplicar Descuento\npor Volumen" as CU84
+  usecase "CU2.5 - Procesar Pago\n(Pasarela de Pago)" as CU85
+  usecase "CU2.6 - Generar Pedido\nen Inventario" as CU86
+  usecase "CU2.7 - Consultar Historial\nde Pedidos" as CU87
+  usecase "CU2.8 - Confirmar Pedido" as CU88
+  usecase "CU2.9 - Actualizar Stock\nen Tiempo Real" as UC_StockUpdate
+}
+
+Cliente -- CU81
+Cliente -- CU82
+Cliente -- CU83
+Cliente -- CU85
+Cliente -- CU87
+
+OpInv -- CU86
+
+CU82 ..> CU83 : <<include>>
+CU83 ..> CU84 : <<extend>>
+CU85 ..> CU86 : <<include>>
+CU85 ..> CU88 : <<include>>
+CU86 ..> UC_StockUpdate : <<include>>
+@enduml
+```
+
+### Actores CU2
+
+- **Cliente**: Navega el catálogo, gestiona su carrito, realiza pagos y consulta su historial.
+- **Operador de Inventario**: Procesa y gestiona los pedidos generados desde e-commerce.
+
+---
+
+---
+
+# MS-NOTIFICATIONS — Microservicio de Notificaciones
+
+> Microservicio transversal que centraliza el envío de correos electrónicos para todos los eventos del sistema. Los demás microservicios lo invocan vía NATS; nunca expone HTTP directamente.
+
+---
+
+## CU1 — Gestión de Notificaciones
 
 ### **Descripción Detallada**
 
@@ -189,15 +541,50 @@ El proceso incluye:
 - Envío de confirmación de cambio de contraseña
 - Notificación de bajo stock
 - Gestión de plantillas de correo
+- Notificación Confirmación de Pedido E-Commerce
+- Notificación Estado de Ticket
 
-### **Diagrama de Casos de Uso Expandido - CU6**
+```plantuml
+@startuml
+left to right direction
 
-!["cu6"](./imgs/cu6.png)
+actor "Administrador (TI)" as Admin
+actor "Usuario Interno / Cliente" as UserClient
+actor "Supervisor de Inventario" as SupInv
 
-### **Actores**
+rectangle "ms-notifications :: CU6 - Notificaciones" {
 
-- **Administrador (TI)**: Responsable de gestionar el envío de correos de credenciales de acceso.
-- **Usuario Interno / Cliente**: Responsable de gestionar la confirmación de cuenta, la recuperación de contraseña y la confirmación de cambio de contraseña.
-- **Supervisor de Inventario**: Responsable de gestionar las notificaciones de bajo stock.
+  usecase "CU1.1 - Enviar Correo de\nCredenciales de Acceso" as CU61
+  usecase "CU1.2 - Enviar Correo de\nConfirmación de Cuenta" as CU62
+  usecase "CU1.3 - Enviar Correo de\nRecuperación de Contraseña" as CU63
+  usecase "CU1.4 - Enviar Confirmación\nde Cambio de Contraseña" as CU64
+  usecase "CU1.5 - Notificar Bajo Stock" as CU65
+  usecase "CU1.6 - Notificar Estado\nde Ticket" as CU66
+  usecase "CU1.7 - Notificar Confirmación\nde Pedido E-Commerce" as CU67
+  usecase "CU1.8 - Gestionar Plantillas\nde Correo" as UC_Templates
+}
+
+Admin -- CU61
+UserClient -- CU62
+UserClient -- CU63
+UserClient -- CU64
+SupInv -- CU65
+
+CU61 ..> UC_Templates : <<include>>
+CU62 ..> UC_Templates : <<include>>
+CU63 ..> UC_Templates : <<include>>
+CU64 ..> UC_Templates : <<include>>
+CU65 ..> UC_Templates : <<include>>
+CU66 ..> UC_Templates : <<include>>
+CU67 ..> UC_Templates : <<include>>
+@enduml
+```
+
+### Actores CU1
+
+- **Administrador (TI)**: Desencadena el envío de credenciales de acceso a nuevos empleados.
+- **Usuario Interno / Cliente**: Desencadenan confirmación de cuenta, recuperación y cambio de contraseña.
+- **Supervisor de Inventario**: Desencadena notificaciones de bajo stock.
+- **Sistema (eventos internos)**: Desencadena notificaciones de tickets y confirmaciones de e-commerce vía NATS.
 
 ---
