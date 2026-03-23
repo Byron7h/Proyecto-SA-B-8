@@ -121,7 +121,7 @@ jobs:
       run: |
         docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:v${{ steps.version.outputs.VERSION }}
 
-  ## Job para desplegar frontend en namespace DEV
+  ## Job para desplegar frontend en DEV
   deploy-dev:
     needs: docker
     if: github.ref == 'refs/heads/develop'
@@ -150,6 +150,47 @@ jobs:
       run: |
         kubectl rollout restart deployment/frontend -n pharmapp-dev
 
-    - name: Verificar despliegue
+    - name: Verificar despliegue DEV
       run: |
         kubectl rollout status deployment/frontend -n pharmapp-dev --timeout=120s
+
+  ## Job para desplegar frontend en PROD
+  deploy-prod:
+    needs: [ build, unit-tests ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar gcloud
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Configurar kubectl
+      run: |
+        gcloud container clusters get-credentials pharm-g8-cluster \
+          --zone us-central1-a \
+          --project ${{ secrets.GCP_PROJECT_ID }}
+
+    - name: Obtener version del ultimo release
+      id: version
+      run: |
+        VERSION=$(git describe --tags --abbrev=0)
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Desplegar frontend en PROD
+      run: |
+        kubectl set image deployment/frontend frontend=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+
+    - name: Verificar rolling update PROD
+      run: |
+        kubectl rollout status deployment/frontend -n pharmapp-prod --timeout=120s

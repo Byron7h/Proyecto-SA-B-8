@@ -246,7 +246,55 @@ jobs:
         kubectl rollout restart deployment/ms-production -n pharmapp-dev
         kubectl rollout restart deployment/ms-quality -n pharmapp-dev
 
-    - name: Verificar despliegue
+    - name: Verificar despliegue DEV
       run: |
         kubectl rollout status deployment/api-gateway -n pharmapp-dev --timeout=120s
         kubectl rollout status deployment/ms-users -n pharmapp-dev --timeout=120s
+
+  ## Job para desplegar en namespace PROD
+  deploy-prod:
+    needs: [ build, unit-tests ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar gcloud
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Configurar kubectl
+      run: |
+        gcloud container clusters get-credentials pharm-g8-cluster \
+          --zone us-central1-a \
+          --project ${{ secrets.GCP_PROJECT_ID }}
+
+    - name: Obtener version del ultimo release
+      id: version
+      run: |
+        VERSION=$(git describe --tags --abbrev=0)
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Desplegar version en PROD
+      run: |
+        kubectl set image deployment/api-gateway api-gateway=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/api-gateway:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-users ms-users=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-users:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-inventory ms-inventory=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-inventory:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-notifications ms-notifications=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-notifications:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-planning ms-planning=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-planning:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-production ms-production=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-production:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+        kubectl set image deployment/ms-quality ms-quality=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/ms-quality:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+
+    - name: Verificar rolling update PROD
+      run: |
+        kubectl rollout status deployment/api-gateway -n pharmapp-prod --timeout=120s
+        kubectl rollout status deployment/ms-users -n pharmapp-prod --timeout=120s
