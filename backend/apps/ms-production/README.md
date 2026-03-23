@@ -1,14 +1,21 @@
 # MS-PRODUCTION - PHARM USAC
 
-Microservicio de **Gestión de Producción** del sistema PHARM-USAC. Forma parte de la arquitectura de microservicios y se comunica a través de **NATS** con el API Gateway.
+Microservicio de Gestion de Produccion del sistema PHARM-USAC.
+Se comunica a traves de NATS con el API Gateway y otros microservicios.
+Base de datos propia en Neon (PostgreSQL).
+
+---
 
 ## Responsabilidades
 
-| Módulo | Perfil encargado | Descripción |
-|--------|-----------------|-------------|
-| Fórmulas | Supervisor de Producción | CRUD de fórmulas (soft delete) |
-| Lotes | Asistente de Planta | Crear, modificar, eliminar y finalizar lotes |
-| Órdenes | Supervisor de Producción | Iniciar y finalizar órdenes recibidas de Planificación |
+| Modulo   | Perfil encargado            | Descripcion                                  |
+|----------|-----------------------------|----------------------------------------------|
+| Formulas | Supervisor de Produccion    | CRUD de formulas (soft delete)               |
+| Lotes    | Asistente de Planta         | Crear, modificar, eliminar y finalizar lotes |
+| Ordenes  | Supervisor de Produccion    | Iniciar y finalizar ordenes de Planificacion |
+| Logs     | Administrador               | Historial de acciones realizadas             |
+
+---
 
 ## Estructura del proyecto
 
@@ -17,64 +24,67 @@ apps/ms-production/
 └── src/
     ├── formulas/
     │   ├── entities/
-    │   │   └── formula.entity.ts     # Tabla: formulas
+    │   │   └── formula.entity.ts
     │   ├── dto/
-    │   │   └── formula.dto.ts        # CreateFormulaDto, UpdateFormulaDto
-    │   ├── formulas.controller.ts    # Escucha mensajes NATS
-    │   ├── formulas.service.ts       # Lógica de negocio
+    │   │   └── formula.dto.ts
+    │   ├── formulas.controller.ts
+    │   ├── formulas.service.ts
     │   └── formulas.module.ts
     ├── lotes/
     │   ├── entities/
-    │   │   └── lote.entity.ts        # Tabla: lotes
+    │   │   └── lote.entity.ts
     │   ├── dto/
-    │   │   └── lote.dto.ts           # CreateLoteDto, UpdateLoteDto, FinalizarLoteDto
+    │   │   └── lote.dto.ts
     │   ├── lotes.controller.ts
     │   ├── lotes.service.ts
     │   └── lotes.module.ts
     ├── ordenes/
     │   ├── entities/
-    │   │   └── orden.entity.ts       # Tabla: ordenes_produccion
+    │   │   └── orden.entity.ts
     │   ├── ordenes.controller.ts
     │   ├── ordenes.service.ts
     │   └── ordenes.module.ts
-    ├── app.module.ts                 # Módulo raíz + configuración TypeORM/Neon
-    └── main.ts                      # Bootstrap del microservicio NATS
+    ├── logs/
+    │   ├── entities/
+    │   │   └── log.entity.ts
+    │   ├── logs.controller.ts
+    │   ├── logs.service.ts
+    │   └── logs.module.ts
+    ├── app.module.ts
+    └── main.ts
 ```
+
 ---
+
 ## Variables de entorno
 
-El archivo `.env` va en la **raíz del monorepo** (`backend/.env`), no dentro de `apps/ms-production/`.
+El archivo `.env` va en la raiz del monorepo (`backend/.env`), no dentro de `apps/ms-production/`.
 
 ```env
-# Connection string de Neon (PostgreSQL en la nube)
 DATABASE_URL=postgresql://user:pass@ep-xxxx.us-east-2.aws.neon.tech/pharm_produccion?sslmode=require
-
-# Servidor NATS
 NATS_URL=nats://localhost:4222
-
-# Entorno
 NODE_ENV=development
 ```
 
-> ¿Cómo obtener `DATABASE_URL`?  
-> neon.tech → tu proyecto → Connection Details → Connection string
+Como obtener DATABASE_URL:
+neon.tech -> tu proyecto -> Connection Details -> Connection string
 
 ---
 
-## Cómo correr el proyecto
+## Como correr el proyecto
 
-### 1. Levantar NATS (requerido)
+### 1. Levantar NATS
 
 ```bash
 docker run -d --name nats-server -p 4222:4222 -p 8222:8222 nats
 ```
 
-| Puerto | Uso |
-|--------|-----|
-| 4222 | Clientes (tu microservicio se conecta aquí) |
-| 8222 | Monitor web — ve a http://localhost:8222 para ver conexiones |
+| Puerto | Uso                                          |
+|--------|----------------------------------------------|
+| 4222   | Clientes - el microservicio se conecta aqui  |
+| 8222   | Monitor web -> http://localhost:8222          |
 
-### 2. Instalar dependencias (desde la raíz del monorepo)
+### 2. Instalar dependencias
 
 ```bash
 cd backend/
@@ -87,162 +97,241 @@ npm install
 # Desarrollo con hot-reload
 npm run start:dev ms-production
 
-# Producción
+# Produccion
 npm run build ms-production
 node dist/apps/ms-production/main
 ```
 
-### 4. Verificar que conectó bien
+### 4. Verificar que inicio correctamente
 
-Al iniciar deberías ver en consola:
+Al iniciar se debe ver en consola:
 ```
-Microservicio de Producción escuchando en NATS...
+[Nest] LOG [NestMicroservice] Nest microservice successfully started
 ```
 
-## Mensajes NATS (Contratos de API)
+### 5. Correr el script de pruebas
 
-Este microservicio **no expone HTTP**. Toda comunicación es a través de NATS.  
-El API Gateway es quien recibe HTTP y reenvía los mensajes al microservicio.
+Con NATS y ms-production ya corriendo, desde la raiz del monorepo:
 
-### Fórmulas
+```bash
+node test-ms-production.js
+```
 
-| Patrón (`cmd`) | Tipo | Payload | Respuesta |
-|----------------|------|---------|-----------|
-| `create_formula` | MessagePattern | `CreateFormulaDto` | `Formula` |
-| `get_all_formulas` | MessagePattern | — | `Formula[]` |
-| `get_active_formulas` | MessagePattern | — | `Formula[]` (solo Activas) |
-| `get_formula` | MessagePattern | `{ id: number }` | `Formula` |
-| `update_formula` | MessagePattern | `{ id, updateData: UpdateFormulaDto }` | `Formula` |
-| `delete_formula` | MessagePattern | `{ id: number }` | `{ message: string }` |
+---
 
-**CreateFormulaDto:**
+## Mensajes NATS - Contratos de API
+
+Este microservicio no expone HTTP. Toda comunicacion es via NATS.
+El API Gateway recibe HTTP del frontend y reenvía los mensajes al microservicio.
+
+Formato interno de NestJS con NATS:
+- Subject: pattern serializado como JSON -> `{"cmd":"create_formula"}`
+- Body: `{ pattern: { cmd }, data: payload, id: "uuid" }`
+
+---
+
+### Formulas
+
+| Pattern (cmd)       | Tipo           | Payload                          | Respuesta        |
+|---------------------|----------------|----------------------------------|------------------|
+| create_formula      | MessagePattern | CreateFormulaDto                 | Formula          |
+| get_all_formulas    | MessagePattern | -                                | Formula[]        |
+| get_active_formulas | MessagePattern | -                                | Formula[]        |
+| get_formula         | MessagePattern | { id: number }                   | Formula          |
+| update_formula      | MessagePattern | { id, updateData, usuarioId? }   | Formula          |
+| delete_formula      | MessagePattern | { id: number, usuarioId? }       | { message }      |
+
+**CreateFormulaDto**
 ```typescript
 {
-  nombre: string;       // max 100 chars
-  sigla: string;        // 2-20 chars, único. Ej: "AFC"
-  compuestos: string[]; // array de ingredientes
+  nombre: string;        // max 100 caracteres
+  sigla: string;         // 2-20 caracteres, unico. Ejemplo: "AFC"
+  compuestos: string[];  // array de ingredientes
   estado?: 'Activa' | 'Inactiva'; // default: 'Activa'
+  usuarioId?: number;    // ID del usuario, viene del JWT en el Gateway
 }
 ```
 
-**UpdateFormulaDto:** todos los campos son opcionales.
+**UpdateFormulaDto**: todos los campos son opcionales.
+
+Reglas de negocio:
+- Las formulas nunca se eliminan fisicamente. `delete_formula` cambia el estado a `Inactiva`.
+- `get_active_formulas` retorna solo formulas con estado `Activa`. Lo usa el modulo de lotes.
+- No se permiten dos formulas con la misma sigla.
 
 ---
 
 ### Lotes
 
-| Patrón (`cmd`) | Tipo | Payload | Respuesta |
-|----------------|------|---------|-----------|
-| `create_lote` | MessagePattern | `CreateLoteDto` | `Lote` |
-| `get_visible_lotes` | MessagePattern | — | `Lote[]` (Creado, Modificado, Rechazado) |
-| `get_all_lotes` | MessagePattern | — | `Lote[]` (todos) |
-| `get_lotes_by_estado` | MessagePattern | `{ estado: string }` | `Lote[]` |
-| `get_lote` | MessagePattern | `{ id: number }` | `Lote` |
-| `update_lote` | MessagePattern | `{ id, updateData: UpdateLoteDto }` | `Lote` |
-| `finalizar_lote` | MessagePattern | `{ id, dto: FinalizarLoteDto }` | `Lote` |
-| `delete_lote` | MessagePattern | `{ id: number }` | `{ message: string }` |
+| Pattern (cmd)       | Tipo           | Payload                          | Respuesta        |
+|---------------------|----------------|----------------------------------|------------------|
+| create_lote         | MessagePattern | CreateLoteDto                    | Lote             |
+| get_visible_lotes   | MessagePattern | -                                | Lote[]           |
+| get_all_lotes       | MessagePattern | -                                | Lote[]           |
+| get_lotes_by_estado | MessagePattern | { estado: string }               | Lote[]           |
+| get_lote            | MessagePattern | { id: number }                   | Lote             |
+| update_lote         | MessagePattern | { id, updateData, usuarioId? }   | Lote             |
+| finalizar_lote      | MessagePattern | { id, dto, usuarioId? }          | Lote             |
+| delete_lote         | MessagePattern | { id: number, usuarioId? }       | { message }      |
 
-**CreateLoteDto:**
+**CreateLoteDto**
 ```typescript
 {
   nombreProducto: string;
-  fechaCaducidad: string;  // ISO: "2027-12-31"
-  noOrden?: string;        // Ej: "PLN-01-2026"
+  fechaCaducidad: string;  // formato ISO: "2027-12-31"
+  noOrden?: string;        // ejemplo: "PLN-01-2026"
   cantidad: number;        // entero positivo
-  tipo: string;            // Ej: "Tableta", "Jarabe"
+  tipo: string;            // ejemplo: "Tableta", "Jarabe", "Capsula"
   formulaId: number;       // debe existir y estar Activa
+  usuarioId?: number;
 }
 ```
 
-**Correlativo generado automáticamente:** `SIGLA-ID-AÑO` → ejemplo: `AFC-01-2026`
-
-**Estados del lote:**
-
-```
-Creado → Modificado → Finalizado → (Control de Calidad)
-                 ↑
-            Rechazado (viene de Control de Calidad)
+**FinalizarLoteDto**
+```typescript
+{
+  comentario?: string;
+}
 ```
 
-> `get_visible_lotes` solo muestra: `Creado`, `Modificado`, `Rechazado`
+Correlativo generado automaticamente al crear: `SIGLA-ID-ANNO`
+Ejemplo: `PCT-01-2026`
+
+Estados del lote:
+```
+Creado -> Modificado -> Finalizado -> (ms-quality lo recibe via evento)
+             ^
+         Rechazado  (viene de ms-quality si no aprueba el analisis)
+```
+
+Reglas de negocio:
+- `get_visible_lotes` muestra solo estados: `Creado`, `Modificado`, `Rechazado`.
+- Al modificar un lote su estado cambia automaticamente a `Modificado`.
+- Al finalizar se emite el evento `lote_finalizado` hacia ms-quality.
+- No se puede crear un lote usando una formula `Inactiva`.
+- Los lotes se eliminan fisicamente (a diferencia de formulas).
+
+Evento emitido al finalizar un lote:
+```typescript
+// Subject: 'lote_finalizado'
+// ms-quality escucha con @EventPattern('lote_finalizado')
+{
+  loteId: number;
+  correlativo: string;
+  nombreProducto: string;
+  cantidad: number;
+  fechaCaducidad: Date;
+}
+```
 
 ---
 
-### Órdenes de Producción
+### Ordenes de Produccion
 
-| Patrón | Tipo | Payload | Respuesta |
-|--------|------|---------|-----------|
-| `orden_enviada_a_produccion` | **EventPattern** | `{ noOrden, descripcion, productoAProducir, fechaLimite }` | void |
-| `get_ordenes_produccion` | MessagePattern | — | `OrdenProduccion[]` |
-| `iniciar_orden_produccion` | MessagePattern | `{ id: number }` | `OrdenProduccion` |
-| `finalizar_orden_produccion` | MessagePattern | `{ id, noLote, comentario }` | `OrdenProduccion` |
+| Pattern                       | Tipo           | Payload                                          | Respuesta       |
+|-------------------------------|----------------|--------------------------------------------------|-----------------|
+| orden_enviada_a_produccion    | EventPattern   | { noOrden, descripcion, productoAProducir, fechaLimite } | void  |
+| get_ordenes_produccion        | MessagePattern | -                                                | OrdenProduccion[] |
+| iniciar_orden_produccion      | MessagePattern | { id, usuarioId? }                               | OrdenProduccion |
+| finalizar_orden_produccion    | MessagePattern | { id, noLote, comentario, usuarioId? }           | OrdenProduccion |
 
-**Estados de la orden:**
+Estados de la orden:
 ```
-Para producir → Produciendo → Finalizada
-                    ↓
-                Caducada (automático por Cron job cada minuto)
+Para producir -> Produciendo -> Finalizada
+     |
+     -> Caducada  (automatico, Cron job cada minuto)
 ```
 
-> Las órdenes caducadas se resaltan en **rojo** en el frontend (lógica del cliente).  
-> El Cron job marca automáticamente como `Caducada` toda orden cuya `fechaLimite` haya pasado.
+Reglas de negocio:
+- Las ordenes llegan desde ms-planning via el evento `orden_enviada_a_produccion`.
+- Un Cron job revisa cada minuto si alguna orden vencio su `fechaLimite` y la marca `Caducada`.
+- Las ordenes `Caducada` no aparecen en `get_ordenes_produccion`.
+- La recepcion de ordenes es idempotente: si llega la misma orden dos veces, no se duplica.
+
+---
+
+### Logs de Actividad
+
+| Pattern (cmd)        | Tipo           | Payload              | Respuesta  |
+|----------------------|----------------|----------------------|------------|
+| get_logs_produccion  | MessagePattern | -                    | Log[]      |
+| get_logs_by_modulo   | MessagePattern | { modulo: string }   | Log[]      |
+
+Valores validos para `modulo`: `FORMULAS`, `LOTES`, `ORDENES`
+
+Acciones registradas automaticamente:
+
+| Modulo   | Accion           | Cuando se registra                        |
+|----------|------------------|-------------------------------------------|
+| FORMULAS | CREAR_FORMULA    | Al crear una formula                      |
+| FORMULAS | MODIFICAR_FORMULA| Al modificar una formula                  |
+| FORMULAS | ELIMINAR_FORMULA | Al desactivar una formula (soft delete)   |
+| LOTES    | CREAR_LOTE       | Al crear un lote                          |
+| LOTES    | MODIFICAR_LOTE   | Al modificar un lote                      |
+| LOTES    | FINALIZAR_LOTE   | Al finalizar un lote                      |
+| LOTES    | ELIMINAR_LOTE    | Al eliminar un lote                       |
+| ORDENES  | INICIAR_ORDEN    | Al iniciar una orden de produccion        |
+| ORDENES  | FINALIZAR_ORDEN  | Al finalizar una orden de produccion      |
 
 ---
 
 ## Entidades de Base de Datos
 
-### `formulas`
+### formulas
 
-| Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `id` | SERIAL PK | Autoincremental |
-| `nombre` | VARCHAR(100) | Nombre de la fórmula |
-| `sigla` | VARCHAR(20) UNIQUE | Usada en el correlativo del lote |
-| `compuestos` | JSONB | Array de ingredientes |
-| `estado` | VARCHAR | `'Activa'` / `'Inactiva'` |
-| `fechaCreacion` | TIMESTAMP | Automático al crear |
+| Campo        | Tipo          | Descripcion                              |
+|--------------|---------------|------------------------------------------|
+| id           | SERIAL PK     | Autoincremental                          |
+| nombre       | VARCHAR(100)  | Nombre de la formula                     |
+| sigla        | VARCHAR(20)   | Unica. Usada en el correlativo del lote  |
+| compuestos   | JSONB         | Array de ingredientes                    |
+| estado       | VARCHAR       | 'Activa' / 'Inactiva'                    |
+| fechaCreacion| TIMESTAMP     | Se llena automaticamente al crear        |
 
-### `lotes`
+### lotes
 
-| Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `id` | SERIAL PK | Autoincremental |
-| `correlativo` | VARCHAR UNIQUE | Formato: `SIGLA-ID-AÑO` |
-| `nombreProducto` | VARCHAR(150) | |
-| `fechaCreacion` | TIMESTAMP | Automático |
-| `fechaCaducidad` | DATE | |
-| `noOrden` | VARCHAR(50) | Referencia a planificación |
-| `cantidad` | INTEGER | |
-| `tipo` | VARCHAR(50) | Tableta, Jarabe, etc. |
-| `estado` | VARCHAR | Creado / Modificado / Finalizado / Rechazado |
-| `formula_id` | FK → formulas | |
-| `comentario` | TEXT | Al finalizar o rechazar |
+| Campo          | Tipo         | Descripcion                                      |
+|----------------|--------------|--------------------------------------------------|
+| id             | SERIAL PK    | Autoincremental                                  |
+| correlativo    | VARCHAR      | Unico. Formato: SIGLA-ID-ANNO. Ej: PCT-01-2026   |
+| nombreProducto | VARCHAR(150) |                                                  |
+| fechaCreacion  | TIMESTAMP    | Se llena automaticamente al crear                |
+| fechaCaducidad | DATE         |                                                  |
+| noOrden        | VARCHAR(50)  | Referencia a planificacion. Ej: PLN-01-2026      |
+| cantidad       | INTEGER      |                                                  |
+| tipo           | VARCHAR(50)  | Tableta, Jarabe, Capsula, etc.                   |
+| estado         | VARCHAR      | Creado / Modificado / Finalizado / Rechazado     |
+| formula_id     | FK           | Referencia a la tabla formulas                   |
+| comentario     | TEXT         | Al finalizar o cuando Control de Calidad rechaza |
 
-### `ordenes_produccion`
+### ordenes_produccion
 
-| Campo | Tipo | Descripción |
-|-------|------|-------------|
-| `id` | SERIAL PK | |
-| `noOrden` | VARCHAR UNIQUE | Formato: `PLN-ID-AÑO` |
-| `descripcion` | TEXT | |
-| `productoAProducir` | VARCHAR(150) | |
-| `fechaCreacion` | TIMESTAMP | Automático |
-| `fechaLimite` | TIMESTAMP | Si vence → estado `Caducada` |
-| `estado` | VARCHAR | Para producir / Produciendo / Finalizada / Caducada |
-| `noLote` | VARCHAR | Se llena al finalizar |
-| `comentarioFinalizacion` | TEXT | |
+| Campo                  | Tipo         | Descripcion                                       |
+|------------------------|--------------|---------------------------------------------------|
+| id                     | SERIAL PK    |                                                   |
+| noOrden                | VARCHAR      | Unico. Formato: PLN-ID-ANNO. Ej: PLN-01-2026      |
+| descripcion            | TEXT         |                                                   |
+| productoAProducir      | VARCHAR(150) |                                                   |
+| fechaCreacion          | TIMESTAMP    | Se llena automaticamente al crear                 |
+| fechaLimite            | TIMESTAMP    | Si vence, el estado pasa a Caducada               |
+| estado                 | VARCHAR      | Para producir / Produciendo / Finalizada / Caducada |
+| noLote                 | VARCHAR      | Se llena al finalizar la orden                    |
+| comentarioFinalizacion | TEXT         |                                                   |
+
+### logs_produccion
+
+| Campo         | Tipo          | Descripcion                                        |
+|---------------|---------------|----------------------------------------------------|
+| id            | SERIAL PK     |                                                    |
+| usuarioId     | INTEGER       | ID del usuario que realizo la accion               |
+| usuarioNombre | VARCHAR       | Nombre del usuario                                 |
+| modulo        | VARCHAR       | FORMULAS / LOTES / ORDENES                         |
+| accion        | VARCHAR       | Ej: CREAR_FORMULA, FINALIZAR_LOTE                  |
+| descripcion   | TEXT          | Descripcion legible de la accion                   |
+| metadata      | JSONB         | Datos adicionales: ID del recurso, cambios, etc.   |
+| fechaAccion   | TIMESTAMP     | Se llena automaticamente al crear                  |
 
 ---
-
-## Reglas de negocio implementadas
-
-- Las fórmulas **nunca se eliminan físicamente** — soft delete (estado → `Inactiva`)
-- Al crear un lote, **no se pueden usar fórmulas inactivas**
-- El correlativo del lote se genera automáticamente: `SIGLA-ID-AÑO`
-- Al modificar un lote, su estado cambia automáticamente a `Modificado`
-- `get_visible_lotes` solo muestra lotes en estado `Creado`, `Modificado` o `Rechazado`
-- Las órdenes caducadas se marcan automáticamente cada minuto con un **Cron job**
-- Una orden caducada **no aparece** en la lista de órdenes activas
 
 ## Base de datos
 
