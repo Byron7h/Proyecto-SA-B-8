@@ -1,8 +1,3 @@
----
-title: CASOS DE USO — PHARM USAC.SA
-
----
-
 # Casos de uso por Microservicio — PHARM USAC.SA
 
 
