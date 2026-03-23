@@ -172,7 +172,7 @@ El proceso incluye:
 - Creación y gestión de pedidos de distribución
 - Seguimiento de envíos
 
-!["cu6"](/docs/imgs/cu6.PNG)
+!["cu6"](/docs/imgs/cu_1.PNG)
 
 ### Actores CU1
 
