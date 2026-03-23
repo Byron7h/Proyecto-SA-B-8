@@ -30,82 +30,8 @@ El proceso incluye:
 - Eliminación lógica de usuarios (inactivación)
 - Registro de actividad del usuario (logs)
 
-```plantuml
-@startuml
-left to right direction
 
-
-actor "Administrador (TI)" as Admin
-actor "Usuario Interno" as UserInt
-actor "Cliente" as Cliente
-
-rectangle  {
-  usecase "CU1.1 - Registrar Empleado" as CU11
-  usecase "CU1.2 - Registrar Cliente" as CU12
-  usecase "CU1.3 - Iniciar Sesión" as CU13
-  usecase "CU1.4 - Confirmar Correo" as CU14
-  usecase "CU1.5 - Cambiar Contraseña Inicial" as CU15
-  usecase "CU1.6 - Gestionar Perfil" as CU16
-  usecase "CU1.7 - Recuperar Contraseña" as CU17
-  usecase "CU1.8 - Consultar Usuarios" as CU18
-  usecase "CU1.9 - Inactivar Usuario" as CU19
-  usecase "CU1.10 - Reactivar Usuario" as CU110
-  usecase "CU1.11 - Consultar Logs de Actividad" as CU111
-  usecase "CU1.12 - Validar Roles y Permisos" as CU112
-
-  usecase "CU1.13 - Enviar Correo\n(via ms-notifications)" as UC_Email
-  usecase "CU1.14 - Generar Token JWT" as UC_JWT
-  usecase "CU1.15 - Validar Token" as UC_ValidateToken
-  usecase "CU1.16 - Registrar Actividad" as UC_Log
-}
-
-Admin -- CU11
-Cliente -- CU12
-
-UserInt -- CU13
-Cliente -- CU13
-
-UserInt -- CU14
-Cliente -- CU14
-
-UserInt -- CU15
-Cliente -- CU15
-
-UserInt -- CU16
-Cliente -- CU16
-
-UserInt -- CU17
-Cliente -- CU17
-
-Admin -- CU18
-Admin -- CU19
-Admin -- CU110
-Admin -- CU111
-
-CU11 ..> UC_Email : <<include>>
-CU11 ..> UC_Log : <<include>>
-
-CU12 ..> UC_Email : <<include>>
-CU12 ..> UC_Log : <<include>>
-
-CU13 ..> UC_JWT : <<include>>
-CU13 ..> CU112 : <<include>>
-CU13 ..> UC_Log : <<include>>
-
-CU14 ..> UC_ValidateToken : <<include>>
-CU14 ..> UC_Log : <<include>>
-
-CU15 ..> UC_Log : <<include>>
-CU16 ..> UC_Log : <<include>>
-
-CU17 ..> UC_Email : <<include>>
-CU17 ..> UC_ValidateToken : <<include>>
-CU17 ..> UC_Log : <<include>>
-
-CU19 ..> UC_Log : <<include>>
-CU110 ..> UC_Log : <<include>>
-@enduml
-```
+!["CU1"](/docs/imgs/cu1.png)
 
 ### Actores CU1
 
@@ -129,53 +55,8 @@ El proceso incluye:
 - Registro de historial de cambios
 - Notificaciones automáticas al actualizar estado
 
+!["CU2"](/docs/imgs/cu2.png)
 
-```plantuml
-@startuml
-left to right direction
-
-actor "Administrador (TI)" as Admin
-actor "Usuario Interno" as UserInt
-actor "Cliente" as Cliente
-
-rectangle  {
-
-  usecase "CU2.1 - Crear Ticket" as CU71
-  usecase "CU2.2 - Consultar Tickets\nPropios" as CU72
-  usecase "CU2.3 - Asignar Ticket\na Responsable" as CU73
-  usecase "CU2.4 - Actualizar Estado\nde Ticket" as CU74
-  usecase "CU2.5 - Agregar Comentario\na Ticket" as CU75
-  usecase "CU2.6 - Cerrar Ticket" as CU76
-  usecase "CU2.7 - Consultar Todos\nlos Tickets" as CU77
-  usecase "CU2.8 - Filtrar Tickets\npor Criterio" as CU78
-
-  usecase "CU2.9 - Notificar Cambio\nde Estado" as UC_NotifyTicket
-  usecase "CU2.10 - Registrar Historial\nde Cambios" as UC_HistTicket
-}
-
-UserInt -- CU71
-Cliente -- CU71
-
-UserInt -- CU72
-Cliente -- CU72
-
-Admin -- CU73
-Admin -- CU77
-Admin -- CU78
-
-UserInt -- CU74
-UserInt -- CU75
-UserInt -- CU76
-
-CU71 ..> UC_HistTicket : <<include>>
-CU73 ..> UC_NotifyTicket : <<include>>
-CU73 ..> UC_HistTicket : <<include>>
-CU74 ..> UC_NotifyTicket : <<include>>
-CU74 ..> UC_HistTicket : <<include>>
-CU76 ..> UC_NotifyTicket : <<include>>
-CU76 ..> UC_HistTicket : <<include>>
-@enduml
-```
 
 ### Actores CU2
 
@@ -205,56 +86,7 @@ El proceso incluye:
 - Control de estados de producción
 - Registro de actividad del área
 
-
-```plantuml
-@startuml
-left to right direction
-
-actor "Supervisor de Producción" as SupProd
-actor "Asistente de Planta de Producción" as AstProd
-actor "Administrador (TI)" as Admin
-
-rectangle {
-
-  usecase "CU1.1 - Listar Órdenes\nde Producción" as CU21
-  usecase "CU1.2 - Iniciar Orden" as CU22
-  usecase "CU1.3 - Finalizar Orden" as CU23
-  usecase "CU1.4 - Crear Lote" as CU24
-  usecase "CU1.5 - Modificar Lote" as CU25
-  usecase "CU1.6 - Finalizar Lote" as CU26
-  usecase "CU1.7 - Eliminar Lote" as CU27
-  usecase "CU1.8 - Crear Fórmula" as CU28
-  usecase "CU1.9 - Modificar Fórmula" as CU29
-  usecase "CU1.10 - Inactivar Fórmula" as CU210
-  usecase "CU1.11 - Consultar Logs\nde Producción" as CU211
-
-  usecase "CU1.12 - Registrar Actividad" as UC_LogProd
-}
-
-SupProd -- CU21
-SupProd -- CU22
-SupProd -- CU23
-SupProd -- CU26
-SupProd -- CU28
-SupProd -- CU29
-SupProd -- CU210
-Admin -- CU211
-
-AstProd -- CU24
-AstProd -- CU25
-AstProd -- CU27
-
-CU22 ..> UC_LogProd : <<include>>
-CU23 ..> UC_LogProd : <<include>>
-CU24 ..> UC_LogProd : <<include>>
-CU25 ..> UC_LogProd : <<include>>
-CU26 ..> UC_LogProd : <<include>>
-CU27 ..> UC_LogProd : <<include>>
-CU28 ..> UC_LogProd : <<include>>
-CU29 ..> UC_LogProd : <<include>>
-CU210 ..> UC_LogProd : <<include>>
-@enduml
-```
+!["cu3"](/docs/imgs/cu3.PNG)
 
 ### Actores CU1
 
@@ -283,38 +115,8 @@ El proceso incluye:
 - Aprobación o rechazo de lotes
 - Liberación de lotes para inventario
 
-```plantuml
-@startuml
-left to right direction
 
-
-actor "Supervisor de Control de Calidad" as SupQC
-actor "Operador de Control de Calidad" as OpQC
-actor "Administrador (TI)" as Admin
-
-rectangle  {
-
-  usecase "CU1.1 - Listar Lotes Finalizados" as CU31
-  usecase "CU1.2 - Asignar Análisis" as CU32
-  usecase "CU1.3 - Realizar Análisis" as CU33
-  usecase "CU1.4 - Liberar Lote" as CU34
-  usecase "CU1.5 - Consultar Logs de Calidad" as CU35
-  usecase "CU1.6 - Aprobar/Rechazar Lote" as UC_Document
-  usecase "CU1.7 - Registrar Actividad" as UC_LogQC
-}
-
-SupQC -- CU31
-SupQC -- CU32
-SupQC -- CU34
-Admin -- CU35
-OpQC -- CU33
-
-CU32 ..> UC_LogQC : <<include>>
-CU33 ..> UC_Document : <<include>>
-CU33 ..> UC_LogQC : <<include>>
-CU34 ..> UC_LogQC : <<include>>
-@enduml
-```
+!["cu4"](/docs/imgs/cu4.PNG)
 
 ### Actores CU1
 
@@ -343,45 +145,8 @@ El proceso incluye:
 - Gestión de órdenes caducadas
 - Regeneración de órdenes eliminadas
 
-```plantuml
-@startuml
-left to right direction
 
-
-actor "Jefe de Planificación" as JefePlan
-actor "Asistente de Planificación" as AstPlan
-actor "Administrador (TI)" as Admin
-
-rectangle {
-
-  usecase "CU1.1 - Crear Orden\nde Producción" as CU41
-  usecase "CU1.2 - Modificar Orden" as CU42
-  usecase "CU1.3 - Enviar Orden\na Producción" as CU43
-  usecase "CU1.4 - Listar Órdenes\nCaducadas" as CU44
-  usecase "CU1.5 - Generar Nueva Orden" as CU45
-  usecase "CU1.6 - Eliminar Orden\nCaducada" as CU46
-  usecase "CU1.7 - Consultar Logs\nde Planificación" as CU47
-  usecase "CU1.8 - Generar Número\nde Orden" as UC_NumOrden
-  usecase "CU1.9 - Registrar Actividad" as UC_LogPlan
-}
-
-JefePlan -- CU41
-JefePlan -- CU42
-JefePlan -- CU43
-Admin -- CU47
-AstPlan -- CU44
-AstPlan -- CU45
-AstPlan -- CU46
-
-CU41 ..> UC_NumOrden : <<include>>
-CU41 ..> UC_LogPlan : <<include>>
-CU42 ..> UC_LogPlan : <<include>>
-CU43 ..> UC_LogPlan : <<include>>
-CU45 ..> UC_NumOrden : <<include>>
-CU45 ..> UC_LogPlan : <<include>>
-CU46 ..> UC_LogPlan : <<include>>
-@enduml
-```
+!["cu5"](/docs/imgs/cu5.PNG)
 
 ### Actores CU1
 
@@ -412,46 +177,7 @@ El proceso incluye:
 - Creación y gestión de pedidos de distribución
 - Seguimiento de envíos
 
-```plantuml
-@startuml
-left to right direction
-
-actor "Supervisor de Inventario" as SupInv
-actor "Operador de Inventario" as OpInv
-actor "Administrador (TI)" as Admin
-
-rectangle "ms-inventory-ecommerce :: CU5 - Inventario y Distribución" {
-
-  usecase "CU1.1 - Listar Lotes Liberados" as CU51
-  usecase "CU1.2 - Trasladar Lote\na Inventario" as CU52
-  usecase "CU1.3 - Consultar Stock General" as CU53
-  usecase "CU1.4 - Notificar Bajo Stock\n(via ms-notifications)" as CU54
-  usecase "CU1.5 - Crear Pedido" as CU55
-  usecase "CU1.6 - Enviar Pedido" as CU56
-  usecase "CU1.7 - Finalizar Pedido" as CU57
-  usecase "CU1.8 - Consultar Logs\nde Inventario" as CU58
-  usecase "CU1.9 - Actualizar Inventario" as UC_UpdateInv
-  usecase "CU1.10 - Registrar Actividad" as UC_LogInv
-}
-
-SupInv -- CU51
-SupInv -- CU52
-SupInv -- CU53
-Admin -- CU58
-OpInv -- CU55
-OpInv -- CU56
-OpInv -- CU57
-
-CU53 <.. CU54 : <<extend>>
-CU52 ..> UC_UpdateInv : <<include>>
-CU52 ..> UC_LogInv : <<include>>
-CU54 ..> UC_LogInv : <<include>>
-CU55 ..> UC_UpdateInv : <<include>>
-CU55 ..> UC_LogInv : <<include>>
-CU56 ..> UC_LogInv : <<include>>
-CU57 ..> UC_LogInv : <<include>>
-@enduml
-```
+!["cu6"](/docs/imgs/cu6.PNG)
 
 ### Actores CU1
 
@@ -478,42 +204,7 @@ El proceso incluye:
 - Actualización de stock en tiempo real al confirmar compra
 
 
-```plantuml
-@startuml
-left to right direction
-
-
-actor "Cliente" as Cliente
-actor "Operador de Inventario" as OpInv
-
-rectangle  {
-
-  usecase "CU2.1 - Consultar\nCatálogo de Productos" as CU81
-  usecase "CU2.2 - Agregar Producto\nal Carrito" as CU82
-  usecase "CU2.3 - Gestionar\nCarrito de Compras" as CU83
-  usecase "CU2.4 - Aplicar Descuento\npor Volumen" as CU84
-  usecase "CU2.5 - Procesar Pago\n(Pasarela de Pago)" as CU85
-  usecase "CU2.6 - Generar Pedido\nen Inventario" as CU86
-  usecase "CU2.7 - Consultar Historial\nde Pedidos" as CU87
-  usecase "CU2.8 - Confirmar Pedido" as CU88
-  usecase "CU2.9 - Actualizar Stock\nen Tiempo Real" as UC_StockUpdate
-}
-
-Cliente -- CU81
-Cliente -- CU82
-Cliente -- CU83
-Cliente -- CU85
-Cliente -- CU87
-
-OpInv -- CU86
-
-CU82 ..> CU83 : <<include>>
-CU83 ..> CU84 : <<extend>>
-CU85 ..> CU86 : <<include>>
-CU85 ..> CU88 : <<include>>
-CU86 ..> UC_StockUpdate : <<include>>
-@enduml
-```
+!["cu7"](/docs/imgs/cu7.PNG)
 
 ### Actores CU2
 
@@ -544,41 +235,8 @@ El proceso incluye:
 - Notificación Confirmación de Pedido E-Commerce
 - Notificación Estado de Ticket
 
-```plantuml
-@startuml
-left to right direction
 
-actor "Administrador (TI)" as Admin
-actor "Usuario Interno / Cliente" as UserClient
-actor "Supervisor de Inventario" as SupInv
-
-rectangle "ms-notifications :: CU6 - Notificaciones" {
-
-  usecase "CU1.1 - Enviar Correo de\nCredenciales de Acceso" as CU61
-  usecase "CU1.2 - Enviar Correo de\nConfirmación de Cuenta" as CU62
-  usecase "CU1.3 - Enviar Correo de\nRecuperación de Contraseña" as CU63
-  usecase "CU1.4 - Enviar Confirmación\nde Cambio de Contraseña" as CU64
-  usecase "CU1.5 - Notificar Bajo Stock" as CU65
-  usecase "CU1.6 - Notificar Estado\nde Ticket" as CU66
-  usecase "CU1.7 - Notificar Confirmación\nde Pedido E-Commerce" as CU67
-  usecase "CU1.8 - Gestionar Plantillas\nde Correo" as UC_Templates
-}
-
-Admin -- CU61
-UserClient -- CU62
-UserClient -- CU63
-UserClient -- CU64
-SupInv -- CU65
-
-CU61 ..> UC_Templates : <<include>>
-CU62 ..> UC_Templates : <<include>>
-CU63 ..> UC_Templates : <<include>>
-CU64 ..> UC_Templates : <<include>>
-CU65 ..> UC_Templates : <<include>>
-CU66 ..> UC_Templates : <<include>>
-CU67 ..> UC_Templates : <<include>>
-@enduml
-```
+!["cu8"](/docs/imgs/cu8.PNG)
 
 ### Actores CU1
 
