@@ -55,7 +55,7 @@ export class OrdenProduccion {
   estado: string;
 
   // Se llena al finalizar la orden
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 80, nullable: true })
   noLote: string | null;
 
   @Column({ type: 'text', nullable: true })

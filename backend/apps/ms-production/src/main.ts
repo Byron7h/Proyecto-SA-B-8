@@ -14,6 +14,11 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { ValidationPipe } from '@nestjs/common';
 import { RpcHttpExceptionFilter } from './common/filters/rpc-http-exception.filter';
 
+const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
+  .split(',')
+  .map((server) => server.trim())
+  .filter(Boolean);
+
 async function bootstrap() {
   /**
    * createMicroservice: crea la app como microservicio (no como servidor HTTP)
@@ -26,7 +31,7 @@ async function bootstrap() {
     {
       transport: Transport.NATS,
       options: {
-        servers: [process.env.NATS_SERVERS || 'nats://localhost:4222'],
+        servers: natsServers,
       },
     },
   );
