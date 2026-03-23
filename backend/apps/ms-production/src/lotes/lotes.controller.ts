@@ -1,8 +1,3 @@
-/**
- * LOTES CONTROLLER
- * Escucha mensajes NATS del API Gateway para gestionar lotes.
- */
-
 import { Controller } from '@nestjs/common';
 import { MessagePattern, EventPattern, Payload } from '@nestjs/microservices';
 import { LotesService } from './lotes.service';
@@ -102,7 +97,7 @@ export class LotesController {
   }
 
   /**
-   * Esccucha el evento de aprobación emitido por ms-quality
+   * Escucha el evento de aprobación emitido por ms-quality
    * Cambia el estado del lote a "Aprobado"
    */
   @EventPattern('production.batches.approved.receive')

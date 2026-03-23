@@ -33,3 +33,11 @@ coverage/
 !eslint.config.mjs
 !nest-cli.json
 !test-ms-production.js
+!frontend/src/test/*.js
+!frontend/src/test/*.jsx
+qodana.sarif.json
+
+
+**/.qodana/**
+!backend/.qodana/
+
