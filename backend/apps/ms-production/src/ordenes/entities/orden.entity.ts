@@ -56,8 +56,8 @@ export class OrdenProduccion {
 
   // Se llena al finalizar la orden
   @Column({ nullable: true })
-  noLote: string;
+  noLote: string | null;
 
   @Column({ type: 'text', nullable: true })
-  comentarioFinalizacion: string;
+  comentarioFinalizacion: string | null;
 }

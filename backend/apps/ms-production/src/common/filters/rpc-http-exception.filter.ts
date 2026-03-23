@@ -1,9 +1,14 @@
-import { ArgumentsHost, Catch, HttpException, HttpStatus } from '@nestjs/common';
-import { RpcExceptionFilter } from '@nestjs/microservices';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { Observable, throwError } from 'rxjs';
 
 @Catch()
-export class RpcHttpExceptionFilter implements RpcExceptionFilter {
+export class RpcHttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, _host: ArgumentsHost): Observable<never> {
     if (exception instanceof HttpException) {
       const statusCode = exception.getStatus();

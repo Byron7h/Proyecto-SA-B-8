@@ -77,7 +77,7 @@ export class OrdenesService {
   }
 
   // ─── LISTAR ÓRDENES "Para producir" y "Produciendo" ────────────────────────
-  async findParaProducir(): Promise<Array<OrdenProduccion & { estadoLoteActual?: string }>> {
+  async findParaProducir(): Promise<Array<OrdenProduccion & { estadoLoteActual?: string | null }>> {
     // Primero marcar las caducadas (por si el cron no corrió aún)
     await this.marcarCaducadas();
 
