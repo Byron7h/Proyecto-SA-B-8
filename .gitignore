@@ -41,3 +41,6 @@ qodana.sarif.json
 **/.qodana/**
 !backend/.qodana/
 !backend/.qodana/qodana.sarif.json
+
+
+deploy-gke.ps1
