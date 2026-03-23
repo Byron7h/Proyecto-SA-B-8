@@ -89,11 +89,16 @@ export class LotesController {
     @Payload()
     data: {
       batchId: number;
-      batchNumber: string;
-      reason: string;
+      batchNumber?: string;
+      reason?: string;
+      performedBy?: number;
     },
   ) {
-    return this.lotesService.rejectFromQuality(data);
+    return this.lotesService.rejectFromQuality({
+      batchId: data.batchId,
+      batchNumber: data.batchNumber ?? `BATCH-${data.batchId}`,
+      reason: data.reason ?? 'Rechazado por Control de Calidad',
+    });
   }
 
   /**
