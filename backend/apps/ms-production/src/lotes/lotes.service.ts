@@ -26,12 +26,16 @@ import { Lote } from './entities/lote.entity';
 import { CreateLoteDto, UpdateLoteDto, FinalizarLoteDto } from './dto/lote.dto';
 import { FormulasService } from '../formulas/formulas.service';
 import { LogsService } from '../log/logs.service';
+import { OrdenProduccion } from '../ordenes/entities/orden.entity';
 
 @Injectable()
 export class LotesService {
   constructor(
     @InjectRepository(Lote)
     private readonly loteRepository: Repository<Lote>,
+
+    @InjectRepository(OrdenProduccion)
+    private readonly ordenRepository: Repository<OrdenProduccion>,
 
     // Inyectamos FormulasService para verificar que la fórmula exista y esté activa
     private readonly formulasService: FormulasService,
@@ -44,12 +48,57 @@ export class LotesService {
     @Inject('NATS_SERVICE') private readonly natsClient: ClientProxy,
   ) {}
 
+  private validarFechaCaducidadNoVencida(fechaCaducidad: string | Date): void {
+    const fecha = new Date(fechaCaducidad);
+    if (Number.isNaN(fecha.getTime())) {
+      throw new BadRequestException('La fecha de caducidad no es valida');
+    }
+
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    fecha.setHours(0, 0, 0, 0);
+
+    if (fecha < hoy) {
+      throw new BadRequestException(
+        'La fecha de caducidad no puede ser anterior a hoy',
+      );
+    }
+  }
+
   // ─── CREAR LOTE ─────────────────────────────────────────────────────────────
   async create(
     createLoteDto: CreateLoteDto,
     usuarioId?: number,
+    usuarioNombre?: string,
   ): Promise<Lote> {
+    this.validarFechaCaducidadNoVencida(createLoteDto.fechaCaducidad);
+
     const formula = await this.formulasService.findOne(createLoteDto.formulaId);
+
+    let ordenAsociada: OrdenProduccion | null = null;
+    const noOrdenNormalizado = createLoteDto.noOrden?.trim();
+
+    if (noOrdenNormalizado) {
+      ordenAsociada = await this.ordenRepository.findOne({
+        where: { noOrden: noOrdenNormalizado },
+      });
+
+      if (!ordenAsociada) {
+        throw new BadRequestException(
+          `La orden "${noOrdenNormalizado}" no existe en produccion`,
+        );
+      }
+
+      if (ordenAsociada.estado === 'Caducada' || ordenAsociada.estado === 'Finalizada') {
+        throw new BadRequestException(
+          `La orden "${noOrdenNormalizado}" no permite nuevos lotes por su estado actual`,
+        );
+      }
+
+      // Nota: Se permite N lotes por 1 orden (relación N a 1)
+      // No hay restricción de "orden ya tiene un lote"
+      // Cada lote es un intento independiente de producción
+    }
 
     // Regla: no se pueden usar fórmulas inactivas
     if (formula.estado === 'Inactiva') {
@@ -76,9 +125,18 @@ export class LotesService {
 
     const saved = await this.loteRepository.save(loteSaved);
 
+    if (ordenAsociada) {
+      ordenAsociada.noLote = saved.correlativo;
+      if (ordenAsociada.estado === 'Para producir') {
+        ordenAsociada.estado = 'Produciendo';
+      }
+      await this.ordenRepository.save(ordenAsociada);
+    }
+
     // Registrar la creación del lote
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'LOTES',
       accion: 'CREAR_LOTE',
       descripcion: `Se creó el lote "${saved.correlativo}" para el producto "${saved.nombreProducto}"`,
@@ -131,8 +189,19 @@ export class LotesService {
     id: number,
     updateLoteDto: UpdateLoteDto,
     usuarioId?: number,
+    usuarioNombre?: string,
   ): Promise<Lote> {
     const lote = await this.findOne(id);
+
+    if (lote.estado === 'Rechazado') {
+      throw new BadRequestException(
+        'Este lote fue rechazado por calidad. Debes crear un NUEVO lote desde la orden.',
+      );
+    }
+
+    if (updateLoteDto.fechaCaducidad) {
+      this.validarFechaCaducidadNoVencida(updateLoteDto.fechaCaducidad);
+    }
 
     // Si cambian la fórmula, validar que la nueva exista y esté activa
     if (updateLoteDto.formulaId && updateLoteDto.formulaId !== lote.formulaId) {
@@ -161,6 +230,7 @@ export class LotesService {
     // Registrar qué se modificó y quién lo hizo
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'LOTES',
       accion: 'MODIFICAR_LOTE',
       descripcion: `Se modificó el lote "${saved.correlativo}"`,
@@ -175,8 +245,15 @@ export class LotesService {
     id: number,
     dto: FinalizarLoteDto,
     usuarioId?: number,
+    usuarioNombre?: string,
   ): Promise<Lote> {
     const lote = await this.findOne(id);
+
+    if (lote.estado === 'Rechazado') {
+      throw new BadRequestException(
+        'No se puede volver a finalizar un lote rechazado. Crea un nuevo lote para la orden.',
+      );
+    }
 
     lote.estado = 'Finalizado';
     if (dto.comentario) lote.comentario = dto.comentario;
@@ -198,6 +275,7 @@ export class LotesService {
 
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'LOTES',
       accion: 'FINALIZAR_LOTE',
       descripcion: `Lote "${saved.correlativo}" finalizado y notificado a Control de Calidad`,
@@ -208,7 +286,11 @@ export class LotesService {
   }
 
   // ─── ELIMINAR LOTE ──────────────────────────────────────────────────────────
-  async remove(id: number, usuarioId?: number): Promise<{ message: string }> {
+  async remove(
+    id: number,
+    usuarioId?: number,
+    usuarioNombre?: string,
+  ): Promise<{ message: string }> {
     const lote = await this.findOne(id);
 
     // A diferencia de fórmulas, los lotes SÍ se eliminan físicamente
@@ -217,6 +299,7 @@ export class LotesService {
     // Registrar la eliminación con el correlativo para trazabilidad
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'LOTES',
       accion: 'ELIMINAR_LOTE',
       descripcion: `Se eliminó el lote "${lote.correlativo}"`,
@@ -226,35 +309,83 @@ export class LotesService {
     return { message: `Lote ${lote.correlativo} eliminado` };
   }
 
-  // ─── RECHAZAR LOTE (desde Control de Calidad) ──────────────────────────────
-  async rejectBatch(
-    batchId: number,
-    reason?: string,
-    performedBy?: number,
-  ): Promise<Lote> {
-    const lote = await this.findOne(batchId);
+  // ─── RECHAZO DESDE CONTROL DE CALIDAD ───────────────────────────────────────
+  /**
+   * Evento emitido por ms-quality cuando rechaza un lote durante el análisis.
+   * Cambia el estado del lote a "Rechazado" y devuelve la orden a "Para producir"
+   * para que el Asistente pueda crear un NUEVO lote (intento de producción diferente).
+   *
+   * Flujo:
+   * - Lote rechazado → estado "Rechazado"
+   * - Orden vuelve a "Para producir" (permite crear nuevo lote)
+   * - El Asistente crea Lote 2, y el ciclo reinicia
+   */
+  async rejectFromQuality(data: {
+    batchId: number;
+    batchNumber: string;
+    reason: string;
+  }): Promise<{ lote: Lote; orden: OrdenProduccion }> {
+    const lote = await this.findOne(data.batchId);
 
-    // Solo cambiar estado si aún no ha sido rechazado
-    if (lote.estado === 'Rechazado') {
-      throw new BadRequestException(
-        `El lote "${lote.correlativo}" ya fue rechazado`,
-      );
+    // El lote está en "Analizando" cuando llega este evento
+    // Lo cambiamos a "Rechazado" guardando el motivo
+    lote.estado = 'Rechazado';
+    lote.comentario = data.reason;
+    const loteSaved = await this.loteRepository.save(lote);
+
+    // Buscar la orden asociada y devolverla a "Para producir"
+    // Esto permite al Asistente crear un nuevo lote sin esperar a supervisor
+    let ordenAsociada: OrdenProduccion | null = null;
+    if (lote.noOrden) {
+      ordenAsociada = await this.ordenRepository.findOne({
+        where: { noOrden: lote.noOrden },
+      });
+      if (ordenAsociada) {
+        ordenAsociada.estado = 'Para producir';
+        await this.ordenRepository.save(ordenAsociada);
+      }
     }
 
-    lote.estado = 'Rechazado';
-    if (reason) {
-      lote.comentario = reason;
+    // Registrar el rechazo para auditoría
+    await this.logsService.registrar({
+      modulo: 'LOTES',
+      accion: 'LOTE_RECHAZADO_CALIDAD',
+      descripcion: `Lote "${loteSaved.correlativo}" rechazado por Control de Calidad: ${data.reason}. Orden "${lote.noOrden}" devuelta a "Para producir" y mantiene el lote asociado hasta reinicio manual.`,
+      metadata: {
+        loteId: loteSaved.id,
+        correlativo: loteSaved.correlativo,
+        noOrden: lote.noOrden,
+        razonRechazo: data.reason,
+      },
+    });
+
+    return { lote: loteSaved, orden: ordenAsociada || {} as OrdenProduccion };
+  }
+
+  // ─── APROBACIÓN DESDE CONTROL DE CALIDAD ────────────────────────────────────
+  async approveFromQuality(data: {
+    batchId: number;
+    batchNumber: string;
+    note?: string;
+  }): Promise<Lote> {
+    const lote = await this.findOne(data.batchId);
+
+    lote.estado = 'Aprobado';
+    if (data.note) {
+      lote.comentario = data.note;
     }
 
     const saved = await this.loteRepository.save(lote);
 
-    // Registrar el rechazo para auditoría
     await this.logsService.registrar({
-      usuarioId: performedBy,
       modulo: 'LOTES',
-      accion: 'RECHAZAR_LOTE',
-      descripcion: `Lote "${saved.correlativo}" rechazado por Control de Calidad. Razón: ${reason || 'No especificada'}`,
-      metadata: { loteId: batchId, correlativo: saved.correlativo, reason },
+      accion: 'LOTE_APROBADO_CALIDAD',
+      descripcion: `Lote "${saved.correlativo}" aprobado por Control de Calidad`,
+      metadata: {
+        loteId: saved.id,
+        correlativo: saved.correlativo,
+        noOrden: saved.noOrden,
+      },
     });
 
     return saved;

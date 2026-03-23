@@ -45,6 +45,7 @@ npm run start:dev:ms-planning
 npm run start:dev:ms-quality
 npm run start:dev:ms-inventory
 npm run start:dev:ms-notifications
+npm run start:dev ms-production
 ```
 
 5. Para ms-production (sin script dedicado):

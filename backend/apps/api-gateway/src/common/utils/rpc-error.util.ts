@@ -4,7 +4,7 @@ type RpcErrorResponse = {
   statusCode?: number;
   status?: number;
   code?: number;
-  message?: string;
+  message?: string | string[];
 };
 
 type RpcErrorShape = {
@@ -28,6 +28,21 @@ function parseMessageAsObject(message: unknown): RpcErrorResponse | null {
   } catch {
     return null;
   }
+}
+
+function normalizeMessage(message: unknown): string | undefined {
+  if (typeof message === 'string') {
+    return message;
+  }
+
+  if (Array.isArray(message)) {
+    const items = message.filter(
+      (item): item is string => typeof item === 'string' && item.trim().length > 0,
+    );
+    return items.length ? items.join(', ') : undefined;
+  }
+
+  return undefined;
 }
 
 function pickStatusCode(error: RpcErrorShape): number {
@@ -69,15 +84,17 @@ function pickMessage(error: RpcErrorShape, fallbackMessage: string): string {
     error?.error?.message,
     error?.cause?.message,
     parsedMessage?.message,
-    typeof error?.message === 'object'
-      ? error.message?.message
-      : error?.message,
+    typeof error?.message === 'object' ? error.message?.message : error?.message,
   ];
 
-  return (
-    candidates.find((candidate) => typeof candidate === 'string') ??
-    fallbackMessage
-  );
+  for (const candidate of candidates) {
+    const normalized = normalizeMessage(candidate);
+    if (normalized) {
+      return normalized;
+    }
+  }
+
+  return fallbackMessage;
 }
 
 export function mapRpcError(

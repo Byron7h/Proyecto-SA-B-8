@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { productionApi } from '../../api/production';
 import { useAuth } from '../../context/useAuth';
 import { ROLE_NAME } from '../../constants/roles';
@@ -18,11 +19,17 @@ const INITIAL_FORM = {
   formulaId: '',
 };
 
+const TIPO_OPTIONS = ['Tableta', 'Capsula', 'Jarabe', 'Inyectable', 'Suspension', 'Crema'];
+
+const getTodayISO = () => new Date().toISOString().split('T')[0];
+
 export default function ProductionLotes() {
+  const location = useLocation();
   const { user } = useAuth();
   const isSupervisor = user?.rol === ROLE_NAME.SUPERVISOR_PRODUCTION || user?.rol === ROLE_NAME.ADMIN;
   const [lotes, setLotes] = useState([]);
   const [formulas, setFormulas] = useState([]);
+  const [ordenesDisponibles, setOrdenesDisponibles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -35,6 +42,7 @@ export default function ProductionLotes() {
   const [modalEliminar, setModalEliminar] = useState(null);
   const [modalFinalizar, setModalFinalizar] = useState(null);
   const [comentarioFinalizar, setComentarioFinalizar] = useState('');
+  const [modalFinalizarError, setModalFinalizarError] = useState(null);
 
   const cargarFormulas = useCallback(async () => {
     try {
@@ -60,10 +68,28 @@ export default function ProductionLotes() {
     }
   }, []);
 
+  const cargarOrdenesDisponibles = useCallback(async () => {
+    try {
+      const { data } = await productionApi.obtenerOrdenesDisponiblesParaLote();
+      setOrdenesDisponibles(Array.isArray(data) ? data : data?.data || []);
+    } catch {
+      setOrdenesDisponibles([]);
+    }
+  }, []);
+
   useEffect(() => {
     cargarFormulas();
     cargarLotes(mostrarTodos);
-  }, [cargarFormulas, cargarLotes, mostrarTodos]);
+    cargarOrdenesDisponibles();
+  }, [cargarFormulas, cargarLotes, cargarOrdenesDisponibles, mostrarTodos]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const noOrden = params.get('noOrden');
+    if (noOrden && !editId) {
+      setForm((prev) => ({ ...prev, noOrden }));
+    }
+  }, [location.search, editId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -82,6 +108,11 @@ export default function ProductionLotes() {
 
     if (!form.nombreProducto || !form.fechaCaducidad || !form.noOrden || !form.cantidad || !form.tipo) {
       setError('Nombre, fecha, no. orden, cantidad y tipo son obligatorios');
+      return;
+    }
+
+    if (form.fechaCaducidad < getTodayISO()) {
+      setError('La fecha de caducidad no puede ser anterior a hoy');
       return;
     }
 
@@ -109,6 +140,7 @@ export default function ProductionLotes() {
       }
       resetForm();
       cargarLotes(mostrarTodos);
+      cargarOrdenesDisponibles();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al guardar lote');
     } finally {
@@ -139,28 +171,42 @@ export default function ProductionLotes() {
       setSuccess('Lote eliminado correctamente');
       if (editId === id) resetForm();
       cargarLotes(mostrarTodos);
+      cargarOrdenesDisponibles();
     } catch (err) {
       setModalEliminar(null);
       setError(err.response?.data?.message || 'Error al eliminar lote');
     }
   };
 
-  const handleFinalizar = async (id) => {
-    if (!comentarioFinalizar.trim()) {
-      setError('Debes ingresar comentario para finalizar');
-      return;
-    }
+  const canEditLote = (lote) => {
+    const editableStates = ['Creado', 'Modificado'];
+    return editableStates.includes(lote.estado);
+  };
 
+  const canFinalizeLote = (lote) => {
+    const finalizableStates = ['Creado', 'Modificado'];
+    return isSupervisor && finalizableStates.includes(lote.estado);
+  };
+
+  const canDeleteLote = (lote) => {
+    const deletableStates = ['Creado', 'Modificado'];
+    return isSupervisor && deletableStates.includes(lote.estado);
+  };
+
+  const handleFinalizar = async (id) => {
     try {
-      await productionApi.finalizarLote(id, { comentario: comentarioFinalizar });
+      const payload = comentarioFinalizar.trim()
+        ? { comentario: comentarioFinalizar.trim() }
+        : {};
+      await productionApi.finalizarLote(id, payload);
       setModalFinalizar(null);
       setComentarioFinalizar('');
+      setModalFinalizarError(null);
       setSuccess('Lote finalizado correctamente');
       cargarLotes(mostrarTodos);
+      cargarOrdenesDisponibles();
     } catch (err) {
-      setModalFinalizar(null);
-      setComentarioFinalizar('');
-      setError(err.response?.data?.message || 'Error al finalizar lote');
+      setModalFinalizarError(err.response?.data?.message || 'Error al finalizar lote');
     }
   };
 
@@ -259,11 +305,32 @@ export default function ProductionLotes() {
           </div>
           <div className="form-group">
             <label htmlFor="fechaCaducidad">Fecha caducidad</label>
-            <input id="fechaCaducidad" name="fechaCaducidad" type="date" value={form.fechaCaducidad} onChange={handleChange} />
+            <input
+              id="fechaCaducidad"
+              name="fechaCaducidad"
+              type="date"
+              min={getTodayISO()}
+              value={form.fechaCaducidad}
+              onChange={handleChange}
+            />
           </div>
           <div className="form-group">
             <label htmlFor="noOrden">No. orden</label>
-            <input id="noOrden" name="noOrden" value={form.noOrden} onChange={handleChange} />
+            <input
+              id="noOrden"
+              name="noOrden"
+              value={form.noOrden}
+              onChange={handleChange}
+              list="ordenes-disponibles"
+              placeholder="Ej: PLN-01-2026"
+            />
+            <datalist id="ordenes-disponibles">
+              {ordenesDisponibles.map((orden) => (
+                <option key={orden.id} value={orden.noOrden}>
+                  {orden.productoAProducir}
+                </option>
+              ))}
+            </datalist>
           </div>
         </div>
 
@@ -274,7 +341,14 @@ export default function ProductionLotes() {
           </div>
           <div className="form-group">
             <label htmlFor="tipo">Tipo</label>
-            <input id="tipo" name="tipo" value={form.tipo} onChange={handleChange} />
+            <select id="tipo" name="tipo" value={form.tipo} onChange={handleChange}>
+              <option value="">Seleccionar tipo</option>
+              {TIPO_OPTIONS.map((tipo) => (
+                <option key={tipo} value={tipo}>
+                  {tipo}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="form-group">
             <label htmlFor="formulaId">Formula activa</label>
@@ -326,20 +400,22 @@ export default function ProductionLotes() {
           onCancel={() => {
             setModalFinalizar(null);
             setComentarioFinalizar('');
+            setModalFinalizarError(null);
           }}
           confirmText="Finalizar"
           confirmVariant="primary"
         >
+          {modalFinalizarError && <Alert type="error">{modalFinalizarError}</Alert>}
           <p style={{ marginBottom: '10px' }}>
             Finalizar lote <strong>{modalFinalizar.nombre}</strong>.
           </p>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label htmlFor="comentarioFinalizar">Comentario</label>
+            <label htmlFor="comentarioFinalizar">Comentario (opcional)</label>
             <textarea
               id="comentarioFinalizar"
               value={comentarioFinalizar}
               onChange={(e) => setComentarioFinalizar(e.target.value)}
-              placeholder="Comentario de finalizacion"
+              placeholder="Comentario de finalizacion (opcional)"
             />
           </div>
         </Modal>

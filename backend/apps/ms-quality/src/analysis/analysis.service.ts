@@ -95,6 +95,16 @@ export class AnalysisService {
       );
     }
 
+    if (payload.decision === QualityDecision.APPROVED) {
+      await firstValueFrom(
+        this.natsClient.emit('production.batches.approved.receive', {
+          batchId: updatedBatchReference.batchId,
+          batchNumber: updatedBatchReference.batchNumber,
+          note: payload.comments ?? 'Aprobado por control de calidad',
+        }),
+      );
+    }
+
     return this.success(200, 'Análisis registrado correctamente', {
       batchReference: this.mapBatchReference(updatedBatchReference),
     });

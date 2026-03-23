@@ -114,9 +114,9 @@ export class UpdateLoteDto {
 }
 
 export class FinalizarLoteDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  comentario: string;
+  comentario?: string;
 }
 
 export class IniciarOrdenDto {
@@ -130,9 +130,9 @@ export class FinalizarOrdenDto {
   @IsInt()
   id: number;
 
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  noLote: string;
+  noLote?: string;
 
   @IsString()
   @IsNotEmpty()
