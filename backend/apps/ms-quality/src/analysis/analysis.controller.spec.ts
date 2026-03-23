@@ -13,6 +13,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RpcException } from '@nestjs/microservices';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { of } from 'rxjs';
 import { AnalysisService } from './analysis.service';
 import { BatchReferenceEntity } from '../entities/batch-reference.entity';
 import { QualityAnalysisEntity } from '../entities/quality-analysis.entity';
@@ -57,6 +58,8 @@ describe('AnalysisService', () => {
 
     service = module.get<AnalysisService>(AnalysisService);
     jest.clearAllMocks();
+    natsClientMock.emit.mockReturnValue(of({}));
+    natsClientMock.send.mockReturnValue(of({}));
   });
 
   it('analyzeBatch: lanza RpcException cuando el lote no está en estado ANALYZING', async () => {
@@ -102,7 +105,6 @@ describe('AnalysisService', () => {
     qualityAnalysisRepoMock.create.mockReturnValue({});
     qualityAnalysisRepoMock.save.mockResolvedValue({ id: 10 });
     logsServiceMock.createLog.mockResolvedValue(undefined);
-    // APPROVED no emite evento a producción, natsClient no se llama
 
     await service.analyzeBatch({
       batchReferenceId: 1,
@@ -118,5 +120,12 @@ describe('AnalysisService', () => {
       status: string;
     };
     expect(loteGuardado.status).toBe(QualityStatus.APPROVED);
+    expect(natsClientMock.emit).toHaveBeenCalledWith(
+      'production.batches.approved.receive',
+      expect.objectContaining({
+        batchId: loteAprobado.batchId,
+        batchNumber: loteAprobado.batchNumber,
+      }),
+    );
   });
 });
