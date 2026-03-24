@@ -67,9 +67,34 @@ jobs:
     - name: Correr tests unitarios
       run: npm test
 
+  ## Job para correr tests de integración
+  integration-tests:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Instalar Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Instalar dependencias
+      run: npm install
+
+    - name: Correr tests de integración con mocks
+      run: npm run test:integration
+
+    - name: Correr tests de integración con BD
+      run: npm run test:integration:db
+
   ## Job para correr Qodana, solo en develop o en PRs hacia develop, NO en feature
   qodana:
-    needs: unit-tests
+    needs: integration-tests
     # Solo corre en develop o en PRs hacia develop, NO en feature
     if: github.ref == 'refs/heads/develop' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
