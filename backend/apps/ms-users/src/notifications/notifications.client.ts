@@ -8,6 +8,30 @@ type MailPayload = {
   variables: Record<string, string>;
 };
 
+type TicketAssignedMail = {
+  to: string;
+  username: string;
+  ticketNumber: string;
+  status: string;
+  title: string;
+};
+
+type TicketStatusChangedMail = {
+  to: string;
+  username: string;
+  ticketNumber: string;
+  oldStatus: string;
+  newStatus: string;
+  title: string;
+};
+
+type TicketClosedMail = {
+  to: string;
+  username: string;
+  ticketNumber: string;
+  title: string;
+};
+
 @Injectable()
 export class NotificationsClient {
   constructor(
@@ -77,6 +101,47 @@ export class NotificationsClient {
       templateKey: 'auth.password-changed',
       variables: {
         username,
+      },
+    });
+  }
+
+  async sendTicketAssignedEmail(payload: TicketAssignedMail): Promise<void> {
+    await this.sendMail({
+      to: payload.to,
+      templateKey: 'tickets.assigned',
+      variables: {
+        username: payload.username,
+        ticketNumber: payload.ticketNumber,
+        status: payload.status,
+        title: payload.title,
+      },
+    });
+  }
+
+  async sendTicketStatusChangedEmail(
+    payload: TicketStatusChangedMail,
+  ): Promise<void> {
+    await this.sendMail({
+      to: payload.to,
+      templateKey: 'tickets.status-changed',
+      variables: {
+        username: payload.username,
+        ticketNumber: payload.ticketNumber,
+        oldStatus: payload.oldStatus,
+        newStatus: payload.newStatus,
+        title: payload.title,
+      },
+    });
+  }
+
+  async sendTicketClosedEmail(payload: TicketClosedMail): Promise<void> {
+    await this.sendMail({
+      to: payload.to,
+      templateKey: 'tickets.closed',
+      variables: {
+        username: payload.username,
+        ticketNumber: payload.ticketNumber,
+        title: payload.title,
       },
     });
   }

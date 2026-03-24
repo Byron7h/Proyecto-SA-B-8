@@ -60,12 +60,53 @@ CREATE TABLE activity_logs (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Tickets
+CREATE TABLE tickets (
+    id SERIAL PRIMARY KEY,
+    ticket_number VARCHAR(20) UNIQUE,
+    title VARCHAR(160) NOT NULL,
+    description TEXT NOT NULL,
+    type VARCHAR(40) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
+    created_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    assigned_to_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    closed_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE ticket_comments (
+    id SERIAL PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    author_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    comment TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE ticket_history (
+    id SERIAL PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    event_type VARCHAR(30) NOT NULL,
+    performed_by_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    from_status VARCHAR(20),
+    to_status VARCHAR(20),
+    metadata JSONB,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Índices
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_username ON users(username);
 CREATE INDEX idx_users_status ON users(status);
 CREATE INDEX idx_activity_logs_user_id ON activity_logs(user_id);
 CREATE INDEX idx_activity_logs_created_at ON activity_logs(created_at);
+CREATE INDEX idx_tickets_status_priority_created_at ON tickets(status, priority, created_at);
+CREATE INDEX idx_tickets_type ON tickets(type);
+CREATE INDEX idx_tickets_assigned_to_user_id ON tickets(assigned_to_user_id);
+CREATE INDEX idx_tickets_created_by_user_id ON tickets(created_by_user_id);
+CREATE INDEX idx_ticket_comments_ticket_id_created_at ON ticket_comments(ticket_id, created_at);
+CREATE INDEX idx_ticket_history_ticket_id_created_at ON ticket_history(ticket_id, created_at);
 
 
 INSERT INTO roles (name, description, area)
@@ -79,6 +120,7 @@ VALUES
   ('ASSISTANT_PLANNING', 'Asistente de Planificación', 'Planificación'),
   ('SUPERVISOR_INVENTORY', 'Supervisor de Inventario', 'Inventario'),
   ('OPERATOR_INVENTORY', 'Operador de Inventario', 'Inventario'),
+    ('SERVICE_DESK', 'Mesa de servicio TI', 'TI'),
   ('CLIENT', 'Cliente Externo', 'E-commerce')
 ON CONFLICT (name) DO UPDATE
 SET
