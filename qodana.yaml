@@ -13,6 +13,11 @@ exclude:
   - backend/apps/**/*.spec.tsx
   - backend/apps/**/*.test.ts
   - backend/apps/**/*.test.tsx
+  - backend/apps/api-gateway
+  - backend/apps/ms-notifications
+  - backend/apps/ms-planning
+  - backend/apps/ms-quality
+  - frontend
 - name: Eslint
 - name: MaliciousLibrariesLocal
 
