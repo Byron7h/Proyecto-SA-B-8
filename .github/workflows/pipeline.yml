@@ -156,7 +156,7 @@ jobs:
 
   ## Job 1 del release: Crear el release formal en GitHub
   release:
-    needs: unit-tests
+    needs: integration-tests
     if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-latest
     permissions:
@@ -278,7 +278,7 @@ jobs:
 
   ## Job para desplegar en namespace PROD
   deploy-prod:
-    needs: [ build, unit-tests ]
+    needs: [ build, integration-tests ]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
