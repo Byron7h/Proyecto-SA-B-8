@@ -74,6 +74,8 @@ function QualityLanding() {
 }
 
 export default function AppRoutes() {
+  const { isAuthenticated } = useAuth();
+
   return (
     <Routes>
       <Route
@@ -101,7 +103,7 @@ export default function AppRoutes() {
 
       <Route
         path="/catalogo"
-        element={<EcommerceCatalog />}
+        element={isAuthenticated ? <Navigate to="/ecommerce/catalogo" replace /> : <EcommerceCatalog />}
       />
 
       <Route
@@ -230,6 +232,10 @@ export default function AppRoutes() {
               <PlanningEdit />
             </ProtectedRoute>
           )}
+        />
+        <Route
+          path="/ecommerce/catalogo"
+          element={<EcommerceCatalog />}
         />
         <Route
           path="/ecommerce/carrito"

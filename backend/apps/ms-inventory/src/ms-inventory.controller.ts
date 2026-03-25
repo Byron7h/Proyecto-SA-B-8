@@ -208,6 +208,20 @@ export class MsInventarioController {
     );
   }
 
+  @MessagePattern('inventario.carrito.olvidar')
+  olvidarCarrito(
+    @Payload()
+    payload: {
+      clienteId: number;
+      usuarioId: number;
+    },
+  ) {
+    return this.carritoService.olvidarCarrito(
+      payload.clienteId,
+      payload.usuarioId,
+    );
+  }
+
   @MessagePattern('inventario.carrito.checkout')
   checkoutCarrito(
     @Payload()

@@ -54,5 +54,7 @@ export const inventarioApi = {
 
   eliminarCarritoItem: (itemId) => api.delete(`${BASE}/ecommerce/carrito/items/${itemId}`),
 
+  olvidarCarrito: () => api.delete(`${BASE}/ecommerce/carrito`),
+
   checkoutCarrito: (data) => api.post(`${BASE}/ecommerce/checkout`, data),
 };

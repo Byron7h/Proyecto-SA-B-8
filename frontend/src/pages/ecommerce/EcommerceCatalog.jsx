@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { inventarioApi } from '../../api/inventario';
 import { useAuth } from '../../context/useAuth';
+import { CartContext } from '../../context/CartContext';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
@@ -26,6 +27,7 @@ function ProductIcon({ icon }) {
 export default function EcommerceCatalog() {
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
+  const { cartCount, refreshCart } = useContext(CartContext);
   const [catalogo, setCatalogo] = useState([]);
   const [tipos, setTipos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +93,7 @@ export default function EcommerceCatalog() {
         cantidad,
       });
       setSuccess(`${producto.nombre_producto} agregado al carrito (${cantidad})`);
+      await refreshCart();
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo agregar el producto al carrito');
     }
@@ -102,14 +105,27 @@ export default function EcommerceCatalog() {
 
   return (
     <div className="catalog-page">
+      {!isAuthenticated && (
+        <section className="catalog-navbar">
+          <div className="catalog-navbar-left">
+            <span className="catalog-navbar-current">Catalogo</span>
+          </div>
+
+          <div className="catalog-navbar-right">
+            <Link className="catalog-navbar-cart" to="/login">
+              <span className="catalog-navbar-cart-icon">🛒</span>
+              <span>Ver carrito</span>
+              {cartCount > 0 && <span className="catalog-navbar-cart-badge">{cartCount}</span>}
+            </Link>
+
+            <Link className="catalog-navbar-login" to="/login">Iniciar sesion</Link>
+          </div>
+        </section>
+      )}
+
       <section className="catalog-hero">
-        <h1>Catálogo farmacéutico</h1>
+        <h1>Catalogo farmaceutico</h1>
         <p>Productos disponibles y no disponibles del inventario en tiempo real.</p>
-        {isAuthenticated ? (
-          <Link className="catalog-hero-link" to="/ecommerce/carrito">Ir al carrito</Link>
-        ) : (
-          <Link className="catalog-hero-link" to="/login">Inicia sesión para comprar</Link>
-        )}
       </section>
 
       <section className="catalog-filters">
@@ -198,10 +214,17 @@ export default function EcommerceCatalog() {
           title="Inicia sesión para comprar"
           onCancel={() => setMostrarLoginModal(false)}
           onConfirm={() => navigate('/login')}
-          confirmText="Ir a login"
+          confirmText="Iniciar sesion"
         >
           <p className="catalog-login-modal-text">
             Necesitas autenticarte como cliente para agregar productos al carrito.
+          </p>
+          <p className="catalog-login-modal-text">
+            Si aun no tienes cuenta, puedes registrarte aqui:
+            {' '}
+            <Link className="catalog-register-link" to="/registro" onClick={() => setMostrarLoginModal(false)}>
+              Crear cuenta
+            </Link>
           </p>
         </Modal>
       )}

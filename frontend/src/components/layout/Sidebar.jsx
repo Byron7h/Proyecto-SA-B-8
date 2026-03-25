@@ -63,7 +63,7 @@ const navigation = [
   {
     section: 'E-commerce',
     items: [
-      { to: '/catalogo', label: 'Catalogo', icon: 'box', allowedRoles: CLIENT_ROLES },
+      { to: '/ecommerce/catalogo', label: 'Catalogo', icon: 'box', allowedRoles: CLIENT_ROLES },
       { to: '/ecommerce/carrito', label: 'Shopping cart', icon: 'cart', allowedRoles: CLIENT_ROLES },
     ],
   },

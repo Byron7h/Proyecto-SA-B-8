@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { inventarioApi } from '../../api/inventario';
+import { CartContext } from '../../context/CartContext';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
@@ -8,6 +9,7 @@ import '../../styles/ecommerce.css';
 
 export default function EcommerceCart() {
   const navigate = useNavigate();
+  const { refreshCart } = useContext(CartContext);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
@@ -48,6 +50,7 @@ export default function EcommerceCart() {
     try {
       await inventarioApi.actualizarCarritoItem(itemId, { cantidad: Number(cantidad) });
       await cargarCarrito();
+      await refreshCart();
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo actualizar el ítem');
     }
@@ -58,6 +61,7 @@ export default function EcommerceCart() {
     try {
       await inventarioApi.eliminarCarritoItem(itemId);
       await cargarCarrito();
+      await refreshCart();
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo eliminar el ítem');
     }
@@ -82,6 +86,7 @@ export default function EcommerceCart() {
       const { data } = await inventarioApi.checkoutCarrito(checkoutForm);
       setSuccess(data?.mensaje || 'Compra completada y pedido generado');
       await cargarCarrito();
+      await refreshCart();
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo finalizar el checkout');

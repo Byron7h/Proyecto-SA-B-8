@@ -300,6 +300,15 @@ export class InventoryController {
     });
   }
 
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Delete('ecommerce/carrito')
+  olvidarCarrito(@User() user: CurrentUser): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.olvidar', {
+      clienteId: user.id,
+      usuarioId: user.id,
+    });
+  }
+
   // ══════════════════════════════════════════════
   //  Helper privado
   // ══════════════════════════════════════════════

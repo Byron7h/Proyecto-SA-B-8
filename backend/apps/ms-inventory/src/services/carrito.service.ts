@@ -38,7 +38,8 @@ export class CarritoService {
 
   private async obtenerCarritoAbierto(
     clienteId: number,
-  ): Promise<CarritoEcommerce> {
+    crearSiNoExiste = true,
+  ): Promise<CarritoEcommerce | null> {
     let carrito = await this.carritoRepo.findOne({
       where: { cliente_id: clienteId, estado: 'ABIERTO' },
       relations: [
@@ -49,7 +50,7 @@ export class CarritoService {
       ],
     });
 
-    if (!carrito) {
+    if (!carrito && crearSiNoExiste) {
       carrito = this.carritoRepo.create({
         cliente_id: clienteId,
         estado: 'ABIERTO',
@@ -59,6 +60,34 @@ export class CarritoService {
     }
 
     return carrito;
+  }
+
+  private construirCarritoVacio(clienteId: number) {
+    return {
+      id: null,
+      cliente_id: clienteId,
+      estado: 'ABIERTO',
+      items: [],
+      resumen: {
+        total_items: 0,
+        subtotal: 0,
+        descuento_total: 0,
+        total: 0,
+      },
+    };
+  }
+
+  private async eliminarCarritoSiVacio(carritoId: number): Promise<boolean> {
+    const totalItems = await this.carritoItemRepo.count({
+      where: { carrito: { id: carritoId } },
+    });
+
+    if (totalItems > 0) {
+      return false;
+    }
+
+    await this.carritoRepo.delete(carritoId);
+    return true;
   }
 
   private async obtenerDescuento(
@@ -162,7 +191,11 @@ export class CarritoService {
   }
 
   async obtenerCarrito(clienteId: number) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId);
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      return this.construirCarritoVacio(clienteId);
+    }
+
     return this.formatearCarrito(carrito);
   }
 
@@ -171,7 +204,7 @@ export class CarritoService {
     usuarioId: number,
     dto: AddCarritoItemDto,
   ) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId);
+    const carrito = await this.obtenerCarritoAbierto(clienteId, true);
     const inventario = await this.validarInventarioParaCarrito(
       dto.inventarioId,
       dto.cantidad,
@@ -236,7 +269,10 @@ export class CarritoService {
     itemId: number,
     dto: UpdateCarritoItemDto,
   ) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId);
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      throw new NotFoundException('No hay carrito activo para actualizar');
+    }
 
     const item = await this.carritoItemRepo.findOne({
       where: { id: itemId, carrito: { id: carrito.id } },
@@ -276,7 +312,10 @@ export class CarritoService {
   }
 
   async eliminarItem(clienteId: number, usuarioId: number, itemId: number) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId);
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      throw new NotFoundException('No hay carrito activo para eliminar items');
+    }
 
     const item = await this.carritoItemRepo.findOne({
       where: { id: itemId, carrito: { id: carrito.id } },
@@ -289,8 +328,11 @@ export class CarritoService {
 
     await this.carritoItemRepo.delete(item.id);
 
-    carrito.actualizado_en = new Date();
-    await this.carritoRepo.save(carrito);
+    const eliminado = await this.eliminarCarritoSiVacio(carrito.id);
+    if (!eliminado) {
+      carrito.actualizado_en = new Date();
+      await this.carritoRepo.save(carrito);
+    }
 
     await this.logsService.registrar({
       accion: 'CARRITO_ITEM_ELIMINADO',
@@ -298,7 +340,35 @@ export class CarritoService {
       comentario: `Cliente ${clienteId} eliminó ítem ${itemId} del carrito`,
     });
 
+    if (eliminado) {
+      return this.construirCarritoVacio(clienteId);
+    }
+
     return this.obtenerCarrito(clienteId);
+  }
+
+  async olvidarCarrito(clienteId: number, usuarioId: number) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+
+    if (!carrito) {
+      return {
+        mensaje: 'No hay carrito activo para olvidar',
+        carrito: this.construirCarritoVacio(clienteId),
+      };
+    }
+
+    await this.carritoRepo.delete(carrito.id);
+
+    await this.logsService.registrar({
+      accion: 'CARRITO_OLVIDADO',
+      realizadoPor: usuarioId,
+      comentario: `Cliente ${clienteId} olvidó el carrito ${carrito.id}`,
+    });
+
+    return {
+      mensaje: 'Carrito eliminado correctamente',
+      carrito: this.construirCarritoVacio(clienteId),
+    };
   }
 
   async checkout(
@@ -306,7 +376,11 @@ export class CarritoService {
     usuarioId: number,
     dto: CheckoutCarritoDto,
   ) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId);
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+
+    if (!carrito) {
+      throw new BadRequestException('No hay carrito activo para checkout');
+    }
 
     if (!carrito.items?.length) {
       throw new BadRequestException('El carrito está vacío');
