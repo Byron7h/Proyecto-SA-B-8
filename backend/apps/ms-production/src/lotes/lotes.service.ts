@@ -121,6 +121,10 @@ export class LotesService {
       // Cada lote es un intento independiente de producción
     }
 
+    const nombreProductoDesdeOrden =
+      ordenAsociada?.productoAProducir?.trim() || createLoteDto.nombreProducto;
+    const cantidadDesdeOrden = ordenAsociada?.cantidad ?? createLoteDto.cantidad;
+
     // Regla: no se pueden usar fórmulas inactivas
     if (formula.estado === 'Inactiva') {
       throw new BadRequestException(
@@ -131,6 +135,8 @@ export class LotesService {
     // Guardar temporalmente para obtener el ID y generar el correlativo
     const loteTemp = this.loteRepository.create({
       ...createLoteDto,
+      nombreProducto: nombreProductoDesdeOrden,
+      cantidad: cantidadDesdeOrden,
       tipo: this.normalizarTipoProducto(createLoteDto.tipo),
       formula,
       estado: 'Creado',
