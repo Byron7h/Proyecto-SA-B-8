@@ -1,6 +1,7 @@
 import api from './axios';
 
 const BASE = '/api/inventario';
+const CATALOGO_BASE = '/api/catalogo';
 
 export const inventarioApi = {
   // ── Stock por lote (lotes con estado "Disponible") ──
@@ -34,4 +35,18 @@ export const inventarioApi = {
     const query = params.toString();
     return api.get(`${BASE}/logs${query ? `?${query}` : ''}`);
   },
+
+  obtenerCatalogo: () => api.get(CATALOGO_BASE),
+
+  obtenerTiposProducto: () => api.get(`${CATALOGO_BASE}/tipos`),
+
+  obtenerCarrito: () => api.get(`${BASE}/ecommerce/carrito`),
+
+  agregarCarritoItem: (data) => api.post(`${BASE}/ecommerce/carrito/items`, data),
+
+  actualizarCarritoItem: (itemId, data) => api.patch(`${BASE}/ecommerce/carrito/items/${itemId}`, data),
+
+  eliminarCarritoItem: (itemId) => api.delete(`${BASE}/ecommerce/carrito/items/${itemId}`),
+
+  checkoutCarrito: (data) => api.post(`${BASE}/ecommerce/checkout`, data),
 };

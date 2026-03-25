@@ -10,6 +10,8 @@ import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import ClientProfile from '../pages/users/ClientProfile';
 import Dashboard from '../pages/dashboard/DashboardRouter';
+import EcommerceCatalog from '../pages/ecommerce/EcommerceCatalog';
+import EcommerceCart from '../pages/ecommerce/EcommerceCart';
 import PlanningList from '../pages/planning/PlanningList';
 import PlanningCreate from '../pages/planning/planningCreate';
 import PlanningEdit from '../pages/planning/PlanningEdit';
@@ -48,6 +50,7 @@ import {
   QUALITY_ROLES,
   QUALITY_SUPERVISOR_ROLES,
   ROLE_NAME,
+  CLIENT_ROLES,
 } from '../constants/roles';
 
 function QualityLanding() {
@@ -88,6 +91,11 @@ export default function AppRoutes() {
             <Register />
           </PublicRoute>
         )}
+      />
+
+      <Route
+        path="/catalogo"
+        element={<EcommerceCatalog />}
       />
 
       <Route
@@ -217,6 +225,15 @@ export default function AppRoutes() {
             </ProtectedRoute>
           )}
         />
+        <Route
+          path="/ecommerce/carrito"
+          element={(
+            <ProtectedRoute allowedRoles={CLIENT_ROLES}>
+              <EcommerceCart />
+            </ProtectedRoute>
+          )}
+        />
+
         <Route
           path="/inventario/lotes"
           element={(

@@ -8,6 +8,10 @@ import { DetallePedido } from './domain/entitites/detallePedido.entity';
 import { EstadoInventario } from './domain/entitites/estadoInventario.entity';
 import { EstadoPedido } from './domain/entitites/estadoPedido.entity';
 import { LogInventario } from './domain/entitites/logInventario.entity';
+import { TipoProducto } from './domain/entitites/tipoProducto.entity';
+import { DescuentoVolumen } from './domain/entitites/descuentoVolumen.entity';
+import { CarritoEcommerce } from './domain/entitites/carritoEcommerce.entity';
+import { CarritoItem } from './domain/entitites/carritoItem.entity';
 import { InventarioService } from './services/inventario.service';
 import { PedidosService } from './services/pedido.service';
 import { LogsService } from './services/logs.service';
@@ -15,15 +19,16 @@ import { InventarioCronService } from './services/inventario-cron.service';
 import { MsInventarioController } from './ms-inventory.controller';
 import { DatabaseModule } from './database/database.module';
 import { ConfigModule } from '@nestjs/config';
+import { CatalogoService } from './services/catalogo.service';
+import { CarritoService } from './services/carrito.service';
 
 @Module({
   imports: [
-
     ConfigModule.forRoot({
-          isGlobal: true,
-          envFilePath: '.env',
-        }),
-    
+      isGlobal: true,
+      envFilePath: '.env',
+    }),
+
     ScheduleModule.forRoot(),
     ClientsModule.register([
       {
@@ -42,11 +47,20 @@ import { ConfigModule } from '@nestjs/config';
       EstadoInventario,
       EstadoPedido,
       LogInventario,
+      TipoProducto,
+      DescuentoVolumen,
+      CarritoEcommerce,
+      CarritoItem,
     ]),
   ],
   controllers: [MsInventarioController],
-  providers: [InventarioService, PedidosService, LogsService, InventarioCronService],
+  providers: [
+    InventarioService,
+    PedidosService,
+    LogsService,
+    InventarioCronService,
+    CatalogoService,
+    CarritoService,
+  ],
 })
 export class MsInventarioModule {}
-
-

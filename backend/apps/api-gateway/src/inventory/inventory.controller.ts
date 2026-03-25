@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Param,
@@ -22,10 +23,13 @@ import { ROLE_NAME } from '../auth/constants/role.constants';
 import { mapRpcError } from '../common/utils/rpc-error.util';
 import { MS_INVENTORY_SERVICE } from '../config/services';
 import {
+  AddCarritoItemGatewayDto,
+  CheckoutCarritoGatewayDto,
   CreatePedidoGatewayDto,
   InventoryLogsQueryDto,
   NotificarStockDto,
   TrasladarInventarioDto,
+  UpdateCarritoItemGatewayDto,
 } from './dto/inventory.dto';
 
 @UseGuards(AuthGuard, RolesGuard)
@@ -182,7 +186,11 @@ export class InventoryController {
    * Obtener todo el stock del inventario.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('stock')
   obtenerStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerStock', {});
@@ -192,7 +200,11 @@ export class InventoryController {
    * Obtener productos con bajo stock.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('stock/bajo')
   obtenerBajoStock(): Promise<Record<string, unknown>> {
     return this.forward('inventario.bajoStock', {});
@@ -202,7 +214,11 @@ export class InventoryController {
    * Obtener todos los pedidos de distribución.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('pedidos')
   obtenerPedidos(): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerPedidos', {});
@@ -212,12 +228,76 @@ export class InventoryController {
    * Obtener un pedido de distribución por ID.
    * Accesible por SUPERVISOR_INVENTARIO y OPERADOR_INVENTARIO.
    */
-  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY, ROLE_NAME.OPERATOR_INVENTORY)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_INVENTORY,
+    ROLE_NAME.OPERATOR_INVENTORY,
+  )
   @Get('pedidos/:id')
   obtenerPedido(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.obtenerPedido', { id });
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Get('ecommerce/carrito')
+  obtenerCarrito(@User() user: CurrentUser): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.obtener', { clienteId: user.id });
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Post('ecommerce/carrito/items')
+  agregarItemCarrito(
+    @Body() dto: AddCarritoItemGatewayDto,
+    @User() user: CurrentUser,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.agregarItem', {
+      clienteId: user.id,
+      usuarioId: user.id,
+      dto,
+    });
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Patch('ecommerce/carrito/items/:id')
+  actualizarItemCarrito(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCarritoItemGatewayDto,
+    @User() user: CurrentUser,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.actualizarItem', {
+      clienteId: user.id,
+      usuarioId: user.id,
+      itemId: id,
+      dto,
+    });
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Post('ecommerce/checkout')
+  checkoutCarrito(
+    @Body() dto: CheckoutCarritoGatewayDto,
+    @User() user: CurrentUser,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.checkout', {
+      clienteId: user.id,
+      usuarioId: user.id,
+      dto,
+    });
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CLIENT)
+  @Delete('ecommerce/carrito/items/:id')
+  eliminarItemCarrito(
+    @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('inventario.carrito.eliminarItem', {
+      clienteId: user.id,
+      usuarioId: user.id,
+      itemId: id,
+    });
   }
 
   // ══════════════════════════════════════════════

@@ -4,6 +4,13 @@ import { InventarioService } from './services/inventario.service';
 import { PedidosService } from './services/pedido.service';
 import { LogsService } from './services/logs.service';
 import { CreatePedidoDto } from './domain/dto/crearPedido.dto';
+import { CatalogoService } from './services/catalogo.service';
+import { CarritoService } from './services/carrito.service';
+import {
+  AddCarritoItemDto,
+  CheckoutCarritoDto,
+  UpdateCarritoItemDto,
+} from './domain/dto/ecommerce.dto';
 
 @Controller()
 export class MsInventarioController {
@@ -11,19 +18,24 @@ export class MsInventarioController {
     private readonly inventarioService: InventarioService,
     private readonly pedidosService: PedidosService,
     private readonly logsService: LogsService,
+    private readonly catalogoService: CatalogoService,
+    private readonly carritoService: CarritoService,
   ) {}
 
   // Recibe lote liberado — conectará con ms-calidad (via NATS)
   @MessagePattern('inventario.trasladar')
-  trasladar(@Payload() payload: {
-    nombreProducto: string;
-    tipoProducto: string;
-    cantidad: number;
-    unidad: string;
-    numeroLote: string;
-    fechaVencimiento: string;
-    usuarioId: number;
-  }) {
+  trasladar(
+    @Payload()
+    payload: {
+      nombreProducto: string;
+      tipoProducto: string;
+      cantidad: number;
+      unidad: string;
+      numeroLote: string;
+      fechaVencimiento: string;
+      usuarioId: number;
+    },
+  ) {
     return this.inventarioService.trasladar(payload);
   }
 
@@ -36,17 +48,18 @@ export class MsInventarioController {
   //   - fecha_ingreso = CURRENT_TIMESTAMP (automático por @CreateDateColumn)
   //
   @EventPattern('inventory.batches.receive')
-    recibirLoteDeCalidad(
-     @Payload() data: {
-       nombreProducto: string;      // nombre_producto
-       tipoProducto: string;        // tipo_producto
-       cantidad: number;            // cantidad
-       unidad: string;              // unidad
-       numeroLote: string;          // numero_lote
-       fechaVencimiento: string;    // fecha_vencimiento (ISO string)
-       usuarioId: number;           // creado_por
-     },
-   ) {
+  recibirLoteDeCalidad(
+    @Payload()
+    data: {
+      nombreProducto: string; // nombre_producto
+      tipoProducto: string; // tipo_producto
+      cantidad: number; // cantidad
+      unidad: string; // unidad
+      numeroLote: string; // numero_lote
+      fechaVencimiento: string; // fecha_vencimiento (ISO string)
+      usuarioId: number; // creado_por
+    },
+  ) {
     return this.inventarioService.trasladar(data);
   }
 
@@ -62,7 +75,10 @@ export class MsInventarioController {
 
   @MessagePattern('inventario.trasladarAInventario')
   trasladarAInventario(@Payload() payload: { id: number; usuarioId: number }) {
-    return this.inventarioService.trasladarAInventario(payload.id, payload.usuarioId);
+    return this.inventarioService.trasladarAInventario(
+      payload.id,
+      payload.usuarioId,
+    );
   }
 
   @MessagePattern('inventario.bajoStock')
@@ -72,8 +88,19 @@ export class MsInventarioController {
 
   // Obtiene correo del jefe de planificacion — conectará con ms-autenticacion (via NATS)
   @MessagePattern('inventario.notificarStock')
-  notificarStock(@Payload() payload: { inventarioId: number; usuarioId: number; email?: string }) {
-    return this.inventarioService.notificarStock(payload.inventarioId, payload.usuarioId, payload.email);
+  notificarStock(
+    @Payload()
+    payload: {
+      inventarioId: number;
+      usuarioId: number;
+      email?: string;
+    },
+  ) {
+    return this.inventarioService.notificarStock(
+      payload.inventarioId,
+      payload.usuarioId,
+      payload.email,
+    );
   }
 
   @MessagePattern('inventario.crearPedido')
@@ -102,12 +129,96 @@ export class MsInventarioController {
   }
 
   @MessagePattern('inventario.logs')
-  obtenerLogs(@Payload() payload: {
-    usuarioId?: number;
-    fechaInicio?: string;
-    fechaFin?: string;
-    accion?: string;
-  }) {
+  obtenerLogs(
+    @Payload()
+    payload: {
+      usuarioId?: number;
+      fechaInicio?: string;
+      fechaFin?: string;
+      accion?: string;
+    },
+  ) {
     return this.logsService.obtenerLogs(payload);
+  }
+
+  @MessagePattern('inventario.catalogo')
+  obtenerCatalogo() {
+    return this.catalogoService.obtenerCatalogo();
+  }
+
+  @MessagePattern('inventario.catalogo.tipos')
+  obtenerTiposCatalogo() {
+    return this.catalogoService.obtenerTiposProducto();
+  }
+
+  @MessagePattern('inventario.carrito.obtener')
+  obtenerCarrito(@Payload() payload: { clienteId: number }) {
+    return this.carritoService.obtenerCarrito(payload.clienteId);
+  }
+
+  @MessagePattern('inventario.carrito.agregarItem')
+  agregarItemCarrito(
+    @Payload()
+    payload: {
+      clienteId: number;
+      usuarioId: number;
+      dto: AddCarritoItemDto;
+    },
+  ) {
+    return this.carritoService.agregarItem(
+      payload.clienteId,
+      payload.usuarioId,
+      payload.dto,
+    );
+  }
+
+  @MessagePattern('inventario.carrito.actualizarItem')
+  actualizarItemCarrito(
+    @Payload()
+    payload: {
+      clienteId: number;
+      usuarioId: number;
+      itemId: number;
+      dto: UpdateCarritoItemDto;
+    },
+  ) {
+    return this.carritoService.actualizarItem(
+      payload.clienteId,
+      payload.usuarioId,
+      payload.itemId,
+      payload.dto,
+    );
+  }
+
+  @MessagePattern('inventario.carrito.eliminarItem')
+  eliminarItemCarrito(
+    @Payload()
+    payload: {
+      clienteId: number;
+      usuarioId: number;
+      itemId: number;
+    },
+  ) {
+    return this.carritoService.eliminarItem(
+      payload.clienteId,
+      payload.usuarioId,
+      payload.itemId,
+    );
+  }
+
+  @MessagePattern('inventario.carrito.checkout')
+  checkoutCarrito(
+    @Payload()
+    payload: {
+      clienteId: number;
+      usuarioId: number;
+      dto: CheckoutCarritoDto;
+    },
+  ) {
+    return this.carritoService.checkout(
+      payload.clienteId,
+      payload.usuarioId,
+      payload.dto,
+    );
   }
 }

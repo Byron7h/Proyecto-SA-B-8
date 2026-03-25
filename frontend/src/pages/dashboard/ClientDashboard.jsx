@@ -25,7 +25,7 @@ export default function ClientDashboard() {
           </div>
         </Link>
 
-        <article className="client-dashboard-card client-dashboard-card-muted" aria-disabled="true">
+        <Link to="/catalogo" className="client-dashboard-card client-dashboard-card-active">
           <div className="client-dashboard-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 5H2v7" />
@@ -35,22 +35,22 @@ export default function ClientDashboard() {
             </svg>
           </div>
           <div>
-            <h3>Pedidos</h3>
-            <span className="client-dashboard-chip">Próximamente</span>
+            <h3>Catálogo</h3>
+            <p>Explorar productos disponibles</p>
           </div>
-        </article>
+        </Link>
 
-        <article className="client-dashboard-card client-dashboard-card-muted" aria-disabled="true">
+        <Link to="/ecommerce/carrito" className="client-dashboard-card client-dashboard-card-active">
           <div className="client-dashboard-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
             </svg>
           </div>
           <div>
-            <h3>Historial de compras</h3>
-            <span className="client-dashboard-chip">Próximamente</span>
+            <h3>Carrito de compras</h3>
+            <p>Revisar descuentos y finalizar compra</p>
           </div>
-        </article>
+        </Link>
       </div>
     </div>
   );

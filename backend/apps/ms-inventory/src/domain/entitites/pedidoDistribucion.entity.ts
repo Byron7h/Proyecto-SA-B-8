@@ -1,4 +1,12 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn} from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { EstadoPedido } from './estadoPedido.entity';
 import { DetallePedido } from './detallePedido.entity';
 
@@ -21,6 +29,12 @@ export class PedidoDistribucion {
 
   @Column({ type: 'text' })
   direccion_entrega: string;
+
+  @Column({ type: 'varchar', length: 30, default: 'INTERNO' })
+  origen: string;
+
+  @Column({ type: 'int', nullable: true })
+  carrito_id: number | null;
 
   @Column({ type: 'int' })
   creado_por: number;

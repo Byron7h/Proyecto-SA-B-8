@@ -12,6 +12,7 @@ import {
   SUPERVISOR_PRODUCTION_ROLES,
   QUALITY_OPERATOR_ROLES,
   QUALITY_SUPERVISOR_ROLES,
+  CLIENT_ROLES,
 } from '../../constants/roles';
 import './Sidebar.css';
 
@@ -57,6 +58,13 @@ const navigation = [
       { to: '/produccion/lotes', label: 'Lotes', icon: 'box', allowedRoles: PRODUCTION_ROLES },
       { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory', allowedRoles: SUPERVISOR_PRODUCTION_ROLES },
       { to: '/produccion/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
+    ],
+  },
+  {
+    section: 'E-commerce',
+    items: [
+      { to: '/catalogo', label: 'Catalogo', icon: 'box', allowedRoles: CLIENT_ROLES },
+      { to: '/ecommerce/carrito', label: 'Shopping cart', icon: 'cart', allowedRoles: CLIENT_ROLES },
     ],
   },
   {
@@ -150,6 +158,13 @@ const icons = {
       <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
       <circle cx="5.5" cy="18.5" r="2.5" />
       <circle cx="18.5" cy="18.5" r="2.5" />
+    </svg>
+  ),
+  cart: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="20" r="1" />
+      <circle cx="20" cy="20" r="1" />
+      <path d="M1 1h4l2.68 11.39a2 2 0 001.95 1.61h8.72a2 2 0 001.95-1.61L23 6H6" />
     </svg>
   ),
 };
