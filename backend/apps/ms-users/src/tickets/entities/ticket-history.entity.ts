@@ -6,7 +6,10 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { TicketHistoryEvent, TicketStatus } from '../constants/ticket.constants';
+import type {
+  TicketHistoryEvent,
+  TicketStatus,
+} from '../constants/ticket.constants';
 import { TicketEntity } from './ticket.entity';
 import { UserEntity } from '../../users/entities/user.entity';
 
@@ -19,17 +22,17 @@ export class TicketHistoryEntity {
   @JoinColumn({ name: 'ticket_id' })
   ticket: TicketEntity;
 
-  @Column({ name: 'event_type', length: 30 })
+  @Column({ name: 'event_type', type: 'varchar', length: 30 })
   eventType: TicketHistoryEvent;
 
   @ManyToOne(() => UserEntity, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'performed_by_user_id' })
   performedByUser: UserEntity | null;
 
-  @Column({ name: 'from_status', length: 20, nullable: true })
+  @Column({ name: 'from_status', type: 'varchar', length: 20, nullable: true })
   fromStatus: TicketStatus | null;
 
-  @Column({ name: 'to_status', length: 20, nullable: true })
+  @Column({ name: 'to_status', type: 'varchar', length: 20, nullable: true })
   toStatus: TicketStatus | null;
 
   @Column({ name: 'metadata', type: 'jsonb', nullable: true })

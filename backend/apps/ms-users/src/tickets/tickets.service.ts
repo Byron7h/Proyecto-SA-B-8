@@ -9,9 +9,7 @@ import { UserEntity } from '../users/entities/user.entity';
 import { LogsService } from '../log/logs.service';
 import {
   TICKET_HISTORY_EVENT,
-  TICKET_PRIORITY,
   TICKET_STATUS,
-  TICKET_TYPE,
   TicketHistoryEvent,
   TicketStatus,
 } from './constants/ticket.constants';
@@ -44,24 +42,30 @@ export class TicketsService {
     private readonly notificationsClient: NotificationsClient,
   ) {}
 
-  async createTicket(payload: TicketsCreateDto): Promise<Record<string, unknown>> {
+  async createTicket(
+    payload: TicketsCreateDto,
+  ): Promise<Record<string, unknown>> {
     const creator = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(creator);
 
-    const ticket = await this.ticketRepository.save(
-      this.ticketRepository.create({
-        title: payload.title.trim(),
-        description: payload.description.trim(),
-        type: payload.type,
-        priority: payload.priority,
-        status: TICKET_STATUS.OPEN,
-        createdByUser: creator,
-        assignedToUser: null,
-        closedAt: null,
-      }),
-    );
+    const ticketToCreate: TicketEntity = this.ticketRepository.create({
+      title: payload.title.trim(),
+      description: payload.description.trim(),
+      type: payload.type,
+      priority: payload.priority,
+      status: TICKET_STATUS.OPEN,
+      createdByUser: creator,
+      assignedToUser: null,
+      closedAt: null,
+    });
 
-    ticket.ticketNumber = this.generateTicketNumber(ticket.id, ticket.createdAt);
+    const ticket: TicketEntity =
+      await this.ticketRepository.save(ticketToCreate);
+
+    ticket.ticketNumber = this.generateTicketNumber(
+      ticket.id,
+      ticket.createdAt,
+    );
     await this.ticketRepository.save(ticket);
 
     await this.createHistory(
@@ -96,7 +100,9 @@ export class TicketsService {
     });
   }
 
-  async listMine(payload: TicketsListMineDto): Promise<Record<string, unknown>> {
+  async listMine(
+    payload: TicketsListMineDto,
+  ): Promise<Record<string, unknown>> {
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
 
@@ -146,7 +152,9 @@ export class TicketsService {
     });
   }
 
-  async listAdmin(payload: TicketsListAdminDto): Promise<Record<string, unknown>> {
+  async listAdmin(
+    payload: TicketsListAdminDto,
+  ): Promise<Record<string, unknown>> {
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
     this.ensureAdmin(actor);
@@ -253,9 +261,16 @@ export class TicketsService {
 
     await this.createComment(ticket, actor, payload.comment);
 
-    await this.createHistory(ticket, TICKET_HISTORY_EVENT.ASSIGNED, actor, null, null, {
-      assignedToUserId: assignee.id,
-    });
+    await this.createHistory(
+      ticket,
+      TICKET_HISTORY_EVENT.ASSIGNED,
+      actor,
+      null,
+      null,
+      {
+        assignedToUserId: assignee.id,
+      },
+    );
 
     await this.createHistory(
       ticket,
@@ -351,14 +366,24 @@ export class TicketsService {
     );
 
     if (newStatus === TICKET_STATUS.CLOSED) {
-      await this.createHistory(ticket, TICKET_HISTORY_EVENT.CLOSED, actor, previousStatus, newStatus, {
-        comment: payload.comment,
-      });
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.CLOSED,
+        actor,
+        previousStatus,
+        newStatus,
+        {
+          comment: payload.comment,
+        },
+      );
     }
 
     await this.logsService.createLog({
       userId: actor.id,
-      action: newStatus === TICKET_STATUS.CLOSED ? 'TICKET_CLOSED' : 'TICKET_STATUS_CHANGED',
+      action:
+        newStatus === TICKET_STATUS.CLOSED
+          ? 'TICKET_CLOSED'
+          : 'TICKET_STATUS_CHANGED',
       entity: 'TICKET',
       entityId: String(ticket.id),
       details: {
@@ -481,9 +506,16 @@ export class TicketsService {
 
     const comment = await this.createComment(ticket, actor, payload.comment);
 
-    await this.createHistory(ticket, TICKET_HISTORY_EVENT.COMMENT_ADDED, actor, null, null, {
-      commentId: comment.id,
-    });
+    await this.createHistory(
+      ticket,
+      TICKET_HISTORY_EVENT.COMMENT_ADDED,
+      actor,
+      null,
+      null,
+      {
+        commentId: comment.id,
+      },
+    );
 
     await this.logsService.createLog({
       userId: actor.id,
@@ -522,7 +554,9 @@ export class TicketsService {
     });
   }
 
-  async listHistory(payload: TicketsListHistoryDto): Promise<Record<string, unknown>> {
+  async listHistory(
+    payload: TicketsListHistoryDto,
+  ): Promise<Record<string, unknown>> {
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
 
@@ -553,7 +587,9 @@ export class TicketsService {
     });
   }
 
-  private async getTicketWithUsersOrFail(ticketId: number): Promise<TicketEntity> {
+  private async getTicketWithUsersOrFail(
+    ticketId: number,
+  ): Promise<TicketEntity> {
     const ticket = await this.ticketRepository.findOne({
       where: { id: ticketId },
       relations: {
@@ -613,7 +649,10 @@ export class TicketsService {
     }
 
     if (ticket.assignedToUser?.id !== actor.id) {
-      this.rpcError(403, 'Solo ADMIN o el responsable asignado puede cambiar estado');
+      this.rpcError(
+        403,
+        'Solo ADMIN o el responsable asignado puede cambiar estado',
+      );
     }
   }
 
@@ -621,19 +660,35 @@ export class TicketsService {
     return user.userRoles.some((userRole) => userRole.role?.name === roleName);
   }
 
-  private isAllowedTransition(currentStatus: TicketStatus, newStatus: string): boolean {
+  private isAllowedTransition(
+    currentStatus: TicketStatus,
+    newStatus: TicketStatus,
+  ): boolean {
     const allowedMap: Record<TicketStatus, TicketStatus[]> = {
       [TICKET_STATUS.OPEN]: [TICKET_STATUS.IN_PROGRESS, TICKET_STATUS.CLOSED],
-      [TICKET_STATUS.IN_PROGRESS]: [TICKET_STATUS.RESOLVED, TICKET_STATUS.CLOSED],
+      [TICKET_STATUS.IN_PROGRESS]: [
+        TICKET_STATUS.RESOLVED,
+        TICKET_STATUS.CLOSED,
+      ],
       [TICKET_STATUS.RESOLVED]: [TICKET_STATUS.CLOSED],
       [TICKET_STATUS.CLOSED]: [],
     };
 
-    return allowedMap[currentStatus].includes(newStatus as TicketStatus);
+    return allowedMap[currentStatus].includes(newStatus);
   }
 
-  private generateTicketNumber(id: number, createdAt: Date): string {
-    const year = createdAt.getUTCFullYear();
+  private generateTicketNumber(id: number, createdAt?: Date | string): string {
+    const createdAtDate =
+      createdAt instanceof Date
+        ? createdAt
+        : createdAt
+          ? new Date(createdAt)
+          : new Date();
+
+    const year = Number.isNaN(createdAtDate.getTime())
+      ? new Date().getUTCFullYear()
+      : createdAtDate.getUTCFullYear();
+
     return `TKT-${String(id).padStart(6, '0')}-${year}`;
   }
 
@@ -700,7 +755,9 @@ export class TicketsService {
     };
   }
 
-  private buildCommentResponse(comment: TicketCommentEntity): Record<string, unknown> {
+  private buildCommentResponse(
+    comment: TicketCommentEntity,
+  ): Record<string, unknown> {
     return {
       id: comment.id,
       comment: comment.comment,

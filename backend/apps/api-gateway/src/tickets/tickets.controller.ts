@@ -48,7 +48,7 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.create', {
       ...payload,
-      currentUser: user,
+      currentUser: this.toActor(user),
       requestMeta,
     });
   }
@@ -60,7 +60,7 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.list.mine', {
       ...query,
-      currentUser: user,
+      currentUser: this.toActor(user),
     });
   }
 
@@ -72,7 +72,7 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.list.admin', {
       ...query,
-      currentUser: user,
+      currentUser: this.toActor(user),
     });
   }
 
@@ -83,7 +83,7 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.get.one', {
       ticketId,
-      currentUser: user,
+      currentUser: this.toActor(user),
     });
   }
 
@@ -98,7 +98,7 @@ export class TicketsController {
     return this.forward('tickets.assign', {
       ticketId,
       ...payload,
-      currentUser: user,
+      currentUser: this.toActor(user),
       requestMeta,
     });
   }
@@ -113,7 +113,7 @@ export class TicketsController {
     return this.forward('tickets.change.status', {
       ticketId,
       ...payload,
-      currentUser: user,
+      currentUser: this.toActor(user),
       requestMeta,
     });
   }
@@ -128,7 +128,7 @@ export class TicketsController {
     return this.forward('tickets.close', {
       ticketId,
       ...payload,
-      currentUser: user,
+      currentUser: this.toActor(user),
       requestMeta,
     });
   }
@@ -143,7 +143,7 @@ export class TicketsController {
     return this.forward('tickets.add.comment', {
       ticketId,
       ...payload,
-      currentUser: user,
+      currentUser: this.toActor(user),
       requestMeta,
     });
   }
@@ -155,7 +155,7 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.list.comments', {
       ticketId,
-      currentUser: user,
+      currentUser: this.toActor(user),
     });
   }
 
@@ -166,8 +166,15 @@ export class TicketsController {
   ): Promise<Record<string, unknown>> {
     return this.forward('tickets.list.history', {
       ticketId,
-      currentUser: user,
+      currentUser: this.toActor(user),
     });
+  }
+
+  private toActor(user: CurrentUser): { id: number; rol: string } {
+    return {
+      id: user.id,
+      rol: user.rol,
+    };
   }
 
   private async forward(

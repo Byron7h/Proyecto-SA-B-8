@@ -120,8 +120,8 @@ VALUES
   ('ASSISTANT_PLANNING', 'Asistente de Planificación', 'Planificación'),
   ('SUPERVISOR_INVENTORY', 'Supervisor de Inventario', 'Inventario'),
   ('OPERATOR_INVENTORY', 'Operador de Inventario', 'Inventario'),
-    ('SERVICE_DESK', 'Mesa de servicio TI', 'TI'),
-  ('CLIENT', 'Cliente Externo', 'E-commerce')
+  ('CLIENT', 'Cliente Externo', 'E-commerce'),
+  ('SERVICE_DESK', 'Mesa de servicio TI', 'TI')
 ON CONFLICT (name) DO UPDATE
 SET
   description = EXCLUDED.description,

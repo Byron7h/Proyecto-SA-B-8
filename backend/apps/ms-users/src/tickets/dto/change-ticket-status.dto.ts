@@ -1,6 +1,17 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MinLength, ValidateNested } from 'class-validator';
-import { TICKET_STATUS } from '../constants/ticket.constants';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import {
+  TICKET_STATUS,
+  type TicketStatus,
+} from '../constants/ticket.constants';
 import { TicketsActorDto } from './actor.dto';
 import { TicketsRequestMetaDto } from './request-meta.dto';
 
@@ -11,7 +22,7 @@ export class TicketsChangeStatusDto {
 
   @IsString()
   @IsIn(Object.values(TICKET_STATUS))
-  newStatus: string;
+  newStatus: TicketStatus;
 
   @IsString()
   @IsNotEmpty()

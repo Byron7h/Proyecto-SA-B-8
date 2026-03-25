@@ -1,6 +1,11 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
-import { TICKET_PRIORITY, TICKET_TYPE } from '../constants/ticket.constants';
+import {
+  TICKET_PRIORITY,
+  TICKET_TYPE,
+  type TicketPriority,
+  type TicketType,
+} from '../constants/ticket.constants';
 import { TicketsActorDto } from './actor.dto';
 import { TicketsRequestMetaDto } from './request-meta.dto';
 
@@ -16,11 +21,11 @@ export class TicketsCreateDto {
 
   @IsString()
   @IsIn(Object.values(TICKET_TYPE))
-  type: string;
+  type: TicketType;
 
   @IsString()
   @IsIn(Object.values(TICKET_PRIORITY))
-  priority: string;
+  priority: TicketPriority;
 
   @ValidateNested()
   @Type(() => TicketsActorDto)

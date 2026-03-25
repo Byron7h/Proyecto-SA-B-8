@@ -7,7 +7,11 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { TicketPriority, TicketStatus, TicketType } from '../constants/ticket.constants';
+import type {
+  TicketPriority,
+  TicketStatus,
+  TicketType,
+} from '../constants/ticket.constants';
 import { UserEntity } from '../../users/entities/user.entity';
 
 @Entity({ name: 'tickets' })
@@ -24,13 +28,13 @@ export class TicketEntity {
   @Column({ name: 'description', type: 'text' })
   description: string;
 
-  @Column({ name: 'type', length: 40 })
+  @Column({ name: 'type', type: 'varchar', length: 40 })
   type: TicketType;
 
-  @Column({ name: 'priority', length: 20 })
+  @Column({ name: 'priority', type: 'varchar', length: 20 })
   priority: TicketPriority;
 
-  @Column({ name: 'status', length: 20 })
+  @Column({ name: 'status', type: 'varchar', length: 20 })
   status: TicketStatus;
 
   @ManyToOne(() => UserEntity, { onDelete: 'RESTRICT' })
