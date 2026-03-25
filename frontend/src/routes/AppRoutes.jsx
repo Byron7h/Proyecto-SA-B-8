@@ -31,6 +31,7 @@ import QualitySampling from '../pages/quality/QualitySampling';
 import QualityLogs from '../pages/quality/QualityLogs';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
+import TicketsPage from '../pages/tickets/TicketsPage';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
 import { useAuth } from '../context/useAuth';
@@ -153,6 +154,7 @@ export default function AppRoutes() {
       >
         <Route path="/" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
+        <Route path="/tickets" element={<TicketsPage />} />
         <Route
           path="/admin/usuarios"
           element={(

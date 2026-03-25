@@ -21,6 +21,7 @@ const navigation = [
     items: [
       { to: '/', label: 'Inicio', icon: 'home' },
       { to: '/perfil', label: 'Mi perfil', icon: 'user' },
+      { to: '/tickets', label: 'Tickets', icon: 'alertTriangle' },
     ],
   },
   {
