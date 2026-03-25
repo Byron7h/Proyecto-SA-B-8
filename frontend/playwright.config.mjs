@@ -1,4 +1,18 @@
 import { defineConfig } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+for (const envFile of ['.env', '.env.test']) {
+  const envPath = path.join(__dirname, envFile);
+  if (fs.existsSync(envPath)) {
+    dotenv.config({ path: envPath, override: true, quiet: true });
+  }
+}
 
 const baseURL = process.env.PW_BASE_URL || 'http://localhost:5173';
 
