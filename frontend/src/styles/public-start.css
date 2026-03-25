@@ -1,0 +1,98 @@
+.public-start-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(circle at 8% 18%, rgba(15, 91, 108, 0.18), transparent 38%),
+    radial-gradient(circle at 86% 12%, rgba(46, 139, 139, 0.22), transparent 35%),
+    linear-gradient(165deg, #f8fbfc 0%, #e9f3f4 100%);
+}
+
+.public-start-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg);
+}
+
+.public-start-hero {
+  width: min(720px, 100%);
+  border-radius: 24px;
+  border: 1px solid rgba(15, 91, 108, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 22px 44px rgba(15, 91, 108, 0.12);
+  backdrop-filter: blur(2px);
+  padding: clamp(24px, 5vw, 44px);
+  display: grid;
+  gap: 12px;
+}
+
+.public-start-eyebrow {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.public-start-hero h1 {
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  line-height: 1.15;
+  color: #123a46;
+}
+
+.public-start-hero p {
+  color: var(--color-text-secondary);
+  max-width: 60ch;
+}
+
+.public-start-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.public-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.public-start-btn:hover {
+  transform: translateY(-1px);
+}
+
+.public-start-btn-primary {
+  color: #fff;
+  background-color: var(--color-primary);
+  box-shadow: 0 8px 22px rgba(15, 91, 108, 0.28);
+}
+
+.public-start-btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.public-start-btn-secondary {
+  border-color: rgba(15, 91, 108, 0.34);
+  color: var(--color-primary-dark);
+  background-color: #fff;
+}
+
+@media (max-width: 680px) {
+  .public-start-actions {
+    flex-direction: column;
+  }
+
+  .public-start-btn {
+    width: 100%;
+  }
+}

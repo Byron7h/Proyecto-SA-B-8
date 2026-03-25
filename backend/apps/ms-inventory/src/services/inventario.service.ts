@@ -43,7 +43,24 @@ export class InventarioService {
       .replace(/[^A-Za-z0-9]+/g, '_')
       .toUpperCase();
 
-    return normalizado || 'OTRO';
+    const aliasTipos: Record<string, string> = {
+      TABLETAS: 'TABLETA',
+      CAPSULAS: 'CAPSULA',
+      CREMAS: 'CREMA',
+      JARABES: 'JARABE',
+      INYECTABLES: 'INYECTABLE',
+      SOLUCIONES: 'SOLUCION',
+      GELES: 'GEL',
+      ANALGESICO: 'TABLETA',
+      ANTIBIOTICO: 'CAPSULA',
+      VITAMINA: 'TABLETA',
+      DERMATOLOGICO: 'CREMA',
+      HIGIENE: 'OTRO',
+    };
+
+    const tipoComun = aliasTipos[normalizado] ?? normalizado;
+
+    return tipoComun || 'OTRO';
   }
 
   private async resolverTipoProducto(

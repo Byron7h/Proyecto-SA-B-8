@@ -201,13 +201,13 @@ INSERT INTO estados_pedido (estado) VALUES
     ('Finalizado');
 
 INSERT INTO tipos_producto (codigo, nombre, icono) VALUES
-    ('ANALGESICO', 'Analgésico', 'pill'),
-    ('ANTIBIOTICO', 'Antibiótico', 'capsule'),
-    ('VITAMINA', 'Vitamina', 'vitamin'),
+    ('TABLETA', 'Tableta', 'pill'),
+    ('CAPSULA', 'Cápsula', 'capsule'),
     ('JARABE', 'Jarabe', 'bottle'),
     ('INYECTABLE', 'Inyectable', 'syringe'),
-    ('DERMATOLOGICO', 'Dermatológico', 'cream'),
-    ('HIGIENE', 'Higiene', 'shield'),
+    ('CREMA', 'Crema', 'cream'),
+    ('SOLUCION', 'Solución', 'bottle'),
+    ('GEL', 'Gel', 'shield'),
     ('OTRO', 'Otro', 'box');
 
 -- Reglas globales de descuento por volumen.
@@ -218,10 +218,10 @@ INSERT INTO descuentos_volumen (tipo_producto_id, cantidad_minima, cantidad_maxi
 
 -- Reglas específicas opcionales por tipo.
 INSERT INTO descuentos_volumen (tipo_producto_id, cantidad_minima, cantidad_maxima, porcentaje_descuento)
-SELECT id, 20, 49, 8.00 FROM tipos_producto WHERE codigo = 'VITAMINA';
+SELECT id, 20, 49, 8.00 FROM tipos_producto WHERE codigo = 'TABLETA';
 
 INSERT INTO descuentos_volumen (tipo_producto_id, cantidad_minima, cantidad_maxima, porcentaje_descuento)
-SELECT id, 50, NULL, 12.00 FROM tipos_producto WHERE codigo = 'VITAMINA';
+SELECT id, 50, NULL, 12.00 FROM tipos_producto WHERE codigo = 'TABLETA';
 
 -- Seed de inventario para catálogo (Inventariado / Agotado) y lote pendiente (Disponible).
 INSERT INTO inventarios (
@@ -229,19 +229,19 @@ INSERT INTO inventarios (
     fecha_vencimiento, estado_id, creado_por, notificado
 )
 VALUES
-    ('Paracetamol 500mg', 'ANALGESICO', (SELECT id FROM tipos_producto WHERE codigo = 'ANALGESICO'), 1.80, 320, 'caja', 'LOT-PAR-0001', '2027-12-30', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Ibuprofeno 400mg', 'ANALGESICO', (SELECT id FROM tipos_producto WHERE codigo = 'ANALGESICO'), 2.40, 140, 'caja', 'LOT-IBU-0001', '2027-10-15', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Amoxicilina 500mg', 'ANTIBIOTICO', (SELECT id FROM tipos_producto WHERE codigo = 'ANTIBIOTICO'), 4.95, 85, 'caja', 'LOT-AMO-0001', '2027-08-20', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Azitromicina 500mg', 'ANTIBIOTICO', (SELECT id FROM tipos_producto WHERE codigo = 'ANTIBIOTICO'), 6.10, 48, 'caja', 'LOT-AZI-0001', '2027-11-02', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Vitamina C 1g', 'VITAMINA', (SELECT id FROM tipos_producto WHERE codigo = 'VITAMINA'), 3.25, 210, 'frasco', 'LOT-VITC-0001', '2028-01-18', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Complejo B', 'VITAMINA', (SELECT id FROM tipos_producto WHERE codigo = 'VITAMINA'), 4.30, 130, 'frasco', 'LOT-CB-0001', '2027-09-09', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Paracetamol 500mg', 'TABLETA', (SELECT id FROM tipos_producto WHERE codigo = 'TABLETA'), 1.80, 320, 'caja', 'LOT-PAR-0001', '2027-12-30', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Ibuprofeno 400mg', 'TABLETA', (SELECT id FROM tipos_producto WHERE codigo = 'TABLETA'), 2.40, 140, 'caja', 'LOT-IBU-0001', '2027-10-15', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Amoxicilina 500mg', 'CAPSULA', (SELECT id FROM tipos_producto WHERE codigo = 'CAPSULA'), 4.95, 85, 'caja', 'LOT-AMO-0001', '2027-08-20', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Azitromicina 500mg', 'TABLETA', (SELECT id FROM tipos_producto WHERE codigo = 'TABLETA'), 6.10, 48, 'caja', 'LOT-AZI-0001', '2027-11-02', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Vitamina C 1g', 'TABLETA', (SELECT id FROM tipos_producto WHERE codigo = 'TABLETA'), 3.25, 210, 'frasco', 'LOT-VITC-0001', '2028-01-18', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Complejo B', 'CAPSULA', (SELECT id FROM tipos_producto WHERE codigo = 'CAPSULA'), 4.30, 130, 'frasco', 'LOT-CB-0001', '2027-09-09', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
     ('Jarabe para Tos', 'JARABE', (SELECT id FROM tipos_producto WHERE codigo = 'JARABE'), 5.90, 60, 'unidad', 'LOT-JTO-0001', '2027-07-05', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Suero Oral 500ml', 'JARABE', (SELECT id FROM tipos_producto WHERE codigo = 'JARABE'), 2.75, 190, 'unidad', 'LOT-SOR-0001', '2027-06-15', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Suero Oral 500ml', 'SOLUCION', (SELECT id FROM tipos_producto WHERE codigo = 'SOLUCION'), 2.75, 190, 'unidad', 'LOT-SOR-0001', '2027-06-15', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
     ('Ampolla Dexametasona', 'INYECTABLE', (SELECT id FROM tipos_producto WHERE codigo = 'INYECTABLE'), 7.20, 33, 'unidad', 'LOT-DEX-0001', '2027-10-28', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
     ('Insulina NPH', 'INYECTABLE', (SELECT id FROM tipos_producto WHERE codigo = 'INYECTABLE'), 18.50, 26, 'unidad', 'LOT-INS-0001', '2027-12-01', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Crema Antimicótica', 'DERMATOLOGICO', (SELECT id FROM tipos_producto WHERE codigo = 'DERMATOLOGICO'), 8.10, 72, 'tubo', 'LOT-CAN-0001', '2028-02-14', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Gel Antibacterial', 'HIGIENE', (SELECT id FROM tipos_producto WHERE codigo = 'HIGIENE'), 3.90, 115, 'unidad', 'LOT-GAB-0001', '2027-11-25', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
-    ('Mascarillas Quirúrgicas x50', 'HIGIENE', (SELECT id FROM tipos_producto WHERE codigo = 'HIGIENE'), 12.40, 0, 'caja', 'LOT-MAS-0001', '2029-05-20', (SELECT id FROM estados_inventario WHERE estado = 'Agotado'), 1, false),
+    ('Crema Antimicótica', 'CREMA', (SELECT id FROM tipos_producto WHERE codigo = 'CREMA'), 8.10, 72, 'tubo', 'LOT-CAN-0001', '2028-02-14', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Gel Antibacterial', 'GEL', (SELECT id FROM tipos_producto WHERE codigo = 'GEL'), 3.90, 115, 'unidad', 'LOT-GAB-0001', '2027-11-25', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
+    ('Mascarillas Quirúrgicas x50', 'OTRO', (SELECT id FROM tipos_producto WHERE codigo = 'OTRO'), 12.40, 0, 'caja', 'LOT-MAS-0001', '2029-05-20', (SELECT id FROM estados_inventario WHERE estado = 'Agotado'), 1, false),
     ('Termómetro Digital', 'OTRO', (SELECT id FROM tipos_producto WHERE codigo = 'OTRO'), 25.00, 18, 'unidad', 'LOT-TER-0001', '2030-01-01', (SELECT id FROM estados_inventario WHERE estado = 'Inventariado'), 1, false),
     ('Lote Pendiente de Traslado', 'OTRO', (SELECT id FROM tipos_producto WHERE codigo = 'OTRO'), 9.99, 40, 'unidad', 'LOT-PEND-0001', '2027-08-01', (SELECT id FROM estados_inventario WHERE estado = 'Disponible'), 1, false);
 

@@ -16,20 +16,20 @@ export class CatalogoService {
 
   private iconoPorDefecto(codigo?: string): string {
     const iconos: Record<string, string> = {
-      ANALGESICO: 'pill',
-      ANTIBIOTICO: 'capsule',
-      VITAMINA: 'vitamin',
+      TABLETA: 'pill',
+      CAPSULA: 'capsule',
       JARABE: 'bottle',
       INYECTABLE: 'syringe',
-      DERMATOLOGICO: 'cream',
-      HIGIENE: 'shield',
+      CREMA: 'cream',
+      SOLUCION: 'bottle',
+      GEL: 'shield',
       OTRO: 'box',
     };
 
     return iconos[codigo ?? 'OTRO'] ?? 'box';
   }
 
-  async obtenerCatalogo() {
+  async obtenerCatalogo(filters?: { tipo?: string; q?: string }) {
     const inventario = await this.inventarioRepo.find({
       relations: ['estado', 'tipo_producto_ref'],
       where: {
@@ -41,7 +41,7 @@ export class CatalogoService {
       },
     });
 
-    return inventario.map((item) => {
+    const catalogo = inventario.map((item) => {
       const codigoTipo =
         item.tipo_producto_ref?.codigo ?? item.tipo_producto ?? 'OTRO';
       const icono =
@@ -62,6 +62,29 @@ export class CatalogoService {
         disponible: item.cantidad > 0 && item.estado?.estado === 'Inventariado',
         precio_base: precioBase,
       };
+    });
+    const tipoFiltro = filters?.tipo?.trim().toUpperCase();
+
+    const catalogoPorTipo = catalogo.filter((item) => {
+      if (!tipoFiltro || tipoFiltro === 'TODOS') {
+        return true;
+      }
+
+      return item.tipo_producto === tipoFiltro;
+    });
+
+    const q = filters?.q?.trim().toLowerCase();
+
+    return catalogoPorTipo.filter((item) => {
+      if (!q) {
+        return true;
+      }
+
+      return (
+        item.nombre_producto.toLowerCase().includes(q) ||
+        item.tipo_producto_nombre.toLowerCase().includes(q) ||
+        item.numero_lote.toLowerCase().includes(q)
+      );
     });
   }
 

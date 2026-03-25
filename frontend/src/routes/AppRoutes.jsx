@@ -10,6 +10,7 @@ import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import ClientProfile from '../pages/users/ClientProfile';
 import Dashboard from '../pages/dashboard/DashboardRouter';
+import PublicStartPage from '../pages/public/PublicStartPage';
 import EcommerceCatalog from '../pages/ecommerce/EcommerceCatalog';
 import EcommerceCart from '../pages/ecommerce/EcommerceCart';
 import PlanningList from '../pages/planning/PlanningList';
@@ -69,12 +70,17 @@ function QualityLanding() {
     return <Navigate to="/calidad/supervision" replace />;
   }
 
-  return <Navigate to="/" replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route
+        path="/"
+        element={<PublicStartPage />}
+      />
+
       <Route
         path="/login"
         element={(
@@ -159,7 +165,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         )}
       >
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
         <Route
           path="/admin/usuarios"

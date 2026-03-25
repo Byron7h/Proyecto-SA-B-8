@@ -146,6 +146,7 @@ export class PlanningCommandService {
       noOrden: ordenActualizada.numero_orden,
       descripcion: ordenActualizada.descripcion,
       productoAProducir: ordenActualizada.producto,
+      cantidad: ordenActualizada.cantidad,
       fechaLimite: ordenActualizada.fecha_vencimiento.toISOString(),
     });
 

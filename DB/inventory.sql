@@ -194,13 +194,13 @@ INSERT INTO estados_pedido (estado) VALUES
     ('Finalizado');
 
 INSERT INTO tipos_producto (codigo, nombre, icono) VALUES
-    ('ANALGESICO', 'Analgésico', 'pill'),
-    ('ANTIBIOTICO', 'Antibiótico', 'capsule'),
-    ('VITAMINA', 'Vitamina', 'vitamin'),
+    ('TABLETA', 'Tableta', 'pill'),
+    ('CAPSULA', 'Cápsula', 'capsule'),
     ('JARABE', 'Jarabe', 'bottle'),
     ('INYECTABLE', 'Inyectable', 'syringe'),
-    ('DERMATOLOGICO', 'Dermatológico', 'cream'),
-    ('HIGIENE', 'Higiene', 'shield'),
+    ('CREMA', 'Crema', 'cream'),
+    ('SOLUCION', 'Solución', 'bottle'),
+    ('GEL', 'Gel', 'shield'),
     ('OTRO', 'Otro', 'box');
 
 INSERT INTO descuentos_volumen (tipo_producto_id, cantidad_minima, cantidad_maxima, porcentaje_descuento) VALUES

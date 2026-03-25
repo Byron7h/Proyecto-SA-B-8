@@ -43,6 +43,7 @@ export class OrdenesService {
     noOrden: string;
     descripcion: string;
     productoAProducir: string;
+    cantidad: number;
     fechaLimite: string;
   }): Promise<OrdenProduccion> {
     // Verificar que no exista ya (idempotencia)
@@ -69,6 +70,7 @@ export class OrdenesService {
       metadata: {
         ordenId: saved.id,
         noOrden: saved.noOrden,
+        cantidad: saved.cantidad,
         fechaLimite: data.fechaLimite,
       },
     });

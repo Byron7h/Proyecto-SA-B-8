@@ -36,7 +36,13 @@ export const inventarioApi = {
     return api.get(`${BASE}/logs${query ? `?${query}` : ''}`);
   },
 
-  obtenerCatalogo: () => api.get(CATALOGO_BASE),
+  obtenerCatalogo: (filtros = {}) => {
+    const params = new URLSearchParams();
+    if (filtros.tipo) params.append('tipo', filtros.tipo);
+    if (filtros.q) params.append('q', filtros.q);
+    const query = params.toString();
+    return api.get(`${CATALOGO_BASE}${query ? `?${query}` : ''}`);
+  },
 
   obtenerTiposProducto: () => api.get(`${CATALOGO_BASE}/tipos`),
 

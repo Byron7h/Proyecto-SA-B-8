@@ -82,7 +82,7 @@ export default function EcommerceCart() {
       const { data } = await inventarioApi.checkoutCarrito(checkoutForm);
       setSuccess(data?.mensaje || 'Compra completada y pedido generado');
       await cargarCarrito();
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo finalizar el checkout');
     } finally {

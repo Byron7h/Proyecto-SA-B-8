@@ -1,4 +1,4 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { mapRpcError } from '../common/utils/rpc-error.util';
@@ -12,8 +12,11 @@ export class InventoryPublicController {
   ) {}
 
   @Get()
-  obtenerCatalogo(): Promise<Record<string, unknown>> {
-    return this.forward('inventario.catalogo', {});
+  obtenerCatalogo(
+    @Query('tipo') tipo?: string,
+    @Query('q') q?: string,
+  ): Promise<Record<string, unknown>> {
+    return this.forward('inventario.catalogo', { tipo, q });
   }
 
   @Get('tipos')

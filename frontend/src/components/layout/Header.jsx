@@ -3,7 +3,7 @@ import { useAuth } from '../../context/useAuth';
 import './header.css';
 
 const PAGE_TITLES = {
-  '/': 'Inicio',
+  '/dashboard': 'Inicio',
   '/perfil': 'Mi perfil',
   '/planificacion': 'Ordenes de planificacion',
   '/planificacion/nueva': 'Nueva orden',

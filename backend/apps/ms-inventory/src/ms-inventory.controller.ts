@@ -142,8 +142,10 @@ export class MsInventarioController {
   }
 
   @MessagePattern('inventario.catalogo')
-  obtenerCatalogo() {
-    return this.catalogoService.obtenerCatalogo();
+  obtenerCatalogo(
+    @Payload() payload: { tipo?: string; q?: string },
+  ) {
+    return this.catalogoService.obtenerCatalogo(payload ?? {});
   }
 
   @MessagePattern('inventario.catalogo.tipos')

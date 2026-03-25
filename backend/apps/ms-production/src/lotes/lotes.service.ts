@@ -48,6 +48,27 @@ export class LotesService {
     @Inject('NATS_SERVICE') private readonly natsClient: ClientProxy,
   ) {}
 
+  private normalizarTipoProducto(tipo: string): string {
+    const base = tipo
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_')
+      .toUpperCase();
+
+    const alias: Record<string, string> = {
+      TABLETAS: 'TABLETA',
+      CAPSULAS: 'CAPSULA',
+      CREMAS: 'CREMA',
+      JARABES: 'JARABE',
+      INYECTABLES: 'INYECTABLE',
+      SOLUCIONES: 'SOLUCION',
+      GELES: 'GEL',
+    };
+
+    return alias[base] ?? base;
+  }
+
   private validarFechaCaducidadNoVencida(fechaCaducidad: string | Date): void {
     const fecha = new Date(fechaCaducidad);
     if (Number.isNaN(fecha.getTime())) {
@@ -110,6 +131,7 @@ export class LotesService {
     // Guardar temporalmente para obtener el ID y generar el correlativo
     const loteTemp = this.loteRepository.create({
       ...createLoteDto,
+      tipo: this.normalizarTipoProducto(createLoteDto.tipo),
       formula,
       estado: 'Creado',
       correlativo: 'TEMP', // placeholder temporal — se reemplaza abajo
@@ -220,7 +242,9 @@ export class LotesService {
       fechaCaducidad: updateLoteDto.fechaCaducidad ?? lote.fechaCaducidad,
       noOrden: updateLoteDto.noOrden ?? lote.noOrden,
       cantidad: updateLoteDto.cantidad ?? lote.cantidad,
-      tipo: updateLoteDto.tipo ?? lote.tipo,
+      tipo: updateLoteDto.tipo
+        ? this.normalizarTipoProducto(updateLoteDto.tipo)
+        : lote.tipo,
     });
 
     // Al modificar → cambiar estado a "Modificado" automáticamente

@@ -20,7 +20,7 @@ const navigation = [
   {
     section: 'General',
     items: [
-      { to: '/', label: 'Inicio', icon: 'home' },
+      { to: '/dashboard', label: 'Inicio', icon: 'home' },
       { to: '/perfil', label: 'Mi perfil', icon: 'user' },
     ],
   },
@@ -203,7 +203,7 @@ export default function Sidebar() {
               <NavLink
                 key={item.to}
                 to={item.disabled ? '#' : item.to}
-                end={item.to === '/'}
+                end={item.to === '/dashboard'}
                 className={({ isActive }) =>
                   `sidebar-link${isActive && !item.disabled ? ' active' : ''}${item.disabled ? ' disabled' : ''}`
                 }

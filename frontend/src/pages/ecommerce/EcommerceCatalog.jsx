@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { inventarioApi } from '../../api/inventario';
 import { useAuth } from '../../context/useAuth';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
+import Modal from '../../components/ui/Modal';
 import '../../styles/ecommerce.css';
 
 function ProductIcon({ icon }) {
@@ -23,12 +24,16 @@ function ProductIcon({ icon }) {
 }
 
 export default function EcommerceCatalog() {
+  const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const [catalogo, setCatalogo] = useState([]);
+  const [tipos, setTipos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [cantidades, setCantidades] = useState({});
+  const [filtros, setFiltros] = useState({ tipo: 'TODOS', q: '' });
+  const [mostrarLoginModal, setMostrarLoginModal] = useState(false);
 
   const puedeComprar = useMemo(() => {
     const rol = user?.rol;
@@ -38,7 +43,7 @@ export default function EcommerceCatalog() {
   useEffect(() => {
     async function cargarCatalogo() {
       try {
-        const { data } = await inventarioApi.obtenerCatalogo();
+        const { data } = await inventarioApi.obtenerCatalogo(filtros);
         setCatalogo(Array.isArray(data) ? data : []);
       } catch {
         setError('No se pudo cargar el catálogo en este momento');
@@ -48,6 +53,19 @@ export default function EcommerceCatalog() {
     }
 
     cargarCatalogo();
+  }, [filtros]);
+
+  useEffect(() => {
+    async function cargarTipos() {
+      try {
+        const { data } = await inventarioApi.obtenerTiposProducto();
+        setTipos(Array.isArray(data) ? data : []);
+      } catch {
+        setTipos([]);
+      }
+    }
+
+    cargarTipos();
   }, []);
 
   const cambiarCantidad = (id, value) => {
@@ -59,6 +77,11 @@ export default function EcommerceCatalog() {
   const agregarAlCarrito = async (producto) => {
     setError(null);
     setSuccess(null);
+
+    if (!puedeComprar) {
+      setMostrarLoginModal(true);
+      return;
+    }
 
     const cantidad = cantidades[producto.id] ?? 1;
 
@@ -82,11 +105,40 @@ export default function EcommerceCatalog() {
       <section className="catalog-hero">
         <h1>Catálogo farmacéutico</h1>
         <p>Productos disponibles y no disponibles del inventario en tiempo real.</p>
-        {puedeComprar ? (
+        {isAuthenticated ? (
           <Link className="catalog-hero-link" to="/ecommerce/carrito">Ir al carrito</Link>
         ) : (
           <Link className="catalog-hero-link" to="/login">Inicia sesión para comprar</Link>
         )}
+      </section>
+
+      <section className="catalog-filters">
+        <label htmlFor="catalogo-tipo">
+          Tipo
+          <select
+            id="catalogo-tipo"
+            value={filtros.tipo}
+            onChange={(e) => setFiltros((prev) => ({ ...prev, tipo: e.target.value }))}
+          >
+            <option value="TODOS">Todos</option>
+            {tipos.map((tipo) => (
+              <option key={tipo.codigo} value={tipo.codigo}>
+                {tipo.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label htmlFor="catalogo-busqueda">
+          Buscar
+          <input
+            id="catalogo-busqueda"
+            type="text"
+            value={filtros.q}
+            placeholder="Producto, tipo o lote"
+            onChange={(e) => setFiltros((prev) => ({ ...prev, q: e.target.value }))}
+          />
+        </label>
       </section>
 
       {error && <Alert type="error">{error}</Alert>}
@@ -120,24 +172,39 @@ export default function EcommerceCatalog() {
                 </span>
               </div>
 
-              {puedeComprar && producto.disponible && (
-                <div className="product-actions">
-                  <input
-                    type="number"
-                    min="1"
-                    max={producto.cantidad}
-                    value={cantidadSeleccionada}
-                    onChange={(e) => cambiarCantidad(producto.id, e.target.value)}
-                  />
-                  <Button onClick={() => agregarAlCarrito(producto)}>
-                    Agregar
-                  </Button>
-                </div>
-              )}
+              <div className="product-actions">
+                <input
+                  type="number"
+                  min="1"
+                  max={producto.cantidad}
+                  value={cantidadSeleccionada}
+                  disabled={!producto.disponible}
+                  onChange={(e) => cambiarCantidad(producto.id, e.target.value)}
+                />
+                <Button
+                  disabled={!producto.disponible}
+                  onClick={() => agregarAlCarrito(producto)}
+                >
+                  Agregar a carrito
+                </Button>
+              </div>
             </article>
           );
         })}
       </section>
+
+      {mostrarLoginModal && (
+        <Modal
+          title="Inicia sesión para comprar"
+          onCancel={() => setMostrarLoginModal(false)}
+          onConfirm={() => navigate('/login')}
+          confirmText="Ir a login"
+        >
+          <p className="catalog-login-modal-text">
+            Necesitas autenticarte como cliente para agregar productos al carrito.
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }
