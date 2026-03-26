@@ -40,6 +40,9 @@ export class OrdenProduccion {
   @Column({ length: 150 })
   productoAProducir: string;
 
+  @Column({ type: 'int', default: 1 })
+  cantidad: number;
+
   @CreateDateColumn()
   fechaCreacion: Date;
 

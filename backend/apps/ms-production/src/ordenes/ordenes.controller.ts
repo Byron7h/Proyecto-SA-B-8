@@ -22,6 +22,7 @@ export class OrdenesController {
       noOrden: string;
       descripcion: string;
       productoAProducir: string;
+      cantidad: number;
       fechaLimite: string;
     },
   ) {

@@ -1,5 +1,15 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsInt, IsNotEmpty, IsPositive, IsString, MaxLength, ValidateNested} from 'class-validator';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsPositive,
+  IsString,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { CreateDetallePedidoDto } from './crearDetallePedido.dto';
 
 export class CreatePedidoDto {
@@ -26,4 +36,14 @@ export class CreatePedidoDto {
   @ValidateNested({ each: true })
   @Type(() => CreateDetallePedidoDto)
   detalles: CreateDetallePedidoDto[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  origen?: string;
+
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  carrito_id?: number;
 }

@@ -19,7 +19,7 @@ const INITIAL_FORM = {
   formulaId: '',
 };
 
-const TIPO_OPTIONS = ['Tableta', 'Capsula', 'Jarabe', 'Inyectable', 'Suspension', 'Crema'];
+const TIPO_OPTIONS = ['Tableta', 'Capsula', 'Jarabe', 'Inyectable', 'Crema', 'Solucion', 'Gel', 'Otro'];
 
 const getTodayISO = () => new Date().toISOString().split('T')[0];
 
@@ -43,6 +43,30 @@ export default function ProductionLotes() {
   const [modalFinalizar, setModalFinalizar] = useState(null);
   const [comentarioFinalizar, setComentarioFinalizar] = useState('');
   const [modalFinalizarError, setModalFinalizarError] = useState(null);
+
+  const aplicarDatosOrden = useCallback((noOrdenSeleccionado) => {
+    if (!noOrdenSeleccionado) {
+      return;
+    }
+
+    const orden = ordenesDisponibles.find(
+      (item) => item.noOrden === noOrdenSeleccionado,
+    );
+
+    if (!orden) {
+      return;
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      noOrden: noOrdenSeleccionado,
+      nombreProducto: orden.productoAProducir || prev.nombreProducto,
+      cantidad:
+        orden.cantidad !== undefined && orden.cantidad !== null
+          ? String(orden.cantidad)
+          : prev.cantidad,
+    }));
+  }, [ordenesDisponibles]);
 
   const cargarFormulas = useCallback(async () => {
     try {
@@ -87,12 +111,18 @@ export default function ProductionLotes() {
     const params = new URLSearchParams(location.search);
     const noOrden = params.get('noOrden');
     if (noOrden && !editId) {
-      setForm((prev) => ({ ...prev, noOrden }));
+      aplicarDatosOrden(noOrden);
     }
-  }, [location.search, editId]);
+  }, [location.search, editId, aplicarDatosOrden]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+
+    if (name === 'noOrden' && !editId) {
+      aplicarDatosOrden(value);
+      return;
+    }
+
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 

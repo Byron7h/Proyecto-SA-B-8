@@ -1,6 +1,15 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn} from 'typeorm';
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { EstadoInventario } from './estadoInventario.entity';
 import { DetallePedido } from './detallePedido.entity';
+import { TipoProducto } from './tipoProducto.entity';
 
 @Entity('inventarios')
 export class Inventario {
@@ -12,6 +21,9 @@ export class Inventario {
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   tipo_producto: string;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  precio_base: number;
 
   @Column({ type: 'int' })
   cantidad: number;
@@ -37,6 +49,12 @@ export class Inventario {
   @ManyToOne(() => EstadoInventario, (estado) => estado.inventarios)
   @JoinColumn({ name: 'estado_id' })
   estado: EstadoInventario;
+
+  @ManyToOne(() => TipoProducto, (tipoProducto) => tipoProducto.inventarios, {
+    nullable: true,
+  })
+  @JoinColumn({ name: 'tipo_producto_id' })
+  tipo_producto_ref: TipoProducto | null;
 
   @OneToMany(() => DetallePedido, (detalle) => detalle.inventario)
   detalles: DetallePedido[];
