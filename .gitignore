@@ -47,3 +47,5 @@ deploy-gke-init.ps1
 
 backend/.env.dev
 backend/.env.prod
+
+frontend/.env.test
