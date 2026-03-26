@@ -16,6 +16,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { InventarioService } from './services/inventario.service';
 import { Inventario } from './domain/entitites/inventario.entity';
 import { EstadoInventario } from './domain/entitites/estadoInventario.entity';
+import { TipoProducto } from './domain/entitites/tipoProducto.entity';
 import { LogsService } from './services/logs.service';
 
 describe('InventarioService', () => {
@@ -28,6 +29,7 @@ describe('InventarioService', () => {
     find: jest.fn(),
   };
   const estadoRepoMock = { findOne: jest.fn() };
+  const tipoProductoRepoMock = { findOne: jest.fn() };
   const logsServiceMock = { registrar: jest.fn() };
   const notificationsClientMock = { send: jest.fn(), emit: jest.fn() };
 
@@ -37,6 +39,7 @@ describe('InventarioService', () => {
         InventarioService,
         { provide: getRepositoryToken(Inventario), useValue: inventarioRepoMock },
         { provide: getRepositoryToken(EstadoInventario), useValue: estadoRepoMock },
+        { provide: getRepositoryToken(TipoProducto), useValue: tipoProductoRepoMock },
         { provide: LogsService, useValue: logsServiceMock },
         { provide: 'NOTIFICATIONS_SERVICE', useValue: notificationsClientMock },
       ],
