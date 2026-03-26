@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { productionApi } from '../../api/production';
 import DataTable from '../../components/ui/DataTable';
 import Button from '../../components/ui/Button';
@@ -24,6 +24,9 @@ export default function ProductionFormulas() {
   const [guardando, setGuardando] = useState(false);
   const [editId, setEditId] = useState(null);
   const [deleteModal, setDeleteModal] = useState(null);
+  const [mostrarCrear, setMostrarCrear] = useState(true);
+  const [filtros, setFiltros] = useState({ q: '', estado: 'TODOS' });
+  const [filtrosAplicados, setFiltrosAplicados] = useState({ q: '', estado: 'TODOS' });
 
   const cargar = useCallback(async () => {
     try {
@@ -41,6 +44,14 @@ export default function ProductionFormulas() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFiltrosAplicados(filtros);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [filtros]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -94,6 +105,7 @@ export default function ProductionFormulas() {
   };
 
   const handleEditar = (formula) => {
+    setMostrarCrear(true);
     setEditId(formula.id);
     setForm({
       nombre: formula.nombre || '',
@@ -159,6 +171,44 @@ export default function ProductionFormulas() {
     },
   ];
 
+  const formulasFiltradas = useMemo(() => {
+    const q = filtrosAplicados.q.trim().toLowerCase();
+    return [...formulas]
+      .filter((formula) => {
+        const coincideEstado =
+          filtrosAplicados.estado === 'TODOS' ||
+          (formula.estado || '').toLowerCase() === filtrosAplicados.estado.toLowerCase();
+
+        if (!coincideEstado) return false;
+        if (!q) return true;
+
+        const compuestosTexto = Array.isArray(formula.compuestos)
+          ? formula.compuestos.join(' ')
+          : String(formula.compuestos || '');
+
+        return [formula.nombre, formula.sigla, compuestosTexto, formula.estado]
+          .map((value) => String(value || '').toLowerCase())
+          .some((value) => value.includes(q));
+      })
+      .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+  }, [formulas, filtrosAplicados]);
+
+  const handleFiltroChange = (e) => {
+    const { name, value } = e.target;
+    setFiltros((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleBuscar = (e) => {
+    e.preventDefault();
+    setFiltrosAplicados(filtros);
+  };
+
+  const handleLimpiar = () => {
+    const reset = { q: '', estado: 'TODOS' };
+    setFiltros(reset);
+    setFiltrosAplicados(reset);
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -166,57 +216,107 @@ export default function ProductionFormulas() {
           <h1>Formulas de produccion</h1>
           <p>Crear, modificar o inactivar formulas</p>
         </div>
+        <Button
+          variant="primary"
+          onClick={() => setMostrarCrear((prev) => !prev)}
+        >
+          {mostrarCrear ? 'Ocultar creacion de formula' : 'Crear nueva formula'}
+        </Button>
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
 
-      <form className="page-form" onSubmit={handleSubmit} style={{ marginBottom: '20px', maxWidth: '900px' }}>
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="nombre">Nombre</label>
-            <input id="nombre" name="nombre" value={form.nombre} onChange={handleChange} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="sigla">Sigla</label>
-            <input id="sigla" name="sigla" value={form.sigla} onChange={handleChange} maxLength={10} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="estado">Estado</label>
-            <select id="estado" name="estado" value={form.estado} onChange={handleChange}>
+      {mostrarCrear && (
+        <section style={{ marginBottom: '18px' }}>
+          <h2 className="section-title">Crear formula</h2>
+          <form className="page-form" onSubmit={handleSubmit} style={{ marginBottom: 0, maxWidth: '100%' }}>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="nombre">Nombre</label>
+                <input id="nombre" name="nombre" value={form.nombre} onChange={handleChange} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="sigla">Sigla</label>
+                <input id="sigla" name="sigla" value={form.sigla} onChange={handleChange} maxLength={10} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="estado">Estado</label>
+                <select id="estado" name="estado" value={form.estado} onChange={handleChange}>
+                  <option value="Activa">Activa</option>
+                  <option value="Inactiva">Inactiva</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="compuestos">Compuestos (separados por coma)</label>
+              <textarea
+                id="compuestos"
+                name="compuestos"
+                value={form.compuestos}
+                onChange={handleChange}
+                placeholder="Ej: Acetaminofen, Excipiente A"
+              />
+            </div>
+
+            <div className="form-actions">
+              <Button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando...' : editId ? 'Guardar cambios' : 'Crear formula'}
+              </Button>
+              {editId && (
+                <Button variant="secondary" onClick={resetForm}>
+                  Cancelar edicion
+                </Button>
+              )}
+            </div>
+          </form>
+        </section>
+      )}
+
+      <h2 className="section-title">Formulas creadas</h2>
+      <form className="logs-filters" onSubmit={handleBuscar}>
+        <div className="logs-filters-row">
+          <div className="filter-group">
+            <label htmlFor="formula-estado">Estado</label>
+            <select
+              id="formula-estado"
+              name="estado"
+              className="filter-input"
+              value={filtros.estado}
+              onChange={handleFiltroChange}
+            >
+              <option value="TODOS">Todos</option>
               <option value="Activa">Activa</option>
               <option value="Inactiva">Inactiva</option>
             </select>
           </div>
+
+          <div className="filter-group">
+            <label htmlFor="formula-busqueda">Buscar</label>
+            <input
+              id="formula-busqueda"
+              name="q"
+              className="filter-input"
+              value={filtros.q}
+              onChange={handleFiltroChange}
+              placeholder="Nombre, sigla o compuesto"
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="compuestos">Compuestos (separados por coma)</label>
-          <textarea
-            id="compuestos"
-            name="compuestos"
-            value={form.compuestos}
-            onChange={handleChange}
-            placeholder="Ej: Acetaminofen, Excipiente A"
-          />
-        </div>
-
-        <div className="form-actions">
-          <Button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando...' : editId ? 'Guardar cambios' : 'Crear formula'}
+        <div className="logs-filters-actions">
+          <Button type="submit">Buscar</Button>
+          <Button type="button" variant="secondary" onClick={handleLimpiar}>
+            Limpiar
           </Button>
-          {editId && (
-            <Button variant="secondary" onClick={resetForm}>
-              Cancelar edicion
-            </Button>
-          )}
         </div>
       </form>
 
       {loading ? (
         <Loading message="Cargando formulas..." />
       ) : (
-        <DataTable columns={columns} data={formulas} emptyMessage="No hay formulas registradas" />
+        <DataTable columns={columns} data={formulasFiltradas} emptyMessage="No hay formulas para los filtros seleccionados" />
       )}
 
       {deleteModal && (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { productionApi } from '../../api/production';
 import { useAuth } from '../../context/useAuth';
@@ -37,7 +37,9 @@ export default function ProductionLotes() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [editId, setEditId] = useState(null);
   const [guardando, setGuardando] = useState(false);
-  const [mostrarTodos, setMostrarTodos] = useState(false);
+  const [mostrarCrear, setMostrarCrear] = useState(true);
+  const [filtros, setFiltros] = useState({ q: '', estado: 'TODOS' });
+  const [filtrosAplicados, setFiltrosAplicados] = useState({ q: '', estado: 'TODOS' });
 
   const [modalEliminar, setModalEliminar] = useState(null);
   const [modalFinalizar, setModalFinalizar] = useState(null);
@@ -77,13 +79,11 @@ export default function ProductionLotes() {
     }
   }, []);
 
-  const cargarLotes = useCallback(async (todos = false) => {
+  const cargarLotes = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const { data } = todos
-        ? await productionApi.obtenerTodosLotes()
-        : await productionApi.obtenerLotesVisibles();
+      const { data } = await productionApi.obtenerTodosLotes();
       setLotes(Array.isArray(data) ? data : data?.data || []);
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudieron cargar los lotes');
@@ -103,9 +103,17 @@ export default function ProductionLotes() {
 
   useEffect(() => {
     cargarFormulas();
-    cargarLotes(mostrarTodos);
+    cargarLotes();
     cargarOrdenesDisponibles();
-  }, [cargarFormulas, cargarLotes, cargarOrdenesDisponibles, mostrarTodos]);
+  }, [cargarFormulas, cargarLotes, cargarOrdenesDisponibles]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFiltrosAplicados(filtros);
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [filtros]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -168,8 +176,10 @@ export default function ProductionLotes() {
         await productionApi.crearLote(payload);
         setSuccess('Lote creado correctamente');
       }
+      setFiltros({ q: '', estado: 'TODOS' });
+      setFiltrosAplicados({ q: '', estado: 'TODOS' });
       resetForm();
-      cargarLotes(mostrarTodos);
+      cargarLotes();
       cargarOrdenesDisponibles();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al guardar lote');
@@ -179,6 +189,7 @@ export default function ProductionLotes() {
   };
 
   const handleEditar = (lote) => {
+    setMostrarCrear(true);
     setEditId(lote.id);
     setForm({
       nombreProducto: lote.nombreProducto || '',
@@ -200,7 +211,7 @@ export default function ProductionLotes() {
       setModalEliminar(null);
       setSuccess('Lote eliminado correctamente');
       if (editId === id) resetForm();
-      cargarLotes(mostrarTodos);
+      cargarLotes();
       cargarOrdenesDisponibles();
     } catch (err) {
       setModalEliminar(null);
@@ -233,7 +244,7 @@ export default function ProductionLotes() {
       setComentarioFinalizar('');
       setModalFinalizarError(null);
       setSuccess('Lote finalizado correctamente');
-      cargarLotes(mostrarTodos);
+      cargarLotes();
       cargarOrdenesDisponibles();
     } catch (err) {
       setModalFinalizarError(err.response?.data?.message || 'Error al finalizar lote');
@@ -255,6 +266,19 @@ export default function ProductionLotes() {
     return normalized === 'rechazado' || normalized === 'rejected';
   };
 
+  const estadoPublicoLote = (value) => {
+    const normalized = String(value || '').trim().toLowerCase();
+
+    if (normalized === 'creado' || normalized === 'modificado') return 'Creado';
+    if (normalized === 'rechazado' || normalized === 'rejected') return 'Rechazado';
+    if (normalized === 'aprobado' || normalized === 'liberado' || normalized === 'inventariado') return 'Aprobado';
+    if (normalized === 'finalizado' || normalized === 'analizando' || normalized === 'pending' || normalized === 'pendiente') {
+      return 'Finalizado';
+    }
+
+    return 'Finalizado';
+  };
+
   const columns = [
     { key: 'id', label: 'ID' },
     { key: 'correlativo', label: 'Correlativo' },
@@ -262,7 +286,11 @@ export default function ProductionLotes() {
     { key: 'noOrden', label: 'No. Orden' },
     { key: 'cantidad', label: 'Cantidad' },
     { key: 'tipo', label: 'Tipo' },
-    { key: 'estado', label: 'Estado' },
+    {
+      key: 'estado',
+      label: 'Estado',
+      render: (row) => estadoPublicoLote(row.estado),
+    },
     {
       key: 'fechaCaducidad',
       label: 'Caducidad',
@@ -273,7 +301,7 @@ export default function ProductionLotes() {
       label: 'Acciones',
       width: '260px',
       render: (row) => {
-        if (isRejectedStatus(row.estado)) {
+        if (estadoPublicoLote(row.estado) !== 'Creado') {
           return '--';
         }
 
@@ -307,6 +335,39 @@ export default function ProductionLotes() {
     },
   ];
 
+  const lotesFiltrados = useMemo(() => {
+    const q = filtrosAplicados.q.trim().toLowerCase();
+    return [...lotes]
+      .filter((lote) => {
+        const coincideEstado =
+          filtrosAplicados.estado === 'TODOS' ||
+          estadoPublicoLote(lote.estado) === filtrosAplicados.estado;
+
+        if (!coincideEstado) return false;
+        if (!q) return true;
+
+        return [lote.correlativo, lote.nombreProducto, lote.noOrden, lote.tipo, lote.estado]
+          .map((value) => String(value || '').toLowerCase())
+          .some((value) => value.includes(q));
+      })
+      .sort((a, b) => Number(b.id || 0) - Number(a.id || 0));
+  }, [lotes, filtrosAplicados]);
+
+  const handleFiltroChange = (e) => {
+    const { name, value } = e.target;
+    setFiltros((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleBuscar = (e) => {
+    e.preventDefault();
+    setFiltrosAplicados(filtros);
+  };
+
+  const handleLimpiar = () => {
+    setFiltros({ q: '', estado: 'TODOS' });
+    setFiltrosAplicados({ q: '', estado: 'TODOS' });
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -315,100 +376,149 @@ export default function ProductionLotes() {
           <p>Crear, modificar, finalizar y eliminar lotes</p>
         </div>
         {isSupervisor && (
-          <Button
-            variant="secondary"
-            onClick={() => setMostrarTodos((prev) => !prev)}
-          >
-            {mostrarTodos ? 'Ver solo visibles' : 'Ver todos'}
-          </Button>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <Button
+              variant="primary"
+              onClick={() => setMostrarCrear((prev) => !prev)}
+            >
+              {mostrarCrear ? 'Ocultar creacion de lote' : 'Crear nuevo lote'}
+            </Button>
+          </div>
         )}
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
 
-      <form className="page-form" onSubmit={handleSubmit} style={{ marginBottom: '20px', maxWidth: '980px' }}>
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="nombreProducto">Nombre producto</label>
-            <input id="nombreProducto" name="nombreProducto" value={form.nombreProducto} onChange={handleChange} />
+      {mostrarCrear && (
+        <section style={{ marginBottom: '18px' }}>
+          <h2 className="section-title">Crear lote</h2>
+          <form className="page-form" onSubmit={handleSubmit} style={{ marginBottom: 0, maxWidth: '100%' }}>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="nombreProducto">Nombre producto</label>
+                <input id="nombreProducto" name="nombreProducto" value={form.nombreProducto} onChange={handleChange} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="fechaCaducidad">Fecha caducidad</label>
+                <input
+                  id="fechaCaducidad"
+                  name="fechaCaducidad"
+                  type="date"
+                  min={getTodayISO()}
+                  value={form.fechaCaducidad}
+                  onChange={handleChange}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="noOrden">No. orden</label>
+                <input
+                  id="noOrden"
+                  name="noOrden"
+                  value={form.noOrden}
+                  onChange={handleChange}
+                  list="ordenes-disponibles"
+                  placeholder="Ej: PLN-01-2026"
+                />
+                <datalist id="ordenes-disponibles">
+                  {ordenesDisponibles.map((orden) => (
+                    <option key={orden.id} value={orden.noOrden}>
+                      {orden.productoAProducir}
+                    </option>
+                  ))}
+                </datalist>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="cantidad">Cantidad</label>
+                <input id="cantidad" name="cantidad" type="number" min="1" value={form.cantidad} onChange={handleChange} />
+              </div>
+              <div className="form-group">
+                <label htmlFor="tipo">Tipo</label>
+                <select id="tipo" name="tipo" value={form.tipo} onChange={handleChange}>
+                  <option value="">Seleccionar tipo</option>
+                  {TIPO_OPTIONS.map((tipo) => (
+                    <option key={tipo} value={tipo}>
+                      {tipo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="formulaId">Formula activa</label>
+                <select id="formulaId" name="formulaId" value={form.formulaId} onChange={handleChange}>
+                  <option value="">Seleccionar formula</option>
+                  {formulas.map((formula) => (
+                    <option key={formula.id} value={formula.id}>
+                      {formula.sigla} - {formula.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-actions">
+              <Button type="submit" disabled={guardando}>
+                {guardando ? 'Guardando...' : editId ? 'Guardar cambios' : 'Crear lote'}
+              </Button>
+              {editId && (
+                <Button variant="secondary" onClick={resetForm}>
+                  Cancelar edicion
+                </Button>
+              )}
+            </div>
+          </form>
+        </section>
+      )}
+
+      <h2 className="section-title">Lotes creados</h2>
+
+      <form className="logs-filters" onSubmit={handleBuscar}>
+        <div className="logs-filters-row">
+          <div className="filter-group">
+            <label htmlFor="lotes-estado">Estado</label>
+            <select
+              id="lotes-estado"
+              name="estado"
+              className="filter-input"
+              value={filtros.estado}
+              onChange={handleFiltroChange}
+            >
+              <option value="TODOS">Todos</option>
+              <option value="Creado">Creado</option>
+              <option value="Finalizado">Finalizado</option>
+              <option value="Aprobado">Aprobado</option>
+              <option value="Rechazado">Rechazado</option>
+            </select>
           </div>
-          <div className="form-group">
-            <label htmlFor="fechaCaducidad">Fecha caducidad</label>
+
+          <div className="filter-group">
+            <label htmlFor="lotes-busqueda">Buscar</label>
             <input
-              id="fechaCaducidad"
-              name="fechaCaducidad"
-              type="date"
-              min={getTodayISO()}
-              value={form.fechaCaducidad}
-              onChange={handleChange}
+              id="lotes-busqueda"
+              name="q"
+              className="filter-input"
+              value={filtros.q}
+              onChange={handleFiltroChange}
+              placeholder="Correlativo, producto, orden o tipo"
             />
-          </div>
-          <div className="form-group">
-            <label htmlFor="noOrden">No. orden</label>
-            <input
-              id="noOrden"
-              name="noOrden"
-              value={form.noOrden}
-              onChange={handleChange}
-              list="ordenes-disponibles"
-              placeholder="Ej: PLN-01-2026"
-            />
-            <datalist id="ordenes-disponibles">
-              {ordenesDisponibles.map((orden) => (
-                <option key={orden.id} value={orden.noOrden}>
-                  {orden.productoAProducir}
-                </option>
-              ))}
-            </datalist>
           </div>
         </div>
 
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="cantidad">Cantidad</label>
-            <input id="cantidad" name="cantidad" type="number" min="1" value={form.cantidad} onChange={handleChange} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="tipo">Tipo</label>
-            <select id="tipo" name="tipo" value={form.tipo} onChange={handleChange}>
-              <option value="">Seleccionar tipo</option>
-              {TIPO_OPTIONS.map((tipo) => (
-                <option key={tipo} value={tipo}>
-                  {tipo}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-group">
-            <label htmlFor="formulaId">Formula activa</label>
-            <select id="formulaId" name="formulaId" value={form.formulaId} onChange={handleChange}>
-              <option value="">Seleccionar formula</option>
-              {formulas.map((formula) => (
-                <option key={formula.id} value={formula.id}>
-                  {formula.sigla} - {formula.nombre}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="form-actions">
-          <Button type="submit" disabled={guardando}>
-            {guardando ? 'Guardando...' : editId ? 'Guardar cambios' : 'Crear lote'}
+        <div className="logs-filters-actions">
+          <Button type="submit">Buscar</Button>
+          <Button type="button" variant="secondary" onClick={handleLimpiar}>
+            Limpiar
           </Button>
-          {editId && (
-            <Button variant="secondary" onClick={resetForm}>
-              Cancelar edicion
-            </Button>
-          )}
         </div>
       </form>
 
       {loading ? (
         <Loading message="Cargando lotes..." />
       ) : (
-        <DataTable columns={columns} data={lotes} emptyMessage="No hay lotes registrados" />
+        <DataTable columns={columns} data={lotesFiltrados} emptyMessage="No hay lotes para los filtros seleccionados" />
       )}
 
       {modalEliminar && (
