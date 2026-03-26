@@ -176,6 +176,7 @@ export class InventarioService {
    */
   async trasladarAInventario(
     id: number,
+    precio_base: number,
     usuarioId: number,
   ): Promise<Inventario> {
     const lote = await this.inventarioRepo.findOne({
@@ -205,6 +206,7 @@ export class InventarioService {
 
     const estadoAnteriorObj = lote.estado;
     lote.estado = estadoInventariado;
+    lote.precio_base = precio_base;
     const actualizado = await this.inventarioRepo.save(lote);
 
     await this.logsService.registrar({
@@ -213,7 +215,7 @@ export class InventarioService {
       estadoAnteriorId: estadoAnteriorObj.id,
       estadoNuevoId: estadoInventariado.id,
       realizadoPor: usuarioId,
-      comentario: `Lote ${lote.numero_lote} trasladado a inventario`,
+      comentario: `Lote ${lote.numero_lote} trasladado a inventario con precio ${precio_base}`,
     });
 
     return actualizado;
