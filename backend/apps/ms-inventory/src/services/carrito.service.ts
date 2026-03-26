@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -205,6 +206,12 @@ export class CarritoService {
     dto: AddCarritoItemDto,
   ) {
     const carrito = await this.obtenerCarritoAbierto(clienteId, true);
+    if (!carrito) {
+      throw new InternalServerErrorException(
+        'No se pudo crear o recuperar el carrito de compras',
+      );
+    }
+
     const inventario = await this.validarInventarioParaCarrito(
       dto.inventarioId,
       dto.cantidad,
