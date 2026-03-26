@@ -10,12 +10,19 @@ const ACCION_LABELS = {
   LOTE_TRASLADADO: 'Lote trasladado',
   LOTE_INVENTARIADO: 'Lote inventariado',
   LOTE_VENCIDO: 'Lote vencido',
+    // ...ya existen logs de lote vencido, pero ahora se resaltarán en rojo
   STOCK_ACTUALIZADO: 'Stock actualizado',
   STOCK_DESCONTADO: 'Stock descontado',
   NOTIFICACION_BAJO_STOCK: 'Notificacion bajo stock',
   PEDIDO_CREADO: 'Pedido creado',
   PEDIDO_ENVIADO: 'Pedido enviado',
   PEDIDO_FINALIZADO: 'Pedido finalizado',
+  CARRITO_ITEM_AGREGADO: 'Carrito: ítem agregado',
+  CARRITO_ITEM_ACTUALIZADO: 'Carrito: ítem actualizado',
+  CARRITO_ITEM_ELIMINADO: 'Carrito: ítem eliminado',
+  CARRITO_OLVIDADO: 'Carrito olvidado',
+  CARRITO_ABANDONADO: 'Carrito abandonado',
+  CHECKOUT_ECOMMERCE_COMPLETADO: 'Checkout ecommerce completado',
 };
 
 const ACCION_OPTIONS = [
@@ -29,6 +36,12 @@ const ACCION_OPTIONS = [
   { value: 'PEDIDO_CREADO', label: 'Pedido creado' },
   { value: 'PEDIDO_ENVIADO', label: 'Pedido enviado' },
   { value: 'PEDIDO_FINALIZADO', label: 'Pedido finalizado' },
+  { value: 'CARRITO_ITEM_AGREGADO', label: 'Carrito: ítem agregado' },
+  { value: 'CARRITO_ITEM_ACTUALIZADO', label: 'Carrito: ítem actualizado' },
+  { value: 'CARRITO_ITEM_ELIMINADO', label: 'Carrito: ítem eliminado' },
+  { value: 'CARRITO_OLVIDADO', label: 'Carrito olvidado' },
+  { value: 'CARRITO_ABANDONADO', label: 'Carrito abandonado' },
+  { value: 'CHECKOUT_ECOMMERCE_COMPLETADO', label: 'Checkout ecommerce completado' },
 ];
 
 export default function InventarioLogs() {
@@ -95,12 +108,16 @@ export default function InventarioLogs() {
     {
       key: 'entidad',
       label: 'Entidad',
-      render: (row) => row.inventario ? 'INVENTARIO' : row.pedido ? 'PEDIDO' : '--',
+      render: (row) =>
+        row.inventario ? 'INVENTARIO'
+        : row.pedido ? 'PEDIDO'
+        : row.carrito ? 'CARRITO'
+        : '--',
     },
     {
       key: 'entidad_id',
       label: 'ID',
-      render: (row) => row.inventario?.id || row.pedido?.id || '--',
+      render: (row) => row.inventario?.id || row.pedido?.id || row.carrito?.id || '--',
     },
     {
       key: 'accion',
