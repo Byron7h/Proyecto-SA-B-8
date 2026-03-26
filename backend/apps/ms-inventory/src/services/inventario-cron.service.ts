@@ -5,6 +5,7 @@ import { Not, In, Repository } from 'typeorm';
 
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
+import { CarritoEcommerce } from '../domain/entitites/carritoEcommerce.entity';
 import { LogsService } from './logs.service';
 
 @Injectable()
@@ -18,8 +19,47 @@ export class InventarioCronService {
     @InjectRepository(EstadoInventario)
     private readonly estadoRepo: Repository<EstadoInventario>,
 
+    @InjectRepository(CarritoEcommerce)
+    private readonly carritoRepo: Repository<CarritoEcommerce>,
+
     private readonly logsService: LogsService,
   ) {}
+  /**
+   * Cron job que se ejecuta cada 10 minutos.
+   * Marca como ABANDONADO los carritos abiertos que no han sido actualizados en más de 1 hora.
+   * Registra log CARRITO_ABANDONADO.
+   */
+  @Cron(CronExpression.EVERY_10_MINUTES)
+  async marcarCarritosAbandonados() {
+    this.logger.log('Ejecutando cron: verificando carritos abandonados...');
+    try {
+      const limite = new Date(Date.now() - 60 * 60 * 1000); // 1 hora atrás
+      const carritos = await this.carritoRepo.find({
+        where: {
+          estado: 'ABIERTO',
+          actualizado_en: In([null, undefined]) ? Not(null) : Not(''),
+        },
+      });
+      const carritosAbandonados = carritos.filter(c => new Date(c.actualizado_en) < limite);
+      if (carritosAbandonados.length === 0) {
+        this.logger.log('Cron completado: no hay carritos abandonados nuevos');
+        return;
+      }
+      for (const carrito of carritosAbandonados) {
+        const estadoAnterior = carrito.estado;
+        carrito.estado = 'ABANDONADO';
+        await this.carritoRepo.save(carrito);
+        await this.logsService.registrar({
+          accion: 'CARRITO_ABANDONADO',
+          realizadoPor: 0, // sistema automático
+          comentario: `Carrito ${carrito.id} del cliente ${carrito.cliente_id} marcado como ABANDONADO automáticamente (última actualización: ${carrito.actualizado_en})`,
+        });
+      }
+      this.logger.log(`Cron completado: ${carritosAbandonados.length} carrito(s) marcado(s) como ABANDONADO`);
+    } catch (error) {
+      this.logger.error('Error en cron de carritos abandonados', error.stack);
+    }
+  }
 
   /**
    * Cron job que se ejecuta todos los días a medianoche .
