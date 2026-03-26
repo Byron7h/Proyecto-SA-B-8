@@ -25,6 +25,8 @@ import { TicketsListHistoryDto } from './dto/list-ticket-history.dto';
 import { TicketsListMineDto } from './dto/list-my-tickets.dto';
 import { TicketCommentEntity } from './entities/ticket-comment.entity';
 import { TicketHistoryEntity } from './entities/ticket-history.entity';
+import { TicketIncidentEntity } from './entities/ticket-incident.entity';
+import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity';
 import { TicketEntity } from './entities/ticket.entity';
 
 @Injectable()
@@ -36,6 +38,10 @@ export class TicketsService {
     private readonly ticketCommentRepository: Repository<TicketCommentEntity>,
     @InjectRepository(TicketHistoryEntity)
     private readonly ticketHistoryRepository: Repository<TicketHistoryEntity>,
+    @InjectRepository(TicketIncidentTypeEntity)
+    private readonly incidentTypeRepository: Repository<TicketIncidentTypeEntity>,
+    @InjectRepository(TicketIncidentEntity)
+    private readonly incidentRepository: Repository<TicketIncidentEntity>,
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
     private readonly logsService: LogsService,
@@ -47,12 +53,21 @@ export class TicketsService {
   ): Promise<Record<string, unknown>> {
     const creator = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(creator);
+    this.ensureCanCreateTicket(creator);
+    const typeCode = String(payload.type).trim();
+    const incidentCode = String(payload.incident).trim();
+
+    const incident = await this.resolveIncidentForTypeOrFail(
+      typeCode,
+      incidentCode,
+    );
 
     const ticketToCreate: TicketEntity = this.ticketRepository.create({
       title: payload.title.trim(),
       description: payload.description.trim(),
-      type: payload.type,
-      priority: payload.priority,
+      type: typeCode,
+      incident: incident.code,
+      priority: incident.priority as TicketEntity['priority'],
       status: TICKET_STATUS.OPEN,
       createdByUser: creator,
       assignedToUser: null,
@@ -76,6 +91,7 @@ export class TicketsService {
       TICKET_STATUS.OPEN,
       {
         type: ticket.type,
+        incident: ticket.incident,
         priority: ticket.priority,
       },
     );
@@ -88,6 +104,7 @@ export class TicketsService {
       details: {
         ticketNumber: ticket.ticketNumber,
         type: ticket.type,
+        incident: ticket.incident,
         priority: ticket.priority,
       },
       ...this.getLogMeta(payload),
@@ -129,6 +146,13 @@ export class TicketsService {
       query.andWhere('ticket.type = :type', { type: payload.type });
     }
 
+    if (payload.incident) {
+      const incidentCode = String(payload.incident).trim();
+      query.andWhere('ticket.incident = :incident', {
+        incident: incidentCode,
+      });
+    }
+
     if (payload.priority) {
       query.andWhere('ticket.priority = :priority', {
         priority: payload.priority,
@@ -149,6 +173,46 @@ export class TicketsService {
         page,
         limit,
       },
+    });
+  }
+
+  async listCatalogs(): Promise<Record<string, unknown>> {
+    const types = await this.incidentTypeRepository.find({
+      where: { isActive: true },
+      relations: { incidents: true },
+      order: {
+        code: 'ASC',
+        incidents: {
+          sortOrder: 'ASC',
+          code: 'ASC',
+        },
+      },
+    });
+
+    return this.success(200, 'Catalogos de tickets obtenidos correctamente', {
+      incidentTypes: types.map((type) => {
+        const incidents = (type.incidents ?? []) as TicketIncidentEntity[];
+        const sortedIncidents = incidents
+          .filter((incident) => incident.isActive)
+          .sort((a, b) => {
+            if (a.sortOrder !== b.sortOrder) {
+              return a.sortOrder - b.sortOrder;
+            }
+
+            return a.code.localeCompare(b.code);
+          });
+
+        return {
+          code: type.code,
+          name: type.name,
+          description: type.description,
+          incidents: sortedIncidents.map((incident) => ({
+            code: incident.code,
+            name: incident.name,
+            priority: incident.priority,
+          })),
+        };
+      }),
     });
   }
 
@@ -177,6 +241,13 @@ export class TicketsService {
 
     if (payload.type) {
       query.andWhere('ticket.type = :type', { type: payload.type });
+    }
+
+    if (payload.incident) {
+      const incidentCode = String(payload.incident).trim();
+      query.andWhere('ticket.incident = :incident', {
+        incident: incidentCode,
+      });
     }
 
     if (payload.priority) {
@@ -630,6 +701,46 @@ export class TicketsService {
     }
   }
 
+  private ensureCanCreateTicket(user: UserEntity): void {
+    if (this.hasRole(user, ROLE_NAME.ADMIN)) {
+      this.rpcError(403, 'ADMIN no puede crear tickets');
+    }
+
+    if (this.hasRole(user, ROLE_NAME.SERVICE_DESK)) {
+      this.rpcError(403, 'SERVICE_DESK no puede crear tickets');
+    }
+  }
+
+  private async resolveIncidentForTypeOrFail(
+    incidentTypeCode: string,
+    incidentCode: string,
+  ): Promise<TicketIncidentEntity> {
+    const incidentType = await this.incidentTypeRepository.findOne({
+      where: {
+        code: incidentTypeCode,
+        isActive: true,
+      },
+    });
+
+    if (!incidentType) {
+      this.rpcError(400, 'Tipo de incidente no soportado');
+    }
+
+    const incident = await this.incidentRepository.findOne({
+      where: {
+        incidentType: { id: incidentType.id },
+        code: incidentCode,
+        isActive: true,
+      },
+    });
+
+    if (!incident) {
+      this.rpcError(400, 'El incidente no es valido para el tipo seleccionado');
+    }
+
+    return incident;
+  }
+
   private ensureCanReadTicket(actor: UserEntity, ticket: TicketEntity): void {
     if (this.hasRole(actor, ROLE_NAME.ADMIN)) {
       return;
@@ -733,6 +844,7 @@ export class TicketsService {
       title: ticket.title,
       description: ticket.description,
       type: ticket.type,
+      incident: ticket.incident,
       priority: ticket.priority,
       status: ticket.status,
       createdBy: {

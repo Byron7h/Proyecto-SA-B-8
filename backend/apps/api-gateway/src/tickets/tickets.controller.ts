@@ -40,6 +40,11 @@ export class TicketsController {
     private readonly msUsersClient: ClientProxy,
   ) {}
 
+  @Get('catalogs')
+  listCatalogs(): Promise<Record<string, unknown>> {
+    return this.forward('tickets.catalogs', {});
+  }
+
   @Post()
   create(
     @Body() payload: TicketsCreateDto,

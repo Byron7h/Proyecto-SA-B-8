@@ -16,6 +16,11 @@ import { TicketsListHistoryDto } from './dto/list-ticket-history.dto';
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}
 
+  @MessagePattern('tickets.catalogs')
+  listCatalogs() {
+    return this.ticketsService.listCatalogs();
+  }
+
   @MessagePattern('tickets.create')
   create(@Payload() payload: TicketsCreateDto) {
     return this.ticketsService.createTicket(payload);

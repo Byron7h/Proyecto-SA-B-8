@@ -67,6 +67,7 @@ CREATE TABLE tickets (
     title VARCHAR(160) NOT NULL,
     description TEXT NOT NULL,
     type VARCHAR(40) NOT NULL,
+    incident_code VARCHAR(60),
     priority VARCHAR(20) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
     created_by_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -95,6 +96,26 @@ CREATE TABLE ticket_history (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE ticket_incident_types (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(50) UNIQUE NOT NULL,
+    name VARCHAR(120) NOT NULL,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE ticket_incidents (
+    id SERIAL PRIMARY KEY,
+    incident_type_id INTEGER NOT NULL REFERENCES ticket_incident_types(id) ON DELETE CASCADE,
+    code VARCHAR(60) NOT NULL,
+    name VARCHAR(140) NOT NULL,
+    priority VARCHAR(20) NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    UNIQUE(incident_type_id, code)
+);
+
 -- Índices
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_username ON users(username);
@@ -107,6 +128,8 @@ CREATE INDEX idx_tickets_assigned_to_user_id ON tickets(assigned_to_user_id);
 CREATE INDEX idx_tickets_created_by_user_id ON tickets(created_by_user_id);
 CREATE INDEX idx_ticket_comments_ticket_id_created_at ON ticket_comments(ticket_id, created_at);
 CREATE INDEX idx_ticket_history_ticket_id_created_at ON ticket_history(ticket_id, created_at);
+CREATE INDEX idx_ticket_incident_types_code ON ticket_incident_types(code);
+CREATE INDEX idx_ticket_incidents_type_id ON ticket_incidents(incident_type_id);
 
 
 INSERT INTO roles (name, description, area)
@@ -131,8 +154,52 @@ SELECT id, name, area, description, created_at
 FROM roles
 ORDER BY id;
 
+INSERT INTO ticket_incident_types (code, name, description, is_active)
+VALUES
+    ('SUPPORT', 'Soporte tecnico', 'Fallas generales de soporte o plataforma', true),
+    ('ORDER', 'Pedido', 'Consultas o incidencias sobre pedidos', true),
+    ('INVENTORY', 'Inventario', 'Diferencias de stock, lotes o movimientos', true),
+    ('QUALITY', 'Calidad', 'Incidentes de control y aseguramiento de calidad', true),
+    ('MAINTENANCE', 'Mantenimiento', 'Solicitudes de mantenimiento preventivo/correctivo', true),
+    ('GENERAL_QUERY', 'Consulta general', 'Preguntas no clasificadas en otro tipo', true),
+    ('DATABASE_OUTAGE', 'Caida de base de datos', 'Interrupcion de base de datos o servicios criticos', true)
+ON CONFLICT (code) DO UPDATE
+SET
+    name = EXCLUDED.name,
+    description = EXCLUDED.description,
+    is_active = EXCLUDED.is_active;
+
+INSERT INTO ticket_incidents (incident_type_id, code, name, priority, sort_order, is_active)
+SELECT t.id, i.code, i.name, i.priority, i.sort_order, true
+FROM ticket_incident_types t
+JOIN (
+    VALUES
+        ('SUPPORT', 'APP_ACCESS', 'Acceso a aplicacion', 'MEDIUM', 10),
+        ('SUPPORT', 'EMAIL_ERROR', 'Falla de correo corporativo', 'LOW', 20),
+        ('ORDER', 'ORDER_DELAY', 'Retraso en pedido', 'MEDIUM', 10),
+        ('ORDER', 'ORDER_BLOCKED', 'Pedido bloqueado', 'HIGH', 20),
+        ('INVENTORY', 'STOCK_MISMATCH', 'Diferencia de stock', 'MEDIUM', 10),
+        ('INVENTORY', 'WAREHOUSE_MAINTENANCE', 'Mantenimiento de bodega', 'LOW', 20),
+        ('QUALITY', 'QC_ALERT', 'Alerta de control de calidad', 'HIGH', 10),
+        ('QUALITY', 'QC_REVIEW', 'Revision de lote', 'MEDIUM', 20),
+        ('MAINTENANCE', 'MACHINE_FAILURE', 'Falla de maquinaria', 'HIGH', 10),
+        ('MAINTENANCE', 'PREVENTIVE_SERVICE', 'Servicio preventivo', 'LOW', 20),
+        ('GENERAL_QUERY', 'GENERAL_HELP', 'Consulta general', 'LOW', 10),
+        ('DATABASE_OUTAGE', 'DB_OUTAGE', 'Caida de base de datos', 'HIGH', 10)
+) AS i(type_code, code, name, priority, sort_order)
+    ON i.type_code = t.code
+ON CONFLICT (incident_type_id, code) DO UPDATE
+SET
+    name = EXCLUDED.name,
+    priority = EXCLUDED.priority,
+    sort_order = EXCLUDED.sort_order,
+    is_active = EXCLUDED.is_active;
+
 ALTER TABLE user_roles
 ADD CONSTRAINT uq_user_roles_user UNIQUE (user_id);
+
+ALTER TABLE tickets
+    ADD COLUMN IF NOT EXISTS incident_code VARCHAR(60);
 
 -- Migración para bases existentes (soft delete de usuarios)
 ALTER TABLE users

@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
-import { TICKET_PRIORITY, TICKET_STATUS, TICKET_TYPE } from '../constants/ticket.constants';
+import { TICKET_PRIORITY, TICKET_STATUS } from '../constants/ticket.constants';
 import { TicketsActorDto } from './actor.dto';
 
 export class TicketsListMineDto {
@@ -15,8 +15,11 @@ export class TicketsListMineDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(Object.values(TICKET_TYPE))
   type?: string;
+
+  @IsOptional()
+  @IsString()
+  incident?: string;
 
   @IsOptional()
   @IsString()

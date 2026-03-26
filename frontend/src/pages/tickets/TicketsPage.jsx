@@ -3,6 +3,7 @@ import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import DataTable from '../../components/ui/DataTable';
 import Loading from '../../components/ui/Loading';
+import Modal from '../../components/ui/Modal';
 import { ticketsApi } from '../../api/tickets';
 import { usersApi } from '../../api/users';
 import { useAuth } from '../../context/useAuth';
@@ -17,15 +18,6 @@ const STATUS_OPTIONS = [
   { value: 'IN_PROGRESS', label: 'En proceso' },
   { value: 'RESOLVED', label: 'Resuelto' },
   { value: 'CLOSED', label: 'Cerrado' },
-];
-
-const TYPE_OPTIONS = [
-  { value: 'SUPPORT', label: 'Soporte tecnico' },
-  { value: 'ORDER', label: 'Pedido' },
-  { value: 'INVENTORY', label: 'Inventario' },
-  { value: 'QUALITY', label: 'Calidad' },
-  { value: 'MAINTENANCE', label: 'Mantenimiento' },
-  { value: 'GENERAL_QUERY', label: 'Consulta general' },
 ];
 
 const PRIORITY_OPTIONS = [
@@ -60,10 +52,6 @@ function statusLabel(status) {
   return STATUS_OPTIONS.find((item) => item.value === status)?.label || status;
 }
 
-function typeLabel(type) {
-  return TYPE_OPTIONS.find((item) => item.value === type)?.label || type;
-}
-
 function priorityLabel(priority) {
   return PRIORITY_OPTIONS.find((item) => item.value === priority)?.label || priority;
 }
@@ -84,6 +72,8 @@ function getStatusClassName(status) {
 export default function TicketsPage() {
   const { user } = useAuth();
   const isAdmin = user?.rol === ROLE_NAME.ADMIN;
+  const isServiceDesk = user?.rol === ROLE_NAME.SERVICE_DESK;
+  const canCreateTickets = !isAdmin && !isServiceDesk;
 
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -99,35 +89,38 @@ export default function TicketsPage() {
   const [comments, setComments] = useState([]);
   const [history, setHistory] = useState([]);
   const [assigneeOptions, setAssigneeOptions] = useState([]);
+  const [incidentTypes, setIncidentTypes] = useState([]);
 
   const [createForm, setCreateForm] = useState({
     title: '',
     description: '',
-    type: 'SUPPORT',
-    priority: 'MEDIUM',
+    type: '',
+    incident: '',
   });
 
   const [assignForm, setAssignForm] = useState({
     assigneeUserId: '',
-    comment: '',
   });
 
   const [statusForm, setStatusForm] = useState({
     newStatus: 'IN_PROGRESS',
-    comment: '',
   });
-
-  const [closeComment, setCloseComment] = useState('');
-  const [commentForm, setCommentForm] = useState('');
 
   const [adminFilters, setAdminFilters] = useState({
     status: '',
     type: '',
+    incident: '',
     priority: '',
     assigneeUserId: '',
     fromDate: '',
     toDate: '',
   });
+
+  const [modalState, setModalState] = useState({
+    open: false,
+    action: null,
+  });
+  const [modalComment, setModalComment] = useState('');
 
   const canAssign = Boolean(
     isAdmin
@@ -148,6 +141,59 @@ export default function TicketsPage() {
       && (isAdmin || selectedTicket.assignedTo?.id === user?.id),
   );
 
+  const typeNameMap = useMemo(() => {
+    return incidentTypes.reduce((acc, item) => {
+      acc[item.code] = item.name;
+      return acc;
+    }, {});
+  }, [incidentTypes]);
+
+  const incidentNameMap = useMemo(() => {
+    return incidentTypes.reduce((acc, typeItem) => {
+      (typeItem.incidents || []).forEach((incidentItem) => {
+        acc[`${typeItem.code}::${incidentItem.code}`] = incidentItem.name;
+      });
+      return acc;
+    }, {});
+  }, [incidentTypes]);
+
+  const selectedCreateTypeConfig = useMemo(() => {
+    return incidentTypes.find((item) => item.code === createForm.type) || null;
+  }, [createForm.type, incidentTypes]);
+
+  const createIncidents = useMemo(() => {
+    return selectedCreateTypeConfig?.incidents || [];
+  }, [selectedCreateTypeConfig]);
+
+  const selectedCreateIncidentConfig = useMemo(() => {
+    return createIncidents.find((item) => item.code === createForm.incident) || null;
+  }, [createIncidents, createForm.incident]);
+
+  const typeLabel = useCallback((type) => {
+    return typeNameMap[type] || type;
+  }, [typeNameMap]);
+
+  const incidentLabel = useCallback((type, incident) => {
+    return incidentNameMap[`${type}::${incident}`] || incident || '--';
+  }, [incidentNameMap]);
+
+  const adminIncidentOptions = useMemo(() => {
+    if (adminFilters.type) {
+      const selectedType = incidentTypes.find((item) => item.code === adminFilters.type);
+      return (selectedType?.incidents || []).map((incident) => ({
+        value: incident.code,
+        label: incident.name,
+      }));
+    }
+
+    return incidentTypes.flatMap((typeItem) => (typeItem.incidents || []).map((incident) => ({
+      value: `${typeItem.code}::${incident.code}`,
+      code: incident.code,
+      typeCode: typeItem.code,
+      label: `${typeItem.name} - ${incident.name}`,
+    })));
+  }, [adminFilters.type, incidentTypes]);
+
   const buildListParams = useCallback((page = 1, limit = PAGE_SIZE) => {
     const params = { page, limit };
 
@@ -157,6 +203,15 @@ export default function TicketsPage() {
 
     if (adminFilters.status) params.status = adminFilters.status;
     if (adminFilters.type) params.type = adminFilters.type;
+    if (adminFilters.incident) {
+      if (adminFilters.type) {
+        params.incident = adminFilters.incident;
+      } else {
+        const [typeCode, incidentCode] = adminFilters.incident.split('::');
+        if (typeCode) params.type = typeCode;
+        if (incidentCode) params.incident = incidentCode;
+      }
+    }
     if (adminFilters.priority) params.priority = adminFilters.priority;
     if (adminFilters.assigneeUserId) params.assigneeUserId = Number(adminFilters.assigneeUserId);
     if (adminFilters.fromDate) params.fromDate = adminFilters.fromDate;
@@ -164,6 +219,36 @@ export default function TicketsPage() {
 
     return params;
   }, [adminFilters, isAdmin]);
+
+  const fetchCatalogs = useCallback(async () => {
+    try {
+      const response = await ticketsApi.listCatalogs();
+      const data = resolveApiData(response);
+      const nextTypes = data.incidentTypes || [];
+      setIncidentTypes(nextTypes);
+
+      if (!nextTypes.length) {
+        return;
+      }
+
+      setCreateForm((prev) => {
+        const hasType = nextTypes.some((item) => item.code === prev.type);
+        const fallbackType = nextTypes[0];
+        const nextType = hasType ? nextTypes.find((item) => item.code === prev.type) : fallbackType;
+        const incidents = nextType?.incidents || [];
+        const hasIncident = incidents.some((item) => item.code === prev.incident);
+        const defaultIncident = incidents[0]?.code || '';
+
+        return {
+          ...prev,
+          type: nextType?.code || '',
+          incident: hasIncident ? prev.incident : defaultIncident,
+        };
+      });
+    } catch {
+      setIncidentTypes([]);
+    }
+  }, []);
 
   const fetchAssignees = useCallback(async () => {
     if (!isAdmin) {
@@ -248,9 +333,10 @@ export default function TicketsPage() {
   }, [buildListParams, isAdmin, selectedTicketId]);
 
   useEffect(() => {
+    fetchCatalogs();
     fetchTickets(1);
     fetchAssignees();
-  }, [fetchTickets, fetchAssignees]);
+  }, [fetchCatalogs, fetchTickets, fetchAssignees]);
 
   useEffect(() => {
     fetchTicketDetail(selectedTicketId);
@@ -269,6 +355,16 @@ export default function TicketsPage() {
     setFeedback('');
   };
 
+  const closeModal = () => {
+    setModalState({ open: false, action: null });
+    setModalComment('');
+  };
+
+  const openCommentModal = (action) => {
+    setModalState({ open: true, action });
+    setModalComment('');
+  };
+
   const handleCreateTicket = async (event) => {
     event.preventDefault();
     resetMessages();
@@ -279,18 +375,19 @@ export default function TicketsPage() {
         title: createForm.title.trim(),
         description: createForm.description.trim(),
         type: createForm.type,
-        priority: createForm.priority,
+        incident: createForm.incident,
       });
 
       const data = resolveApiData(response);
 
       setFeedback('Ticket creado correctamente.');
-      setCreateForm({
+      const defaultIncident = selectedCreateTypeConfig?.incidents?.[0]?.code || '';
+      setCreateForm((prev) => ({
+        ...prev,
         title: '',
         description: '',
-        type: 'SUPPORT',
-        priority: 'MEDIUM',
-      });
+        incident: prev.incident || defaultIncident,
+      }));
 
       await fetchTickets(1);
 
@@ -304,94 +401,70 @@ export default function TicketsPage() {
     }
   };
 
-  const handleAssignTicket = async (event) => {
-    event.preventDefault();
-    if (!selectedTicket) return;
+  const handleModalConfirm = async () => {
+    if (!selectedTicket || !modalState.action) {
+      closeModal();
+      return;
+    }
+
+    const comment = modalComment.trim();
+
+    if (!comment) {
+      setError('Debes escribir un comentario.');
+      return;
+    }
+
+    if (comment.length < 3) {
+      setError('El comentario debe tener al menos 3 caracteres.');
+      return;
+    }
 
     resetMessages();
     setSubmitting(true);
 
     try {
-      await ticketsApi.assign(selectedTicket.id, {
-        assigneeUserId: Number(assignForm.assigneeUserId),
-        comment: assignForm.comment.trim(),
-      });
+      if (modalState.action === 'assign') {
+        if (!assignForm.assigneeUserId) {
+          setError('Selecciona un responsable antes de asignar.');
+          setSubmitting(false);
+          return;
+        }
 
-      setFeedback('Ticket asignado correctamente.');
-      setAssignForm({ assigneeUserId: '', comment: '' });
+        await ticketsApi.assign(selectedTicket.id, {
+          assigneeUserId: Number(assignForm.assigneeUserId),
+          comment,
+        });
+        setAssignForm({ assigneeUserId: '' });
+        setFeedback('Ticket asignado correctamente.');
+      }
+
+      if (modalState.action === 'status') {
+        await ticketsApi.changeStatus(selectedTicket.id, {
+          newStatus: statusForm.newStatus,
+          comment,
+        });
+        setFeedback('Estado actualizado correctamente.');
+      }
+
+      if (modalState.action === 'close') {
+        await ticketsApi.close(selectedTicket.id, {
+          comment,
+        });
+        setFeedback('Ticket cerrado correctamente.');
+      }
+
+      if (modalState.action === 'comment') {
+        await ticketsApi.addComment(selectedTicket.id, {
+          comment,
+        });
+        setFeedback('Comentario agregado correctamente.');
+      }
+
+      closeModal();
       await fetchTickets(currentPage);
       await fetchTicketDetail(selectedTicket.id);
     } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo asignar el ticket.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleChangeStatus = async (event) => {
-    event.preventDefault();
-    if (!selectedTicket) return;
-
-    resetMessages();
-    setSubmitting(true);
-
-    try {
-      await ticketsApi.changeStatus(selectedTicket.id, {
-        newStatus: statusForm.newStatus,
-        comment: statusForm.comment.trim(),
-      });
-
-      setFeedback('Estado actualizado correctamente.');
-      setStatusForm((prev) => ({ ...prev, comment: '' }));
-      await fetchTickets(currentPage);
-      await fetchTicketDetail(selectedTicket.id);
-    } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo actualizar estado.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCloseTicket = async (event) => {
-    event.preventDefault();
-    if (!selectedTicket) return;
-
-    resetMessages();
-    setSubmitting(true);
-
-    try {
-      await ticketsApi.close(selectedTicket.id, {
-        comment: closeComment.trim(),
-      });
-
-      setFeedback('Ticket cerrado correctamente.');
-      setCloseComment('');
-      await fetchTickets(currentPage);
-      await fetchTicketDetail(selectedTicket.id);
-    } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo cerrar el ticket.'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleAddComment = async (event) => {
-    event.preventDefault();
-    if (!selectedTicket) return;
-
-    resetMessages();
-    setSubmitting(true);
-
-    try {
-      await ticketsApi.addComment(selectedTicket.id, {
-        comment: commentForm.trim(),
-      });
-
-      setFeedback('Comentario agregado correctamente.');
-      setCommentForm('');
-      await fetchTicketDetail(selectedTicket.id);
-    } catch (err) {
-      setError(getErrorMessage(err, 'No se pudo agregar comentario.'));
+      setError(getErrorMessage(err, 'No se pudo completar la operacion.'));
     } finally {
       setSubmitting(false);
     }
@@ -417,6 +490,11 @@ export default function TicketsPage() {
       key: 'priority',
       label: 'Prioridad',
       render: (row) => priorityLabel(row.priority),
+    },
+    {
+      key: 'incident',
+      label: 'Incidente',
+      render: (row) => incidentLabel(row.type, row.incident),
     },
     {
       key: 'status',
@@ -448,6 +526,13 @@ export default function TicketsPage() {
     },
   ];
 
+  const modalTitleMap = {
+    assign: 'Comentario de asignacion',
+    status: 'Comentario de cambio de estado',
+    close: 'Comentario de cierre',
+    comment: 'Nuevo comentario',
+  };
+
   return (
     <div>
       <div className="page-header">
@@ -465,60 +550,84 @@ export default function TicketsPage() {
 
       <div className="tickets-layout">
         <section className="tickets-panel tickets-panel-list">
-          <form className="page-form tickets-form" onSubmit={handleCreateTicket}>
-            <h3>Crear ticket</h3>
-            <div className="form-group">
-              <label htmlFor="ticketTitle">Titulo</label>
-              <input
-                id="ticketTitle"
-                value={createForm.title}
-                onChange={(event) => setCreateForm((prev) => ({ ...prev, title: event.target.value }))}
-                required
-                maxLength={160}
-              />
-            </div>
+          <div className="tickets-block">
+            {canCreateTickets ? (
+              <form className="page-form tickets-form" onSubmit={handleCreateTicket}>
+                <h3>Crear ticket</h3>
+                <div className="form-group">
+                  <label htmlFor="ticketTitle">Titulo</label>
+                  <input
+                    id="ticketTitle"
+                    value={createForm.title}
+                    onChange={(event) => setCreateForm((prev) => ({ ...prev, title: event.target.value }))}
+                    required
+                    maxLength={160}
+                  />
+                </div>
 
-            <div className="form-group">
-              <label htmlFor="ticketDescription">Descripcion</label>
-              <textarea
-                id="ticketDescription"
-                value={createForm.description}
-                onChange={(event) => setCreateForm((prev) => ({ ...prev, description: event.target.value }))}
-                required
-              />
-            </div>
+                <div className="form-group">
+                  <label htmlFor="ticketDescription">Descripcion</label>
+                  <textarea
+                    id="ticketDescription"
+                    value={createForm.description}
+                    onChange={(event) => setCreateForm((prev) => ({ ...prev, description: event.target.value }))}
+                    required
+                  />
+                </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="ticketType">Tipo</label>
-                <select
-                  id="ticketType"
-                  value={createForm.type}
-                  onChange={(event) => setCreateForm((prev) => ({ ...prev, type: event.target.value }))}
-                >
-                  {TYPE_OPTIONS.map((item) => (
-                    <option key={item.value} value={item.value}>{item.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label htmlFor="ticketPriority">Prioridad</label>
-                <select
-                  id="ticketPriority"
-                  value={createForm.priority}
-                  onChange={(event) => setCreateForm((prev) => ({ ...prev, priority: event.target.value }))}
-                >
-                  {PRIORITY_OPTIONS.map((item) => (
-                    <option key={item.value} value={item.value}>{item.label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="ticketType">Tipo</label>
+                    <select
+                      id="ticketType"
+                      value={createForm.type}
+                      onChange={(event) => {
+                        const nextType = incidentTypes.find((item) => item.code === event.target.value);
+                        setCreateForm((prev) => ({
+                          ...prev,
+                          type: event.target.value,
+                          incident: nextType?.incidents?.[0]?.code || '',
+                        }));
+                      }}
+                    >
+                      {incidentTypes.map((item) => (
+                        <option key={item.code} value={item.code}>{item.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ticketIncident">Incidente</label>
+                    <select
+                      id="ticketIncident"
+                      value={createForm.incident}
+                      onChange={(event) => setCreateForm((prev) => ({ ...prev, incident: event.target.value }))}
+                    >
+                      {createIncidents.map((incident) => (
+                        <option key={incident.code} value={incident.code}>{incident.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-            <div className="form-actions">
-              <Button type="submit" disabled={submitting}>Crear ticket</Button>
-            </div>
-          </form>
+                <div className="form-group">
+                  <label htmlFor="ticketPriority">Prioridad asociada</label>
+                  <input
+                    id="ticketPriority"
+                    value={priorityLabel(selectedCreateIncidentConfig?.priority || '--')}
+                    readOnly
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <Button type="submit" disabled={submitting}>Crear ticket</Button>
+                </div>
+              </form>
+            ) : (
+              <Alert type="info">
+                Tu rol no puede crear tickets. Puedes gestionar tickets asignados y seguimiento desde esta vista.
+              </Alert>
+            )}
+          </div>
 
           {isAdmin ? (
             <div className="logs-filters tickets-filters-box">
@@ -544,10 +653,32 @@ export default function TicketsPage() {
                     id="typeFilter"
                     className="filter-input"
                     value={adminFilters.type}
-                    onChange={(event) => setAdminFilters((prev) => ({ ...prev, type: event.target.value }))}
+                    onChange={(event) => {
+                      const nextType = event.target.value;
+                      setAdminFilters((prev) => ({
+                        ...prev,
+                        type: nextType,
+                        incident: '',
+                      }));
+                    }}
                   >
                     <option value="">Todos</option>
-                    {TYPE_OPTIONS.map((item) => (
+                    {incidentTypes.map((item) => (
+                      <option key={item.code} value={item.code}>{item.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-group">
+                  <label htmlFor="incidentFilter">Incidente</label>
+                  <select
+                    id="incidentFilter"
+                    className="filter-input"
+                    value={adminFilters.incident}
+                    onChange={(event) => setAdminFilters((prev) => ({ ...prev, incident: event.target.value }))}
+                  >
+                    <option value="">Todos</option>
+                    {adminIncidentOptions.map((item) => (
                       <option key={item.value} value={item.value}>{item.label}</option>
                     ))}
                   </select>
@@ -614,6 +745,7 @@ export default function TicketsPage() {
                     setAdminFilters({
                       status: '',
                       type: '',
+                      incident: '',
                       priority: '',
                       assigneeUserId: '',
                       fromDate: '',
@@ -628,32 +760,34 @@ export default function TicketsPage() {
             </div>
           ) : null}
 
-          <div className="tickets-table-wrap">
-            {loadingList ? (
-              <Loading message="Cargando tickets..." />
-            ) : (
-              <DataTable columns={columns} data={tickets} emptyMessage="No hay tickets para mostrar" />
-            )}
-          </div>
+          <div className="tickets-block">
+            <div className="tickets-table-wrap">
+              {loadingList ? (
+                <Loading message="Cargando tickets..." />
+              ) : (
+                <DataTable columns={columns} data={tickets} emptyMessage="No hay tickets para mostrar" />
+              )}
+            </div>
 
-          <div className="tickets-pagination">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => fetchTickets(Math.max(1, currentPage - 1))}
-              disabled={currentPage <= 1 || loadingList}
-            >
-              Anterior
-            </Button>
-            <span>Pagina {currentPage} de {totalPages}</span>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => fetchTickets(Math.min(totalPages, currentPage + 1))}
-              disabled={currentPage >= totalPages || loadingList}
-            >
-              Siguiente
-            </Button>
+            <div className="tickets-pagination">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => fetchTickets(Math.max(1, currentPage - 1))}
+                disabled={currentPage <= 1 || loadingList}
+              >
+                Anterior
+              </Button>
+              <span>Pagina {currentPage} de {totalPages}</span>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => fetchTickets(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage >= totalPages || loadingList}
+              >
+                Siguiente
+              </Button>
+            </div>
           </div>
         </section>
 
@@ -680,6 +814,7 @@ export default function TicketsPage() {
                 </div>
                 <div className="tickets-detail-grid">
                   <div><strong>Tipo:</strong> {typeLabel(selectedTicket.type)}</div>
+                  <div><strong>Incidente:</strong> {incidentLabel(selectedTicket.type, selectedTicket.incident)}</div>
                   <div><strong>Prioridad:</strong> {priorityLabel(selectedTicket.priority)}</div>
                   <div><strong>Creador:</strong> {selectedTicket.createdBy?.username || '--'}</div>
                   <div><strong>Responsable:</strong> {selectedTicket.assignedTo?.username || '--'}</div>
@@ -690,14 +825,14 @@ export default function TicketsPage() {
 
               <div className="tickets-actions">
                 {canAssign ? (
-                  <form className="tickets-action-card" onSubmit={handleAssignTicket}>
+                  <div className="tickets-action-card">
                     <h4>Asignar ticket</h4>
                     <div className="form-group">
                       <label htmlFor="assigneeSelect">Responsable Service Desk</label>
                       <select
                         id="assigneeSelect"
                         value={assignForm.assigneeUserId}
-                        onChange={(event) => setAssignForm((prev) => ({ ...prev, assigneeUserId: event.target.value }))}
+                        onChange={(event) => setAssignForm({ assigneeUserId: event.target.value })}
                         required
                       >
                         <option value="">Seleccionar</option>
@@ -706,28 +841,21 @@ export default function TicketsPage() {
                         ))}
                       </select>
                     </div>
-                    <div className="form-group">
-                      <label htmlFor="assignComment">Comentario</label>
-                      <textarea
-                        id="assignComment"
-                        value={assignForm.comment}
-                        onChange={(event) => setAssignForm((prev) => ({ ...prev, comment: event.target.value }))}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" disabled={submitting}>Asignar</Button>
-                  </form>
+                    <Button type="button" disabled={submitting} onClick={() => openCommentModal('assign')}>
+                      Asignar
+                    </Button>
+                  </div>
                 ) : null}
 
                 {canUpdateStatus ? (
-                  <form className="tickets-action-card" onSubmit={handleChangeStatus}>
+                  <div className="tickets-action-card">
                     <h4>Cambiar estado</h4>
                     <div className="form-group">
                       <label htmlFor="newStatus">Estado</label>
                       <select
                         id="newStatus"
                         value={statusForm.newStatus}
-                        onChange={(event) => setStatusForm((prev) => ({ ...prev, newStatus: event.target.value }))}
+                        onChange={(event) => setStatusForm({ newStatus: event.target.value })}
                         required
                       >
                         {STATUS_OPTIONS.map((item) => (
@@ -735,33 +863,20 @@ export default function TicketsPage() {
                         ))}
                       </select>
                     </div>
-                    <div className="form-group">
-                      <label htmlFor="statusComment">Comentario</label>
-                      <textarea
-                        id="statusComment"
-                        value={statusForm.comment}
-                        onChange={(event) => setStatusForm((prev) => ({ ...prev, comment: event.target.value }))}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" disabled={submitting}>Actualizar</Button>
-                  </form>
+                    <Button type="button" disabled={submitting} onClick={() => openCommentModal('status')}>
+                      Actualizar
+                    </Button>
+                  </div>
                 ) : null}
 
                 {canClose ? (
-                  <form className="tickets-action-card" onSubmit={handleCloseTicket}>
+                  <div className="tickets-action-card">
                     <h4>Cerrar ticket</h4>
-                    <div className="form-group">
-                      <label htmlFor="closeComment">Comentario de cierre</label>
-                      <textarea
-                        id="closeComment"
-                        value={closeComment}
-                        onChange={(event) => setCloseComment(event.target.value)}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" variant="danger" disabled={submitting}>Cerrar</Button>
-                  </form>
+                    <p className="tickets-empty">El comentario de cierre se solicitara en un modal.</p>
+                    <Button type="button" variant="danger" disabled={submitting} onClick={() => openCommentModal('close')}>
+                      Cerrar
+                    </Button>
+                  </div>
                 ) : null}
               </div>
 
@@ -769,15 +884,9 @@ export default function TicketsPage() {
                 <div className="tickets-stream-card">
                   <h4>Comentarios</h4>
                   {selectedTicket.status !== 'CLOSED' ? (
-                    <form onSubmit={handleAddComment} className="tickets-comment-form">
-                      <textarea
-                        value={commentForm}
-                        onChange={(event) => setCommentForm(event.target.value)}
-                        placeholder="Escribe un comentario..."
-                        required
-                      />
-                      <Button type="submit" size="sm" disabled={submitting}>Comentar</Button>
-                    </form>
+                    <Button type="button" size="sm" disabled={submitting} onClick={() => openCommentModal('comment')}>
+                      Nuevo comentario
+                    </Button>
                   ) : (
                     <Alert type="warning">El ticket esta cerrado. No se pueden agregar comentarios.</Alert>
                   )}
@@ -826,6 +935,26 @@ export default function TicketsPage() {
           ) : null}
         </section>
       </div>
+
+      {modalState.open ? (
+        <Modal
+          title={modalTitleMap[modalState.action] || 'Comentario'}
+          onCancel={closeModal}
+          onConfirm={handleModalConfirm}
+          confirmText="Guardar"
+        >
+          <div className="form-group tickets-modal-group">
+            <label htmlFor="ticketsModalComment">Comentario</label>
+            <textarea
+              id="ticketsModalComment"
+              className="tickets-modal-textarea"
+              value={modalComment}
+              onChange={(event) => setModalComment(event.target.value)}
+              placeholder="Escribe aqui el comentario..."
+            />
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

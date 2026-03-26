@@ -10,7 +10,6 @@ import {
 import type {
   TicketPriority,
   TicketStatus,
-  TicketType,
 } from '../constants/ticket.constants';
 import { UserEntity } from '../../users/entities/user.entity';
 
@@ -29,7 +28,15 @@ export class TicketEntity {
   description: string;
 
   @Column({ name: 'type', type: 'varchar', length: 40 })
-  type: TicketType;
+  type: string;
+
+  @Column({
+    name: 'incident_code',
+    type: 'varchar',
+    length: 60,
+    nullable: true,
+  })
+  incident: string | null;
 
   @Column({ name: 'priority', type: 'varchar', length: 20 })
   priority: TicketPriority;

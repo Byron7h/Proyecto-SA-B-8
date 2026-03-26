@@ -11,15 +11,6 @@ import {
   MinLength,
 } from 'class-validator';
 
-const TICKET_TYPES = [
-  'SUPPORT',
-  'ORDER',
-  'INVENTORY',
-  'QUALITY',
-  'MAINTENANCE',
-  'GENERAL_QUERY',
-] as const;
-
 const TICKET_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'] as const;
 const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 
@@ -33,12 +24,12 @@ export class TicketsCreateDto {
   description: string;
 
   @IsString()
-  @IsIn(TICKET_TYPES)
+  @IsNotEmpty()
   type: string;
 
   @IsString()
-  @IsIn(TICKET_PRIORITIES)
-  priority: string;
+  @IsNotEmpty()
+  incident: string;
 }
 
 export class TicketsListMineDto {
@@ -49,8 +40,11 @@ export class TicketsListMineDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(TICKET_TYPES)
   type?: string;
+
+  @IsOptional()
+  @IsString()
+  incident?: string;
 
   @IsOptional()
   @IsString()
