@@ -2,6 +2,11 @@ import './DataTable.css';
 
 export default function DataTable({ columns, data = [], emptyMessage = 'No hay registros' }) {
   const rows = Array.isArray(data) ? data : [];
+  const getRowClass = (row) => {
+    if (row.accion === 'CARRITO_ABANDONADO') return 'row-log-carrito-abandonado';
+    if (row.accion === 'LOTE_VENCIDO') return 'row-log-lote-vencido';
+    return '';
+  };
   return (
     <div className="data-table-container">
       <table className="data-table">
@@ -23,7 +28,7 @@ export default function DataTable({ columns, data = [], emptyMessage = 'No hay r
             </tr>
           ) : (
             rows.map((row, i) => (
-              <tr key={row.id || i}>
+              <tr key={row.id || i} className={getRowClass(row)}>
                 {columns.map((col) => (
                   <td key={col.key}>
                     {col.render ? col.render(row) : row[col.key]}
