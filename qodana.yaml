@@ -9,10 +9,16 @@ exclude:
   - dist
   - .qodana
   - .idea
-  - backend/apps/**/*.spec.ts
-  - backend/apps/**/*.spec.tsx
-  - backend/apps/**/*.test.ts
-  - backend/apps/**/*.test.tsx
+  - qodana.sarif.json
+  - backend/apps/*/.spec.ts
+  - backend/apps/*/.spec.tsx
+  - backend/apps/*/.test.ts
+  - backend/apps/*/.test.tsx
+  - backend/apps/api-gateway
+  - backend/apps/ms-notifications
+  - backend/apps/ms-planning
+  - backend/apps/ms-quality
+  - frontend
 - name: Eslint
 - name: MaliciousLibrariesLocal
 

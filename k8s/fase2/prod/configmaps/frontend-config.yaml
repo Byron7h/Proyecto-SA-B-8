@@ -6,4 +6,4 @@ metadata:
 data:
   VITE_API_URL: "http://api-gateway.pharmapp-prod.svc.cluster.local:3000"
   VITE_API_TIMEOUT: "15000"
-  VITE_AUTH_STORAGE_KEY: "pharm-users-dev-secret"
+  VITE_AUTH_STORAGE_KEY: "pharm-users-prod-secret"

@@ -33,12 +33,19 @@ coverage/
 !eslint.config.mjs
 !nest-cli.json
 !test-ms-production.js
+!frontend/src/test/*.js
+!frontend/src/test/*.jsx
 qodana.sarif.json
 
 
 **/.qodana/**
 !backend/.qodana/
 !backend/.qodana/qodana.sarif.json
+deploy-gke-deploy.ps1
+deploy-gke-init.ps1
 
 
-deploy-gke.ps1
+backend/.env.dev
+backend/.env.prod
+
+frontend/.env.test

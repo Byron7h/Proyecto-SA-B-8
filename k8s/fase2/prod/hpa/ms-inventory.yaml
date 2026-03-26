@@ -7,9 +7,9 @@ spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: ms-users
-  minReplicas: 1
-  maxReplicas: 3
+    name: ms-inventory
+  minReplicas: 2
+  maxReplicas: 5
   metrics:
   - type: Resource
     resource:
