@@ -27,8 +27,8 @@ import {
   CheckoutCarritoGatewayDto,
   CreatePedidoGatewayDto,
   InventoryLogsQueryDto,
-  NotificarStockDto,
   TrasladarInventarioDto,
+  TrasladarLoteDto,
   UpdateCarritoItemGatewayDto,
 } from './dto/inventory.dto';
 
@@ -79,10 +79,12 @@ export class InventoryController {
   @Patch('lotes/:id/trasladar')
   trasladarAInventario(
     @Param('id', ParseIntPipe) id: number,
+    @Body() dto: TrasladarLoteDto,
     @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.trasladarAInventario', {
       id,
+      precio_base: dto.precio_base,
       usuarioId: user.id,
     });
   }
@@ -95,7 +97,7 @@ export class InventoryController {
   @Post(':id/notificar')
   notificarStock(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: NotificarStockDto,
+    @Body() body: { email?: string },
     @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('inventario.notificarStock', {
