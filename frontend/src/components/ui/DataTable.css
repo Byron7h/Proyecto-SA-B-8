@@ -2,6 +2,30 @@
   background-color: #fff3e0 !important; /* naranja claro */
 }
 
+.row-log-carrito-amarillo {
+  background-color: #fffde7 !important; /* amarillo claro */
+}
+
+.row-log-carrito-eliminado {
+  background-color: #ffebee !important; /* rojo claro */
+}
+
+.row-log-carrito-agregado {
+  background-color: #e8f5e9 !important; /* verde claro */
+}
+
+.row-log-carrito-amarillo {
+  background-color: #fffde7 !important; /* amarillo claro */
+}
+
+.row-log-carrito-eliminado {
+  background-color: #ffebee !important; /* rojo claro */
+}
+
+.row-log-carrito-amarillo {
+  background-color: #fffde7 !important; /* amarillo claro */
+}
+
 .row-log-lote-vencido {
   background-color: #ffebee !important; /* rojo claro */
 }
