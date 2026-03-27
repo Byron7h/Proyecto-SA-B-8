@@ -35,6 +35,8 @@ coverage/
 !test-ms-production.js
 !frontend/src/test/*.js
 !frontend/src/test/*.jsx
+!frontend/src/api/tickets.js
+!frontend/src/pages/tickets/ticketsUtils.js
 qodana.sarif.json
 
 
