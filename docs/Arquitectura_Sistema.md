@@ -35,9 +35,9 @@ Incluye módulos para:
 
 ---
 
-### 2) MS Users (`backend/apps/ms-users`)
+### 2) MS Users - Tickets (`backend/apps/ms-users`)
 
-Gestiona la identidad y seguridad de usuarios internos y externos.
+Gestiona la identidad, seguridad y soporte de usuarios internos y externos.
 
 Responsabilidades principales:
 
@@ -46,6 +46,12 @@ Responsabilidades principales:
 - Gestión de perfil de usuario.
 - Administración de roles/permisos.
 - Registro de actividad (logs de seguridad y auditoría).
+- **Gestión de Sistema de Tickets** (Fase II):
+  - Creación de tickets por usuarios internos y externos.
+  - Clasificación y asignación de tickets.
+  - Seguimiento de estados de tickets (Abierto, En proceso, Resuelto, Cerrado).
+  - Registro de historial de cambios en tickets.
+  - Notificaciones automáticas de cambios de estado.
 
 ---
 
@@ -91,9 +97,9 @@ Responsabilidades principales:
 
 ---
 
-### 6) MS Inventory (`backend/apps/ms-inventory`)
+### 6) MS Inventory - E-commerce (`backend/apps/ms-inventory`)
 
-Gestiona inventario de productos y pedidos de distribución.
+Gestiona inventario de productos, pedidos de distribución y módulo de e-commerce.
 
 Responsabilidades principales:
 
@@ -102,18 +108,32 @@ Responsabilidades principales:
 - Procesos programados (cron) para monitoreo de inventario.
 - Emisión de eventos para notificaciones (por ejemplo alertas de stock).
 - Registro de movimientos y acciones en logs de inventario.
+- **Módulo de E-Commerce** (Fase II):
+  - Catálogo de productos disponibles.
+  - Carrito de compras para clientes registrados.
+  - Gestión de órdenes de compra desde e-commerce.
+  - Integración automática con sistema de distribución.
+  - Actualización de stock en tiempo real.
+  - Notificaciones de cambios de estado de pedido.
 
 ---
 
 ### 7) MS Notifications (`backend/apps/ms-notifications`)
 
-Centraliza el envío de notificaciones del sistema.
+Centraliza el envío de notificaciones del sistema para todos los microservicios.
 
 Responsabilidades principales:
 
 - Recepción de eventos de otros microservicios.
 - Construcción de mensajes/plantillas de notificación.
 - Envío de correos u otros canales definidos por el sistema.
-- Soporte a notificaciones funcionales (credenciales, recuperación, alertas, etc.).
+- Soporte a notificaciones funcionales:
+  - Autenticación y credenciales.
+  - Recuperación de contraseña.
+  - Alertas de inventario.
+  - Cambios de estado en órdenes de producción.
+  - Cambios de estado en pedidos de distribución.
+  - Notificaciones de tickets (creación, asignación, cambios de estado).
+  - Confirmaciones de compra desde e-commerce.
 
 ---
