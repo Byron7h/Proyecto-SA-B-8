@@ -21,6 +21,7 @@
     "test:integration:db:ms-planning": "jest apps/ms-planning/test/planning.integration-db.spec.ts",
     "test:integration:db:ms-production": "jest apps/ms-production/test/formulas.integration-db.spec.ts",
     "test:integration:db:ms-quality": "jest apps/ms-quality/test/analysis.integration-db.spec.ts",
+    "test:integration:db:ms-users": "jest apps/ms-users/test/users.integration-db.spec.ts",
     "test:integration:api-gateway": "jest apps/api-gateway/test/planning.integration.spec.ts",
     "test:integration:ms-planning": "jest apps/ms-planning/test/planning.integration.spec.ts",
     "test:integration:ms-production": "jest apps/ms-production/test/formulas.integration.spec.ts",
