@@ -23,6 +23,7 @@ exclude:
 - name: MaliciousLibrariesLocal
 
 failureConditions:
-  severityThreshold: CRITICAL
+  severityThresholds:
+    critical: 1
 
 ##failThreshold: 100
