@@ -2,9 +2,11 @@
 
 Este documento centraliza los diagramas ERD de los microservicios del sistema PHARM-USAC.
 
-## 1) Microservicio de Usuarios (`ms-users`)
+## 1) Microservicio de Usuarios (`ms-users` / `ms-users-tickets`)
 
-![ERD ms-users](./imgs/pharm_users_db.png)
+![ERD ms-users](./imgs/db-users-f2.svg)
+
+### Tablas de Gestión de Usuarios
 
 | Tabla Origen         | Columna      | Tabla Destino | Tipo de Relacion | Explicacion |
 | -------------------- | ------------ | ------------- | ---------------- | ----------- |
@@ -13,9 +15,19 @@ Este documento centraliza los diagramas ERD de los microservicios del sistema PH
 | `activity_logs`      | `user_id`    | `users.id`    | N a 1            | Cada log de actividad pertenece a un usuario. |
 | `verification_tokens`| `user_id`    | `users.id`    | N a 1            | Cada token de verificacion pertenece a un usuario. |
 
-## 2) Microservicio de Produccion (`ms-production`)
+### Tablas de Sistema de Tickets (Fase II)
 
-> ERD importado desde el diagrama generado a partir del CSV de produccion.
+| Tabla Origen              | Columna                  | Tabla Destino                   | Tipo de Relacion | Explicacion |
+| ------------------------- | ------------------------ | ------------------------------- | ---------------- | ----------- |
+| `tickets`                 | `user_id`                | `users.id`                      | N a 1            | Cada ticket es creado por un usuario. |
+| `tickets`                 | `assigned_to`            | `users.id`                      | N a 1            | Cada ticket puede ser asignado a un usuario. |
+| `tickets`                 | `incident_type_id`       | `ticket_incident_types.id`      | N a 1            | Cada ticket tiene un tipo de incidencia. |
+| `ticket_comments`         | `ticket_id`              | `tickets.id`                    | N a 1            | Cada comentario pertenece a un ticket. |
+| `ticket_comments`         | `user_id`                | `users.id`                      | N a 1            | Cada comentario es hecho por un usuario. |
+| `ticket_history`          | `ticket_id`              | `tickets.id`                    | N a 1            | Cada registro histórico pertenece a un ticket. |
+| `ticket_history`          | `changed_by`             | `users.id`                      | N a 1            | Cada cambio es registrado por un usuario. |
+
+## 2) Microservicio de Produccion (`ms-production`)
 
 ![ERD ms-production](./imgs/production_erd.svg)
 
@@ -27,7 +39,7 @@ Este documento centraliza los diagramas ERD de los microservicios del sistema PH
 
 ## 3) Microservicio de Calidad (`ms-quality`)
 
-![ERD ms-quality](./imgs/pharm_quality_db.png)
+![ERD ms-quality](./imgs/quality-db.svg)
 
 | Tabla Origen            | Columna                | Tabla Destino           | Tipo de Relacion | Explicacion |
 | ----------------------- | ---------------------- | ----------------------- | ---------------- | ----------- |
@@ -45,9 +57,11 @@ Este documento centraliza los diagramas ERD de los microservicios del sistema PH
 | `logs_planificacion`    | `estado_anterior_id`| `estados.id`             | N a 1            | El log guarda el estado anterior. |
 | `logs_planificacion`    | `estado_nuevo_id`   | `estados.id`             | N a 1            | El log guarda el estado nuevo. |
 
-## 5) Microservicio de Inventario (`ms-inventory`)
+## 5) Microservicio de Inventario (`ms-inventory` / `ms-inventory-ecommerce`)
 
-![ERD ms-inventory](./imgs/Inventario.svg)
+![ERD ms-planning](./imgs/db-inventory-f2.svg)
+
+### Tablas de Gestión de Inventario y Distribución
 
 | Tabla Origen            | Columna             | Tabla Destino               | Tipo de Relacion | Explicacion |
 | ----------------------- | ------------------- | --------------------------- | ---------------- | ----------- |
@@ -57,6 +71,15 @@ Este documento centraliza los diagramas ERD de los microservicios del sistema PH
 | `detalle_pedido`        | `inventario_id`     | `inventarios.id`            | N a 1            | Un detalle referencia un producto del inventario. |
 | `logs_inventario`       | `inventario_id`     | `inventarios.id`            | N a 1            | El log puede asociarse a un inventario. |
 | `logs_inventario`       | `pedido_id`         | `pedidos_distribucion.id`   | N a 1            | El log puede asociarse a un pedido. |
+
+### Tablas de E-Commerce (Fase II)
+
+| Tabla Origen            | Columna             | Tabla Destino               | Tipo de Relacion | Explicacion |
+| ----------------------- | ------------------- | --------------------------- | ---------------- | ----------- |
+| `carrito_ecommerce`     | `user_id`           | `users.id` (ms-users)       | N a 1            | Cada carrito pertenece a un usuario cliente. |
+| `carrito_items`         | `carrito_id`        | `carrito_ecommerce.id`      | N a 1            | Cada item pertenece a un carrito. |
+| `carrito_items`         | `producto_id`       | `inventarios.id`            | N a 1            | Cada item referencia un producto del inventario. |
+| `catalogo_productos`    | `inventario_id`     | `inventarios.id`            | N a 1            | Cada producto del catálogo referencia al inventario. |
 
 ## Nota de consistencia
 
