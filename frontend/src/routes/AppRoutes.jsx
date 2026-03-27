@@ -34,6 +34,8 @@ import QualitySampling from '../pages/quality/QualitySampling';
 import QualityLogs from '../pages/quality/QualityLogs';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
+import TicketsCreatePage from '../pages/tickets/TicketsCreatePage';
+import TicketsManagePage from '../pages/tickets/TicketsManagePage';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
 import { useAuth } from '../context/useAuth';
@@ -51,6 +53,7 @@ import {
   QUALITY_ROLES,
   QUALITY_SUPERVISOR_ROLES,
   ROLE_NAME,
+  TICKET_CREATE_ROLES,
   CLIENT_ROLES,
 } from '../constants/roles';
 
@@ -169,6 +172,16 @@ export default function AppRoutes() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
+        <Route path="/tickets" element={<Navigate to="/tickets/gestionar" replace />} />
+        <Route
+          path="/tickets/crear"
+          element={(
+            <ProtectedRoute allowedRoles={TICKET_CREATE_ROLES}>
+              <TicketsCreatePage />
+            </ProtectedRoute>
+          )}
+        />
+        <Route path="/tickets/gestionar" element={<TicketsManagePage />} />
         <Route
           path="/admin/usuarios"
           element={(

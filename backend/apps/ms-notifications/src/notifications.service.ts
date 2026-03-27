@@ -85,6 +85,36 @@ export class NotificationsService {
         subject: `Bajo stock: ${variables.nombreProducto ?? 'Producto'}`,
         text: `Alerta de bajo stock\n\nProducto: ${variables.nombreProducto ?? ''}\nTipo: ${variables.tipoProducto ?? ''}\nLote: ${variables.numeroLote ?? ''}\nStock actual: ${variables.cantidadActual ?? ''} ${variables.unidad ?? ''}\nVencimiento: ${variables.fechaVencimiento ?? ''}\n\nSe recomienda reabastecer este producto lo antes posible.`,
       },
+      'tickets.assigned': {
+        file: 'tickets/assigned.html',
+        title: 'Nuevo ticket asignado',
+        subject: `Ticket asignado: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nSe te asigno el ticket ${variables.ticketNumber ?? ''}.\nTitulo: ${variables.title ?? ''}\nEstado: ${variables.status ?? ''}.`,
+      },
+      'tickets.status-changed': {
+        file: 'tickets/status-changed.html',
+        title: 'Actualizacion de ticket',
+        subject: `Estado actualizado: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nEl ticket ${variables.ticketNumber ?? ''} cambio de estado de ${variables.oldStatus ?? ''} a ${variables.newStatus ?? ''}.\nTitulo: ${variables.title ?? ''}.`,
+      },
+      'tickets.closed': {
+        file: 'tickets/closed.html',
+        title: 'Ticket cerrado',
+        subject: `Ticket cerrado: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nEl ticket ${variables.ticketNumber ?? ''} fue cerrado.\nTitulo: ${variables.title ?? ''}.`,
+      },
+      'tickets.created-admin': {
+        file: 'tickets/created-admin.html',
+        title: 'Nuevo ticket creado',
+        subject: `Nuevo ticket: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nSe creo un nuevo ticket ${variables.ticketNumber ?? ''}.\nTitulo: ${variables.title ?? ''}\nCreado por: ${variables.creatorName ?? ''}\nPrioridad: ${variables.priority ?? ''}.`,
+      },
+      'tickets.created-requester': {
+        file: 'tickets/created-requester.html',
+        title: 'Tu ticket fue creado',
+        subject: `Ticket creado: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nTu ticket ${variables.ticketNumber ?? ''} fue creado correctamente.\nTitulo: ${variables.title ?? ''}\nPrioridad: ${variables.priority ?? ''}.`,
+      },
     };
 
     const template = templateMap[templateKey];
