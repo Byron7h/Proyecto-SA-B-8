@@ -31,6 +31,11 @@ const ACTION_OPTIONS = [
   { value: 'USER_INITIAL_PASSWORD_SET', label: 'USER_INITIAL_PASSWORD_SET' },
 ];
 
+const DOMAIN_OPTIONS = [
+  { value: '', label: 'Todos' },
+  { value: 'TICKETS', label: 'Relacionados con tickets' },
+];
+
 function resolveApiData(response) {
   return response?.data?.data ?? response?.data ?? {};
 }
@@ -104,11 +109,13 @@ function parseLogDate(value) {
 
 export default function AdminLogs() {
   const [logs, setLogs] = useState([]);
+  const [userOptions, setUserOptions] = useState([]);
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: PAGE_SIZE });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [filters, setFilters] = useState({
+    domain: '',
     action: '',
     fechaInicio: '',
     fechaFin: '',
@@ -117,6 +124,10 @@ export default function AdminLogs() {
 
   const buildParamsFromFilters = useCallback((page, sourceFilters) => {
     const params = { page, limit: PAGE_SIZE };
+
+    if (sourceFilters.domain.trim()) {
+      params.domain = sourceFilters.domain.trim();
+    }
 
     if (sourceFilters.action.trim()) {
       params.action = sourceFilters.action.trim();
@@ -154,9 +165,20 @@ export default function AdminLogs() {
     }
   }, [buildParamsFromFilters, filters]);
 
+  const fetchUserOptions = useCallback(async () => {
+    try {
+      const response = await usersApi.listOptions({ estado: 'ACTIVE' });
+      const data = resolveApiData(response);
+      setUserOptions(data.options || []);
+    } catch {
+      setUserOptions([]);
+    }
+  }, []);
+
   useEffect(() => {
+    fetchUserOptions();
     fetchLogs(1);
-  }, [fetchLogs]);
+  }, [fetchLogs, fetchUserOptions]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -167,6 +189,7 @@ export default function AdminLogs() {
 
   const clearFilters = () => {
     const nextFilters = {
+      domain: '',
       action: '',
       fechaInicio: '',
       fechaFin: '',
@@ -184,6 +207,22 @@ export default function AdminLogs() {
   }, [meta]);
 
   const currentPage = meta.page || 1;
+
+  const userLabelById = useMemo(() => {
+    return userOptions.reduce((acc, option) => {
+      acc[String(option.value)] = option.label;
+      return acc;
+    }, {});
+  }, [userOptions]);
+
+  const renderUserFromId = useCallback((value) => {
+    if (value === null || value === undefined || value === '') {
+      return '--';
+    }
+
+    const key = String(value);
+    return userLabelById[key] || key;
+  }, [userLabelById]);
 
   const formatDateTime = (value) => {
     const parsedDate = parseLogDate(value);
@@ -214,7 +253,7 @@ export default function AdminLogs() {
     {
       key: 'userId',
       label: 'Usuario',
-      render: (row) => row.userId ?? '--',
+      render: (row) => renderUserFromId(row.userId),
     },
     { key: 'action', label: 'Acción' },
     {
@@ -225,7 +264,17 @@ export default function AdminLogs() {
     {
       key: 'entityId',
       label: 'ID Entidad',
-      render: (row) => row.entityId || '--',
+      render: (row) => {
+        if (!row.entityId) {
+          return '--';
+        }
+
+        if (row.entity === 'USER') {
+          return renderUserFromId(row.entityId);
+        }
+
+        return row.entityId;
+      },
     },
     {
       key: 'ipAddress',
@@ -256,6 +305,23 @@ export default function AdminLogs() {
 
       <div className="admin-panel logs-filters">
         <div className="logs-filters-row">
+          <div className="filter-group">
+            <label htmlFor="domain">Dominio</label>
+            <select
+              id="domain"
+              name="domain"
+              value={filters.domain}
+              onChange={handleChange}
+              className="filter-input"
+            >
+              {DOMAIN_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="filter-group">
             <label htmlFor="action">Acción</label>
             <select
@@ -298,17 +364,21 @@ export default function AdminLogs() {
           </div>
 
           <div className="filter-group">
-            <label htmlFor="userId">Usuario ID</label>
-            <input
+            <label htmlFor="userId">Usuario</label>
+            <select
               id="userId"
               name="userId"
               value={filters.userId}
               onChange={handleChange}
               className="filter-input"
-              type="number"
-              min="1"
-              placeholder="Ej: 1"
-            />
+            >
+              <option value="">Todos</option>
+              {userOptions.map((option) => (
+                <option key={option.value} value={String(option.value)}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 

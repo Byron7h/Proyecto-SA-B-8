@@ -14,6 +14,10 @@ export class LogsListLogsDto {
   action?: string;
 
   @IsOptional()
+  @IsString()
+  domain?: string;
+
+  @IsOptional()
   @IsDateString()
   fechaInicio?: string;
 

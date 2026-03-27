@@ -12,6 +12,7 @@ import {
   SUPERVISOR_PRODUCTION_ROLES,
   QUALITY_OPERATOR_ROLES,
   QUALITY_SUPERVISOR_ROLES,
+  TICKET_CREATE_ROLES,
 } from '../../constants/roles';
 import './Sidebar.css';
 
@@ -21,7 +22,13 @@ const navigation = [
     items: [
       { to: '/', label: 'Inicio', icon: 'home' },
       { to: '/perfil', label: 'Mi perfil', icon: 'user' },
-      { to: '/tickets', label: 'Tickets', icon: 'alertTriangle' },
+    ],
+  },
+  {
+    section: 'Tickets',
+    items: [
+      { to: '/tickets/crear', label: 'Crear ticket', icon: 'plus', allowedRoles: TICKET_CREATE_ROLES },
+      { to: '/tickets/gestionar', label: 'Gestionar tickets', icon: 'alertTriangle' },
     ],
   },
   {

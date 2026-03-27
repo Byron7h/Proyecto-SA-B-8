@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Brackets, Repository } from 'typeorm';
 import { CreateLogDto } from './dto/create-log.dto';
 import { LogsListLogsDto } from './dto/list-logs.dto';
 import { ActivityLogEntity } from './entities/activity-log.entity';
@@ -39,6 +39,18 @@ export class LogsService {
 
     if (payload.action) {
       query.andWhere('log.action = :action', { action: payload.action });
+    }
+
+    if (payload.domain?.toUpperCase() === 'TICKETS') {
+      query.andWhere(
+        new Brackets((qb) => {
+          qb.where('log.action LIKE :ticketActionPrefix', {
+            ticketActionPrefix: 'TICKET_%',
+          }).orWhere('log.entity = :ticketEntity', {
+            ticketEntity: 'TICKET',
+          });
+        }),
+      );
     }
 
     if (payload.fechaInicio) {

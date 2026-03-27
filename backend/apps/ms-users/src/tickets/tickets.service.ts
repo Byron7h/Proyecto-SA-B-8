@@ -1,11 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { Inject, Injectable } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
+import { firstValueFrom } from 'rxjs';
 import { Repository } from 'typeorm';
 import { NotificationsClient } from '../notifications/notifications.client';
 import { ROLE_NAME } from '../users/constants/role.constants';
 import { UserStatus } from '../users/constants/user.constants';
 import { UserEntity } from '../users/entities/user.entity';
+import { UserRoleEntity } from '../users/entities/user-role.entity';
 import { LogsService } from '../log/logs.service';
 import {
   TICKET_HISTORY_EVENT,
@@ -46,6 +48,8 @@ export class TicketsService {
     private readonly userRepository: Repository<UserEntity>,
     private readonly logsService: LogsService,
     private readonly notificationsClient: NotificationsClient,
+    @Inject('MS_NOTIFICATIONS_CLIENT')
+    private readonly notificationsMailClient: ClientProxy,
   ) {}
 
   async createTicket(
@@ -110,6 +114,24 @@ export class TicketsService {
       ...this.getLogMeta(payload),
     });
 
+    const adminUsers = await this.getActiveAdminUsers();
+
+    for (const adminUser of adminUsers) {
+      await firstValueFrom(
+        this.notificationsMailClient.emit('notifications.email.send', {
+          to: adminUser.email,
+          templateKey: 'tickets.created-admin',
+          variables: {
+            username: adminUser.username,
+            ticketNumber: ticket.ticketNumber,
+            title: ticket.title,
+            creatorName: creator.username,
+            priority: this.toSpanishPriority(ticket.priority),
+          },
+        }),
+      );
+    }
+
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
 
     return this.success(201, 'Ticket creado correctamente', {
@@ -160,7 +182,12 @@ export class TicketsService {
     }
 
     query
-      .orderBy('ticket.createdAt', 'DESC')
+      .addSelect(
+        "CASE WHEN ticket.priority = 'HIGH' THEN 1 WHEN ticket.priority = 'MEDIUM' THEN 2 WHEN ticket.priority = 'LOW' THEN 3 ELSE 4 END",
+        'priority_order',
+      )
+      .orderBy('priority_order', 'ASC')
+      .addOrderBy('ticket.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
 
@@ -191,7 +218,7 @@ export class TicketsService {
 
     return this.success(200, 'Catalogos de tickets obtenidos correctamente', {
       incidentTypes: types.map((type) => {
-        const incidents = (type.incidents ?? []) as TicketIncidentEntity[];
+        const incidents = type.incidents ?? [];
         const sortedIncidents = incidents
           .filter((incident) => incident.isActive)
           .sort((a, b) => {
@@ -275,7 +302,12 @@ export class TicketsService {
     }
 
     query
-      .orderBy('ticket.createdAt', 'DESC')
+      .addSelect(
+        "CASE WHEN ticket.priority = 'HIGH' THEN 1 WHEN ticket.priority = 'MEDIUM' THEN 2 WHEN ticket.priority = 'LOW' THEN 3 ELSE 4 END",
+        'priority_order',
+      )
+      .orderBy('priority_order', 'ASC')
+      .addOrderBy('ticket.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
 
@@ -500,6 +532,13 @@ export class TicketsService {
       this.rpcError(409, 'El ticket ya está cerrado');
     }
 
+    if (!this.isAllowedTransition(ticket.status, TICKET_STATUS.CLOSED)) {
+      this.rpcError(
+        400,
+        'No es posible cerrar el ticket desde su estado actual',
+      );
+    }
+
     const isAdmin = this.hasRole(actor, ROLE_NAME.ADMIN);
     const isAssignee = ticket.assignedToUser?.id === actor.id;
 
@@ -689,6 +728,16 @@ export class TicketsService {
     return user;
   }
 
+  private async getActiveAdminUsers(): Promise<UserEntity[]> {
+    return this.userRepository
+      .createQueryBuilder('user')
+      .innerJoin('user.userRoles', 'userRole')
+      .innerJoin('userRole.role', 'role')
+      .where('role.name = :roleName', { roleName: ROLE_NAME.ADMIN })
+      .andWhere('user.status = :status', { status: UserStatus.ACTIVE })
+      .getMany();
+  }
+
   private ensureUserIsActive(user: UserEntity): void {
     if (user.status !== UserStatus.ACTIVE) {
       this.rpcError(403, 'El usuario debe estar activo');
@@ -768,7 +817,9 @@ export class TicketsService {
   }
 
   private hasRole(user: UserEntity, roleName: string): boolean {
-    return user.userRoles.some((userRole) => userRole.role?.name === roleName);
+    return user.userRoles.some(
+      (userRole: UserRoleEntity) => userRole.role?.name === roleName,
+    );
   }
 
   private isAllowedTransition(
@@ -776,7 +827,7 @@ export class TicketsService {
     newStatus: TicketStatus,
   ): boolean {
     const allowedMap: Record<TicketStatus, TicketStatus[]> = {
-      [TICKET_STATUS.OPEN]: [TICKET_STATUS.IN_PROGRESS, TICKET_STATUS.CLOSED],
+      [TICKET_STATUS.OPEN]: [TICKET_STATUS.IN_PROGRESS],
       [TICKET_STATUS.IN_PROGRESS]: [
         TICKET_STATUS.RESOLVED,
         TICKET_STATUS.CLOSED,
@@ -801,6 +852,16 @@ export class TicketsService {
       : createdAtDate.getUTCFullYear();
 
     return `TKT-${String(id).padStart(6, '0')}-${year}`;
+  }
+
+  private toSpanishPriority(priority: string): string {
+    const map: Record<string, string> = {
+      HIGH: 'Alta',
+      MEDIUM: 'Media',
+      LOW: 'Baja',
+    };
+
+    return map[priority] ?? priority;
   }
 
   private async createComment(

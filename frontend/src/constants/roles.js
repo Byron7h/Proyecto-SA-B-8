@@ -81,3 +81,7 @@ export const QUALITY_OPERATOR_ROLES = [
   ROLE_NAME.ADMIN,
   ROLE_NAME.OPERATOR_QC,
 ];
+
+export const TICKET_CREATE_ROLES = ALL_ROLES.filter(
+  (role) => role !== ROLE_NAME.ADMIN && role !== ROLE_NAME.SERVICE_DESK,
+);

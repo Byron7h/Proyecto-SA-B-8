@@ -5,7 +5,6 @@ import * as bcrypt from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
 import { VerificationTokenEntity } from '../auth/entities/verification-token.entity';
 import { LogsService } from '../log/logs.service';
-import { ROLE_NAME } from './constants/role.constants';
 import { UserStatus, UserType } from './constants/user.constants';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
@@ -305,18 +304,22 @@ export class UsersService {
   async listUserOptions(
     payload: UsersListUserOptionsDto = {},
   ): Promise<Record<string, unknown>> {
-    const roleName = payload.rol?.trim() || ROLE_NAME.OPERATOR_QC;
+    const roleName = payload.rol?.trim();
     const status = payload.estado ?? UserStatus.ACTIVE;
 
-    const users = await this.userRepository
+    const query = this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.userRoles', 'userRole')
       .leftJoin('userRole.role', 'role')
-      .where('role.name = :roleName', { roleName })
       .andWhere('user.status = :status', { status })
       .orderBy('user.firstName', 'ASC')
-      .addOrderBy('user.lastName', 'ASC')
-      .getMany();
+      .addOrderBy('user.lastName', 'ASC');
+
+    if (roleName) {
+      query.andWhere('role.name = :roleName', { roleName });
+    }
+
+    const users = await query.getMany();
 
     const options: OptionDto[] = users.map((user) => {
       return {

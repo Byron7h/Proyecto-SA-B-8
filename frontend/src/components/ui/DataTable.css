@@ -2,13 +2,14 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
 }
 
 .data-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 0;
+  table-layout: auto;
 }
 
 .data-table thead {
@@ -31,7 +32,8 @@
   border-bottom: 1px solid var(--color-border-light);
   font-size: 0.9rem;
   color: var(--color-text);
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .data-table tbody tr:hover {
