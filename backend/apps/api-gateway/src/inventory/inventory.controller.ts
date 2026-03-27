@@ -67,8 +67,8 @@ export class InventoryController {
    */
   @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_INVENTORY)
   @Get('lotes')
-  obtenerLotes(): Promise<Record<string, unknown>> {
-    return this.forward('inventario.obtenerLotes', {});
+  obtenerLotes(@Query('q') q?: string): Promise<Record<string, unknown>> {
+    return this.forward('inventario.obtenerLotes', { q });
   }
 
   /**

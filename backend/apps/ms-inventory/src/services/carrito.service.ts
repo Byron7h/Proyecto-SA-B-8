@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -20,6 +21,8 @@ import { LogsService } from './logs.service';
 
 @Injectable()
 export class CarritoService {
+  private readonly logger = new Logger(CarritoService.name);
+
   constructor(
     @InjectRepository(CarritoEcommerce)
     private readonly carritoRepo: Repository<CarritoEcommerce>,
@@ -36,6 +39,47 @@ export class CarritoService {
     private readonly pedidosService: PedidosService,
     private readonly logsService: LogsService,
   ) {}
+
+  private async registrarLogSeguro(params: {
+    accion: string;
+    realizadoPor: number;
+    comentario?: string;
+    inventarioId?: number;
+    pedidoId?: number;
+    estadoAnteriorId?: number;
+    estadoNuevoId?: number;
+  }): Promise<void> {
+    try {
+      await this.logsService.registrar(params);
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo registrar log '${params.accion}' para usuario ${params.realizadoPor}`,
+      );
+      this.logger.debug(error instanceof Error ? error.stack : String(error));
+    }
+  }
+
+  private async respuestaCarritoSegura(clienteId: number) {
+    try {
+      return await this.obtenerCarrito(clienteId);
+    } catch (error) {
+      this.logger.error(
+        `No se pudo construir la respuesta completa del carrito para cliente ${clienteId}`,
+      );
+      this.logger.debug(error instanceof Error ? error.stack : String(error));
+      return {
+        mensaje: 'Producto agregado al carrito',
+        cliente_id: clienteId,
+      };
+    }
+  }
+
+  private esErrorDuplicadoCarritoItem(error: unknown): boolean {
+    const pgError = error as { code?: string; constraint?: string; driverError?: { code?: string; constraint?: string } };
+    const code = pgError?.code ?? pgError?.driverError?.code;
+    const constraint = pgError?.constraint ?? pgError?.driverError?.constraint;
+    return code === '23505' && constraint === 'idx_carrito_item_unique';
+  }
 
   private async obtenerCarritoAbierto(
     clienteId: number,
@@ -115,31 +159,33 @@ export class CarritoService {
   }
 
   private formatearCarrito(carrito: CarritoEcommerce) {
-    const items = (carrito.items ?? []).map((item) => {
-      const precioUnitario = Number(item.precio_unitario);
-      const descuentoPorcentaje = Number(item.descuento_porcentaje ?? 0);
-      const subtotalSinDescuento = precioUnitario * item.cantidad;
-      const subtotal = subtotalSinDescuento * (1 - descuentoPorcentaje / 100);
+    const items = (carrito.items ?? [])
+      .filter((item) => item.inventario !== null && item.inventario !== undefined)
+      .map((item) => {
+        const precioUnitario = Number(item.precio_unitario);
+        const descuentoPorcentaje = Number(item.descuento_porcentaje ?? 0);
+        const subtotalSinDescuento = precioUnitario * item.cantidad;
+        const subtotal = subtotalSinDescuento * (1 - descuentoPorcentaje / 100);
 
-      return {
-        id: item.id,
-        cantidad: item.cantidad,
-        precio_unitario: precioUnitario,
-        descuento_porcentaje: descuentoPorcentaje,
-        subtotal_sin_descuento: Number(subtotalSinDescuento.toFixed(2)),
-        subtotal: Number(subtotal.toFixed(2)),
-        inventario: {
-          id: item.inventario.id,
-          nombre_producto: item.inventario.nombre_producto,
-          tipo_producto: item.inventario.tipo_producto,
-          icono: item.inventario.tipo_producto_ref?.icono ?? 'box',
-          numero_lote: item.inventario.numero_lote,
-          unidad: item.inventario.unidad,
-          stock_actual: item.inventario.cantidad,
-          estado: item.inventario.estado?.estado,
-        },
-      };
-    });
+        return {
+          id: item.id,
+          cantidad: item.cantidad,
+          precio_unitario: precioUnitario,
+          descuento_porcentaje: descuentoPorcentaje,
+          subtotal_sin_descuento: Number(subtotalSinDescuento.toFixed(2)),
+          subtotal: Number(subtotal.toFixed(2)),
+          inventario: {
+            id: item.inventario?.id,
+            nombre_producto: item.inventario?.nombre_producto ?? 'Producto no disponible',
+            tipo_producto: item.inventario?.tipo_producto,
+            icono: item.inventario?.tipo_producto_ref?.icono ?? 'box',
+            numero_lote: item.inventario?.numero_lote,
+            unidad: item.inventario?.unidad,
+            stock_actual: item.inventario?.cantidad,
+            estado: item.inventario?.estado?.estado,
+          },
+        };
+      });
 
     const subtotal = items.reduce(
       (acc, item) => acc + item.subtotal_sin_descuento,
@@ -192,8 +238,23 @@ export class CarritoService {
   }
 
   async obtenerCarrito(clienteId: number) {
-    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    let carrito = await this.obtenerCarritoAbierto(clienteId, false);
     if (!carrito) {
+      return this.construirCarritoVacio(clienteId);
+    }
+
+    // Recargar con todas las relaciones para asegurar completitud
+    carrito = await this.carritoRepo.findOne({
+      where: { id: carrito.id },
+      relations: [
+        'items',
+        'items.inventario',
+        'items.inventario.estado',
+        'items.inventario.tipo_producto_ref',
+      ],
+    });
+
+    if (!carrito || !carrito.items) {
       return this.construirCarritoVacio(clienteId);
     }
 
@@ -255,19 +316,60 @@ export class CarritoService {
         precio_unitario: Number(inventario.precio_base ?? 0),
         descuento_porcentaje: descuento,
       });
-      await this.carritoItemRepo.save(item);
+      try {
+        await this.carritoItemRepo.save(item);
+      } catch (error) {
+        // Si hubo inserciones concurrentes del mismo producto, recuperamos y actualizamos.
+        if (!this.esErrorDuplicadoCarritoItem(error)) {
+          throw error;
+        }
+
+        const itemConcurrente = await this.carritoItemRepo.findOne({
+          where: {
+            carrito: { id: carrito.id },
+            inventario: { id: inventario.id },
+          },
+          relations: [
+            'inventario',
+            'inventario.estado',
+            'inventario.tipo_producto_ref',
+          ],
+        });
+
+        if (!itemConcurrente) {
+          throw error;
+        }
+
+        const nuevaCantidad = itemConcurrente.cantidad + dto.cantidad;
+        if (nuevaCantidad > inventario.cantidad) {
+          throw new BadRequestException(
+            `No hay suficiente stock para agregar ${dto.cantidad}. Disponible: ${inventario.cantidad}`,
+          );
+        }
+
+        const descuentoConcurrente = await this.obtenerDescuento(
+          inventario.tipo_producto_ref?.id ?? null,
+          nuevaCantidad,
+        );
+
+        itemConcurrente.cantidad = nuevaCantidad;
+        itemConcurrente.precio_unitario = Number(inventario.precio_base ?? 0);
+        itemConcurrente.descuento_porcentaje = descuentoConcurrente;
+        itemConcurrente.actualizado_en = new Date();
+        await this.carritoItemRepo.save(itemConcurrente);
+      }
     }
 
     carrito.actualizado_en = new Date();
     await this.carritoRepo.save(carrito);
 
-    await this.logsService.registrar({
+    await this.registrarLogSeguro({
       accion: 'CARRITO_ITEM_AGREGADO',
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} agregó inventario ${dto.inventarioId} (cantidad total ${cantidadFinal})`,
     });
 
-    return this.obtenerCarrito(clienteId);
+    return this.respuestaCarritoSegura(clienteId);
   }
 
   async actualizarItem(
@@ -309,7 +411,7 @@ export class CarritoService {
     carrito.actualizado_en = new Date();
     await this.carritoRepo.save(carrito);
 
-    await this.logsService.registrar({
+    await this.registrarLogSeguro({
       accion: 'CARRITO_ITEM_ACTUALIZADO',
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} actualizó ítem ${itemId} a cantidad ${dto.cantidad}`,
@@ -341,7 +443,7 @@ export class CarritoService {
       await this.carritoRepo.save(carrito);
     }
 
-    await this.logsService.registrar({
+    await this.registrarLogSeguro({
       accion: 'CARRITO_ITEM_ELIMINADO',
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} eliminó ítem ${itemId} del carrito`,
@@ -366,7 +468,7 @@ export class CarritoService {
 
     await this.carritoRepo.delete(carrito.id);
 
-    await this.logsService.registrar({
+    await this.registrarLogSeguro({
       accion: 'CARRITO_OLVIDADO',
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} olvidó el carrito ${carrito.id}`,

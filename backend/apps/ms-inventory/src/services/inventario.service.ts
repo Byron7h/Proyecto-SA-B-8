@@ -159,15 +159,22 @@ export class InventarioService {
   /**
    * Devuelve los lotes que aún NO han sido trasladados a inventario.
    * Son los que tienen estado "Disponible" (stock por lote).
+   * Acepta parámetros opcionales de búsqueda: q (nombre o lote)
    */
-  async obtenerLotes(): Promise<Inventario[]> {
-    return this.inventarioRepo.find({
-      relations: ['estado'],
-      where: {
-        estado: { estado: 'Disponible' },
-      },
-      order: { fecha_ingreso: 'DESC' },
-    });
+  async obtenerLotes(filtros?: { q?: string }): Promise<Inventario[]> {
+    const query = this.inventarioRepo.createQueryBuilder('inv')
+      .leftJoinAndSelect('inv.estado', 'estado')
+      .where('estado.estado = :estado', { estado: 'Disponible' });
+
+    if (filtros?.q) {
+      const searchTerm = `%${filtros.q.toLowerCase()}%`;
+      query.andWhere(
+        'LOWER(inv.nombre_producto) LIKE :search OR LOWER(inv.numero_lote) LIKE :search',
+        { search: searchTerm },
+      );
+    }
+
+    return query.orderBy('inv.fecha_ingreso', 'DESC').getMany();
   }
 
   /**

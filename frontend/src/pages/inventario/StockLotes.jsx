@@ -20,19 +20,20 @@ export default function StockLotes() {
   const [modal, setModal] = useState(null);
   const [transferModal, setTransferModal] = useState(null);
   const [precio, setPrecio] = useState('');
+  const [filtros, setFiltros] = useState({ q: '' });
 
   const cargar = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const { data } = await inventarioApi.obtenerLotes();
+      const { data } = await inventarioApi.obtenerLotes(filtros);
       setLotes(data);
     } catch {
       setError('No se pudo cargar los lotes');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filtros]);
 
   useEffect(() => {
     cargar();
@@ -126,6 +127,19 @@ export default function StockLotes() {
           <p>Lotes liberados pendientes de traslado a inventario</p>
         </div>
       </div>
+
+      <section className="catalog-filters" style={{ marginBottom: '1.5rem' }}>
+        <label htmlFor="lotes-busqueda">
+          Buscar
+          <input
+            id="lotes-busqueda"
+            type="text"
+            value={filtros.q}
+            placeholder="Producto o No. Lote"
+            onChange={(e) => setFiltros((prev) => ({ ...prev, q: e.target.value }))}
+          />
+        </label>
+      </section>
 
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}

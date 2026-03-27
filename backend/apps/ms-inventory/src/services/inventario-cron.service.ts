@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, In, Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
@@ -37,7 +37,7 @@ export class InventarioCronService {
       const carritos = await this.carritoRepo.find({
         where: {
           estado: 'ABIERTO',
-          actualizado_en: In([null, undefined]) ? Not(null) : Not(''),
+          actualizado_en: Not(IsNull()),
         },
       });
       const carritosAbandonados = carritos.filter(c => new Date(c.actualizado_en) < limite);
