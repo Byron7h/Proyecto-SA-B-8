@@ -16,7 +16,7 @@ La solución utiliza:
 
 ## Diagrama de arquitectura
 
-![Diagrama de Arquitectura del Sistema](imgs/arquitectura-sistema.png)
+![Diagrama de Arquitectura del Sistema](imgs/diagrama-arquitectura.png)
 
 ---
 
