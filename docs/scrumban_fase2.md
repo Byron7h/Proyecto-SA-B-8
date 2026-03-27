@@ -35,6 +35,10 @@
 
 ## 3. Calendario de Eventos Ágiles
 
+### Vista General del Calendario
+
+![image](imgs/calendario2.png)
+
 | Fecha | Día | Evento | Sprint |
 |---|---|---|---|
 | 11 mar | Mié | **Sprint Planning** | Sprint 1 |
@@ -82,9 +86,6 @@
 | [ms-ecommerce] Agregar precio del producto | 🟥 Alta | Vale | Finalizada |
 | [CORRECCIÓN - ms-inventory] Selectores y filtros del servicio de inventario | 🟥 Alta | Vale | Finalizada |
 | [CORRECCIÓN - ms-ecommerce] Flujo de carga del e-commerce | 🟥 Alta | Vale | Finalizada |
-| [ms-ecommerce] CronJob para carritos abandonados | 🟨 Media | Vale | Finalizada |
-| [ms-inventory] Precio base de productos en inventario | 🟥 Alta | Vale | Finalizada |
-| [ms-ecommerce] Buscador de pedidos | 🟨 Media | Vale | Finalizada |
 
 #### Edmy — ms-quality (corrección) + ms-tickets
 
@@ -147,6 +148,14 @@
 | [Frontend - ms-production] Órdenes y lotes | 🟥 Alta | Byron | Finalizada |
 | [Docs] Diagramas de secuencia | 🟥 Alta | Byron | Finalizada |
 
+#### Wendy — ms-ecommerce (Descuentos, Correcciones y Nuevas Funcionalidades)
+
+| Tarea | Prioridad | Responsable | Estado al final del Sprint |
+|---|---|---|---|
+| [ms-ecommerce] CronJob para carritos abandonados | 🟨 Media | Vale | Finalizada |
+| [ms-inventory] Precio base de productos en inventario | 🟥 Alta | Vale | Finalizada |
+| [ms-ecommerce] Buscador de pedidos | 🟨 Media | Vale | Finalizada |
+
 #### Edmy — ms-tickets (Completar) + Frontend
 
 | Tarea | Prioridad | Responsable | Estado al final del Sprint |
@@ -183,16 +192,16 @@
 
 ### Imagen del Tablero — Inicio Sprint 2 (20 mar)
 
-> **Agrega aquí:** Captura del tablero ClickUp al inicio del Sprint 2
-> Sugerencia de nombre de imagen: `imgs/f2_s2_inicio_1.png`, `imgs/f2_s2_inicio_2.png`
-
-![image](imgs/f2_s2_inicio_1.png)
-![image](imgs/f2_s2_inicio_2.png)
+![image](imgs/s4-1.png)
+![image](imgs/s4-2.png)
+![image](imgs/s4-3.png)
+![image](imgs/s4-4.png)
+![image](imgs/s4-5.png)
 
 ### Imagen del Tablero — Final Sprint 2 / Entrega (26 mar)
 
-> **Agrega aquí:** Captura del tablero ClickUp al final del Sprint 2 con todo en Done
-> Sugerencia de nombre de imagen: `imgs/f2_s2_final_1.png`, `imgs/f2_s2_final_2.png`
-
-![image](imgs/f2_s2_final_1.png)
-![image](imgs/f2_s2_final_2.png)
+![image](imgs/s4-f1.png)
+![image](imgs/s4-f2.png)
+![image](imgs/s4-f3.png)
+![image](imgs/s4-f4.png)
+![image](imgs/s4-f5.png)
