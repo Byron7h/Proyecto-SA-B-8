@@ -11,6 +11,8 @@ on:
     branches:
     - develop
     - main
+  workflow_dispatch:
+
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -159,7 +161,7 @@ jobs:
   ## Job para desplegar frontend en PROD
   deploy-prod:
     needs: [ build, unit-tests ]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
     - name: Clonar repositorio
