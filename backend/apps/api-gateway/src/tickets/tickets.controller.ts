@@ -34,6 +34,10 @@ import {
 
 @UseGuards(AuthGuard, RolesGuard)
 @Controller('tickets')
+/**
+ * Controlador HTTP de tickets en API Gateway.
+ * Valida/authz y reenvía comandos/consultas a ms-users por NATS.
+ */
 export class TicketsController {
   constructor(
     @Inject(MS_USERS_SERVICE)
@@ -41,11 +45,13 @@ export class TicketsController {
   ) {}
 
   @Get('catalogs')
+  /** Obtiene catálogos de tipos e incidentes para formularios. */
   listCatalogs(): Promise<Record<string, unknown>> {
     return this.forward('tickets.catalogs', {});
   }
 
   @Post()
+  /** Crea un ticket nuevo en ms-users. */
   create(
     @Body() payload: TicketsCreateDto,
     @User() user: CurrentUser,
@@ -59,6 +65,7 @@ export class TicketsController {
   }
 
   @Get('me')
+  /** Lista tickets visibles para el usuario autenticado. */
   listMine(
     @Query() query: TicketsListMineDto,
     @User() user: CurrentUser,
@@ -71,6 +78,7 @@ export class TicketsController {
 
   @Roles(ROLE_NAME.ADMIN)
   @Get('admin')
+  /** Lista administrativa global de tickets con filtros. */
   listAdmin(
     @Query() query: TicketsListAdminDto,
     @User() user: CurrentUser,
@@ -82,6 +90,7 @@ export class TicketsController {
   }
 
   @Get(':id')
+  /** Obtiene el detalle de un ticket por ID. */
   getOne(
     @Param('id', ParseIntPipe) ticketId: number,
     @User() user: CurrentUser,
@@ -94,6 +103,7 @@ export class TicketsController {
 
   @Roles(ROLE_NAME.ADMIN)
   @Patch(':id/assign')
+  /** Asigna ticket a un responsable Service Desk. */
   assign(
     @Param('id', ParseIntPipe) ticketId: number,
     @Body() payload: TicketsAssignDto,
@@ -109,6 +119,7 @@ export class TicketsController {
   }
 
   @Patch(':id/status')
+  /** Cambia estado de ticket según transiciones permitidas. */
   changeStatus(
     @Param('id', ParseIntPipe) ticketId: number,
     @Body() payload: TicketsChangeStatusDto,
@@ -124,6 +135,7 @@ export class TicketsController {
   }
 
   @Patch(':id/close')
+  /** Cierra ticket de forma explícita. */
   close(
     @Param('id', ParseIntPipe) ticketId: number,
     @Body() payload: TicketsCloseDto,
@@ -139,6 +151,7 @@ export class TicketsController {
   }
 
   @Post(':id/comments')
+  /** Agrega comentario al ticket. */
   addComment(
     @Param('id', ParseIntPipe) ticketId: number,
     @Body() payload: TicketsAddCommentDto,
@@ -154,6 +167,7 @@ export class TicketsController {
   }
 
   @Get(':id/comments')
+  /** Lista comentarios del ticket. */
   listComments(
     @Param('id', ParseIntPipe) ticketId: number,
     @User() user: CurrentUser,
@@ -165,6 +179,7 @@ export class TicketsController {
   }
 
   @Get(':id/history')
+  /** Lista historial de eventos del ticket. */
   listHistory(
     @Param('id', ParseIntPipe) ticketId: number,
     @User() user: CurrentUser,
@@ -176,6 +191,7 @@ export class TicketsController {
   }
 
   private toActor(user: CurrentUser): { id: number; rol: string } {
+    // Normaliza el actor para el contrato interno con ms-users.
     return {
       id: user.id,
       rol: user.rol,
@@ -186,6 +202,7 @@ export class TicketsController {
     pattern: string,
     payload: object,
   ): Promise<Record<string, unknown>> {
+    // Encapsula el envío RPC por NATS y traduce errores al formato HTTP del gateway.
     try {
       return await firstValueFrom(
         this.msUsersClient.send<Record<string, unknown>>(pattern, payload),

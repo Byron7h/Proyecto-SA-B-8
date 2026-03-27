@@ -32,6 +32,10 @@ import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity
 import { TicketEntity } from './entities/ticket.entity';
 
 @Injectable()
+/**
+ * Servicio de dominio para gestión de tickets.
+ * Centraliza reglas de negocio, auditoría y notificaciones del módulo.
+ */
 export class TicketsService {
   constructor(
     @InjectRepository(TicketEntity)
@@ -55,6 +59,7 @@ export class TicketsService {
   async createTicket(
     payload: TicketsCreateDto,
   ): Promise<Record<string, unknown>> {
+    // Valida actor y resuelve incidente/tipo para fijar prioridad desde catálogo.
     const creator = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(creator);
     this.ensureCanCreateTicket(creator);
@@ -114,23 +119,33 @@ export class TicketsService {
       ...this.getLogMeta(payload),
     });
 
+    // Notifica a admins activos y al usuario creador sin bloquear la respuesta del endpoint.
     const adminUsers = await this.getActiveAdminUsers();
 
     for (const adminUser of adminUsers) {
-      await firstValueFrom(
-        this.notificationsMailClient.emit('notifications.email.send', {
-          to: adminUser.email,
-          templateKey: 'tickets.created-admin',
-          variables: {
-            username: adminUser.username,
-            ticketNumber: ticket.ticketNumber,
-            title: ticket.title,
-            creatorName: creator.username,
-            priority: this.toSpanishPriority(ticket.priority),
-          },
-        }),
-      );
+      this.emitMailNotification({
+        to: adminUser.email,
+        templateKey: 'tickets.created-admin',
+        variables: {
+          username: adminUser.username,
+          ticketNumber: ticket.ticketNumber,
+          title: ticket.title,
+          creatorName: creator.username,
+          priority: this.toSpanishPriority(ticket.priority),
+        },
+      });
     }
+
+    this.emitMailNotification({
+      to: creator.email,
+      templateKey: 'tickets.created-requester',
+      variables: {
+        username: creator.username,
+        ticketNumber: ticket.ticketNumber,
+        title: ticket.title,
+        priority: this.toSpanishPriority(ticket.priority),
+      },
+    });
 
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
 
@@ -142,6 +157,7 @@ export class TicketsService {
   async listMine(
     payload: TicketsListMineDto,
   ): Promise<Record<string, unknown>> {
+    // Lista tickets donde el usuario es creador o responsable, con filtros opcionales.
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
 
@@ -204,6 +220,7 @@ export class TicketsService {
   }
 
   async listCatalogs(): Promise<Record<string, unknown>> {
+    // Expone catálogo jerárquico tipo -> incidentes activos para formularios de UI.
     const types = await this.incidentTypeRepository.find({
       where: { isActive: true },
       relations: { incidents: true },
@@ -246,6 +263,7 @@ export class TicketsService {
   async listAdmin(
     payload: TicketsListAdminDto,
   ): Promise<Record<string, unknown>> {
+    // Vista global para administración con filtros avanzados y orden por prioridad/fecha.
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
     this.ensureAdmin(actor);
@@ -425,6 +443,7 @@ export class TicketsService {
   async changeStatus(
     payload: TicketsChangeStatusDto,
   ): Promise<Record<string, unknown>> {
+    // Aplica transición de estado validada y registra comentario + historial.
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
 
@@ -523,6 +542,7 @@ export class TicketsService {
   }
 
   async close(payload: TicketsCloseDto): Promise<Record<string, unknown>> {
+    // Cierre explícito de ticket, sujeto a permisos y transición permitida.
     const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
     this.ensureUserIsActive(actor);
 
@@ -826,6 +846,7 @@ export class TicketsService {
     currentStatus: TicketStatus,
     newStatus: TicketStatus,
   ): boolean {
+    // Mapa de máquina de estados permitida para tickets.
     const allowedMap: Record<TicketStatus, TicketStatus[]> = {
       [TICKET_STATUS.OPEN]: [TICKET_STATUS.IN_PROGRESS],
       [TICKET_STATUS.IN_PROGRESS]: [
@@ -979,6 +1000,17 @@ export class TicketsService {
     };
 
     return map[status] ?? status;
+  }
+
+  private emitMailNotification(payload: {
+    to: string;
+    templateKey: string;
+    variables: Record<string, string>;
+  }): void {
+    // Dispatch fire-and-forget al microservicio de notificaciones (NATS event).
+    void firstValueFrom(
+      this.notificationsMailClient.emit('notifications.email.send', payload),
+    );
   }
 
   private success(

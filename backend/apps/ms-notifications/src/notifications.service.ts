@@ -109,6 +109,12 @@ export class NotificationsService {
         subject: `Nuevo ticket: ${variables.ticketNumber ?? ''}`,
         text: `Hola ${variables.username ?? ''},\n\nSe creo un nuevo ticket ${variables.ticketNumber ?? ''}.\nTitulo: ${variables.title ?? ''}\nCreado por: ${variables.creatorName ?? ''}\nPrioridad: ${variables.priority ?? ''}.`,
       },
+      'tickets.created-requester': {
+        file: 'tickets/created-requester.html',
+        title: 'Tu ticket fue creado',
+        subject: `Ticket creado: ${variables.ticketNumber ?? ''}`,
+        text: `Hola ${variables.username ?? ''},\n\nTu ticket ${variables.ticketNumber ?? ''} fue creado correctamente.\nTitulo: ${variables.title ?? ''}\nPrioridad: ${variables.priority ?? ''}.`,
+      },
     };
 
     const template = templateMap[templateKey];

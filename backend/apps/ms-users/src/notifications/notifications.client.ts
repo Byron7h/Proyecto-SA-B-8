@@ -32,6 +32,23 @@ type TicketClosedMail = {
   title: string;
 };
 
+type TicketCreatedAdminMail = {
+  to: string;
+  username: string;
+  ticketNumber: string;
+  title: string;
+  creatorName: string;
+  priority: string;
+};
+
+type TicketCreatedRequesterMail = {
+  to: string;
+  username: string;
+  ticketNumber: string;
+  title: string;
+  priority: string;
+};
+
 @Injectable()
 export class NotificationsClient {
   constructor(
@@ -142,6 +159,37 @@ export class NotificationsClient {
         username: payload.username,
         ticketNumber: payload.ticketNumber,
         title: payload.title,
+      },
+    });
+  }
+
+  async sendTicketCreatedAdminEmail(
+    payload: TicketCreatedAdminMail,
+  ): Promise<void> {
+    await this.sendMail({
+      to: payload.to,
+      templateKey: 'tickets.created-admin',
+      variables: {
+        username: payload.username,
+        ticketNumber: payload.ticketNumber,
+        title: payload.title,
+        creatorName: payload.creatorName,
+        priority: payload.priority,
+      },
+    });
+  }
+
+  async sendTicketCreatedRequesterEmail(
+    payload: TicketCreatedRequesterMail,
+  ): Promise<void> {
+    await this.sendMail({
+      to: payload.to,
+      templateKey: 'tickets.created-requester',
+      variables: {
+        username: payload.username,
+        ticketNumber: payload.ticketNumber,
+        title: payload.title,
+        priority: payload.priority,
       },
     });
   }
