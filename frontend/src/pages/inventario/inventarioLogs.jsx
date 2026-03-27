@@ -1,10 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
 import { inventarioApi } from '../../api/inventario';
+import { usersApi } from '../../api/users';
+import { useAuth } from '../../context/useAuth';
 import DataTable from '../../components/ui/DataTable';
 import Loading from '../../components/ui/Loading';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import '../../styles/pages.css';
+
+function resolveApiData(response) {
+  return response?.data?.data ?? response?.data ?? {};
+}
+
+function cleanDisplayName(value) {
+  if (!value) return '';
+  return String(value)
+    .replace(/\bN\/?A\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
 
 const ACCION_LABELS = {
   LOTE_TRASLADADO: 'Lote trasladado',
@@ -45,7 +59,9 @@ const ACCION_OPTIONS = [
 ];
 
 export default function InventarioLogs() {
+  const { user } = useAuth();
   const [logs, setLogs] = useState([]);
+  const [usuariosMap, setUsuariosMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -67,9 +83,54 @@ export default function InventarioLogs() {
     }
   }, []);
 
+  const cargarUsuarios = useCallback(async () => {
+    try {
+      const mapa = {};
+
+      // 1) Opciones de usuarios (rápido para combos)
+      const optionsResponse = await usersApi.listOptions();
+      const optionsData = resolveApiData(optionsResponse);
+      const opciones = Array.isArray(optionsData?.options) ? optionsData.options : [];
+
+      opciones.forEach((opt) => {
+        const id = Number(opt?.value);
+        if (Number.isNaN(id)) return;
+        const label = String(opt?.label || '').trim();
+        // El backend devuelve algo como: "ID:6 - username"
+        const rawNombre = label.includes(' - ') ? label.split(' - ').slice(1).join(' - ').trim() : label;
+        const nombre = cleanDisplayName(rawNombre);
+        mapa[id] = nombre || `Usuario ${id}`;
+      });
+
+      // 2) Fallback/complemento con listado de usuarios para cubrir casos faltantes
+      try {
+        const usersResponse = await usersApi.listUsers({ page: 1, limit: 100 });
+        const usersData = resolveApiData(usersResponse);
+        const users = Array.isArray(usersData?.users) ? usersData.users : [];
+
+        users.forEach((u) => {
+          const id = Number(u?.id);
+          if (Number.isNaN(id)) return;
+          const username = cleanDisplayName(u?.username);
+          mapa[id] = username || mapa[id] || `Usuario ${id}`;
+        });
+      } catch {
+        // Si falla listUsers, conservamos los nombres ya resueltos por listOptions
+      }
+
+      setUsuariosMap(mapa);
+    } catch {
+      setUsuariosMap({});
+    }
+  }, []);
+
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    cargarUsuarios();
+  }, [cargarUsuarios]);
 
   const aplicarFiltros = () => {
     const filtros = {};
@@ -135,7 +196,19 @@ export default function InventarioLogs() {
       render: (row) => row.estado_nuevo?.estado || '--',
     },
     { key: 'comentario', label: 'Comentario' },
-    { key: 'realizado_por', label: 'Usuario' },
+    {
+      key: 'realizado_por',
+      label: 'Usuario',
+      render: (row) => {
+        if (row.realizado_por === 0) return 'Sistema';
+        const currentUserId = Number(user?.id);
+        if (!Number.isNaN(currentUserId) && row.realizado_por === currentUserId) {
+          const currentUsername = cleanDisplayName(user?.username);
+          if (currentUsername) return currentUsername;
+        }
+        return usuariosMap[row.realizado_por] || row.realizado_por || '--';
+      },
+    },
   ];
 
   return (

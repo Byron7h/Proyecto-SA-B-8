@@ -305,15 +305,20 @@ export class UsersService {
   async listUserOptions(
     payload: UsersListUserOptionsDto = {},
   ): Promise<Record<string, unknown>> {
-    const roleName = payload.rol?.trim() || ROLE_NAME.OPERATOR_QC;
+    const roleName = payload.rol?.trim();
     const status = payload.estado ?? UserStatus.ACTIVE;
 
-    const users = await this.userRepository
+    const query = this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.userRoles', 'userRole')
       .leftJoin('userRole.role', 'role')
-      .where('role.name = :roleName', { roleName })
-      .andWhere('user.status = :status', { status })
+      .andWhere('user.status = :status', { status });
+
+    if (roleName) {
+      query.andWhere('role.name = :roleName', { roleName });
+    }
+
+    const users = await query
       .orderBy('user.firstName', 'ASC')
       .addOrderBy('user.lastName', 'ASC')
       .getMany();
