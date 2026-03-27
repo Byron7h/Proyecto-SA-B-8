@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-planning
+  namespace: pharmapp-prod
+  labels:
+    app: ms-planning
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-planning
+  template:
+    metadata:
+      labels:
+        app: ms-planning
+    spec:
+      containers:
+      - name: ms-planning
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-planning:DEPLOY_VERSION
+        imagePullPolicy: Always
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: app-config
+              key: DATABASE_URL_PLANNING
+        - name: TZ
+          value: "America/Guatemala"
+        envFrom:
+        - secretRef:
+            name: app-config
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi

@@ -77,7 +77,6 @@ Los guards de roles están definidos pero **comentados** (pendiente integración
 
 | Método  | Ruta                                 | Rol previsto            | Descripción                                 |
 |---------|--------------------------------------|-------------------------|---------------------------------------------|
-| `POST`  | `/inventario/trasladar`              | SUPERVISOR_INVENTARIO   | Ingreso manual de lote desde calidad        |
 | `GET`   | `/inventario/lotes`                  | SUPERVISOR_INVENTARIO   | Lotes en estado `Disponible`                |
 | `PATCH` | `/inventario/lotes/:id/trasladar`    | SUPERVISOR_INVENTARIO   | Disponible → Inventariado                   |
 | `GET`   | `/inventario/stock`                  | SUPERVISOR, OPERADOR    | Todo el inventario (Inventariado + Agotado) |
@@ -104,18 +103,7 @@ Los guards de roles están definidos pero **comentados** (pendiente integración
 
 ## DTOs principales
 
-### TrasladarInventarioDto (ingreso de lote)
-
-```typescript
-{
-  nombreProducto: string;    // nombre del producto
-  tipoProducto?: string;     // ej: "Tableta", "Jarabe"
-  cantidad: number;          // cantidad recibida
-  unidad?: string;           // ej: "unidad", "caja", "blister"
-  numeroLote: string;        // correlativo del lote (ej: "PCT-01-2026")
-  fechaVencimiento: string;  // formato ISO "2027-12-31"
-}
-```
+El ingreso de lotes desde calidad ahora es por evento NATS (`inventory.batches.receive`), no por endpoint manual.
 
 ### CreatePedidoDto (crear pedido de distribución)
 
@@ -200,7 +188,7 @@ NATS_URL=nats://localhost:4222
 ```bash
 cd backend/
 npm install
-npm run start:dev ms-inventory
+npm run start:dev:ms-inventory
 ```
 
 Al iniciar se debe ver:

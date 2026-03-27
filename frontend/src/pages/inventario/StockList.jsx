@@ -6,9 +6,14 @@ import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import Alert from '../../components/ui/Alert';
 import Modal from '../../components/ui/Modal';
+import { useAuth } from '../../context/useAuth';
+import { ROLE_NAME } from '../../constants/roles';
 import '../../styles/pages.css';
 
 export default function StockList() {
+  const { user } = useAuth();
+  const isSupervisorInventory = user?.rol === ROLE_NAME.SUPERVISOR_INVENTORY;
+
   const [productos, setProductos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -92,7 +97,7 @@ export default function StockList() {
       label: 'Acciones',
       width: '160px',
       render: (row) =>
-        row.cantidad <= 100 ? (
+        isSupervisorInventory && row.cantidad <= 100 ? (
           row.notificado ? (
             <Button size="sm" variant="secondary" disabled>
               Notificado

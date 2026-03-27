@@ -13,6 +13,7 @@ Base de datos propia en Neon (PostgreSQL).
 | Auth | Usuarios del sistema | Login, validación de token, verificación de correo, contraseña inicial y recuperación de contraseña |
 | Users | Administrador / Cliente / Usuario autenticado | Registro de empleados y clientes, perfil, listado, desactivación/reactivación |
 | Roles | Administrador | Catálogo de roles del sistema |
+| Tickets | Cliente / Service Desk / Administrador | Creación, asignación, comentarios, cambios de estado, cierre, historial y catálogos de incidencias |
 | Logs | Administrador | Historial de actividad y trazabilidad por acción/usuario/fecha |
 
 ---
@@ -47,6 +48,13 @@ apps/ms-users/
 		│   ├── logs.controller.ts
 		│   ├── logs.service.ts
 		│   └── logs.module.ts
+		├── tickets/
+		│   ├── constants/
+		│   ├── dto/
+		│   ├── entities/
+		│   ├── tickets.controller.ts
+		│   ├── tickets.service.ts
+		│   └── tickets.module.ts
 		├── notifications/
 		│   ├── notifications.client.ts
 		│   └── notifications.module.ts
@@ -243,6 +251,7 @@ Reglas de negocio clave:
 ```typescript
 {
 	action?: string;
+	domain?: string;      // ejemplo: 'TICKETS'
 	fechaInicio?: string; // ISO o YYYY-MM-DD
 	fechaFin?: string;    // ISO o YYYY-MM-DD
 	userId?: number;
@@ -250,6 +259,56 @@ Reglas de negocio clave:
 	limit?: number;       // default 20, max 100
 }
 ```
+
+---
+
+### Tickets
+
+| Pattern | Tipo | Payload | Respuesta |
+|---------|------|---------|-----------|
+| `tickets.catalogs` | MessagePattern | - | catálogo de tipos/incidentes activos |
+| `tickets.create` | MessagePattern | `TicketsCreateDto` | ticket creado |
+| `tickets.list.mine` | MessagePattern | `TicketsListMineDto` | listado paginado propio |
+| `tickets.list.admin` | MessagePattern | `TicketsListAdminDto` | listado paginado global (ADMIN) |
+| `tickets.get.one` | MessagePattern | `TicketsGetOneDto` | detalle de ticket |
+| `tickets.assign` | MessagePattern | `TicketsAssignDto` | ticket asignado |
+| `tickets.change.status` | MessagePattern | `TicketsChangeStatusDto` | ticket actualizado |
+| `tickets.close` | MessagePattern | `TicketsCloseDto` | ticket cerrado |
+| `tickets.add.comment` | MessagePattern | `TicketsAddCommentDto` | comentario creado |
+| `tickets.list.comments` | MessagePattern | `TicketsListCommentsDto` | comentarios por ticket |
+| `tickets.list.history` | MessagePattern | `TicketsListHistoryDto` | historial por ticket |
+
+**TicketsCreateDto**
+```typescript
+{
+	title: string;
+	description: string;
+	type: string;
+	incident: string;
+	currentUser: { id: number; rol: string };
+	requestMeta?: { ipAddress?: string; userAgent?: string };
+}
+```
+
+**TicketsChangeStatusDto**
+```typescript
+{
+	ticketId: number;
+	newStatus: 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
+	comment: string;
+	currentUser: { id: number; rol: string };
+	requestMeta?: { ipAddress?: string; userAgent?: string };
+}
+```
+
+Reglas de negocio clave:
+- `ADMIN` y `SERVICE_DESK` no pueden crear tickets; los crea el cliente interno/externo autorizado.
+- Al crear ticket: estado inicial `OPEN`, número `TKT-XXXXXX-YYYY`, prioridad derivada del incidente.
+- Asignación solo por `ADMIN` y únicamente a usuarios con rol `SERVICE_DESK`; al asignar pasa a `IN_PROGRESS`.
+- Transiciones permitidas: `OPEN -> IN_PROGRESS`, `IN_PROGRESS -> RESOLVED | CLOSED`, `RESOLVED -> CLOSED`.
+- Un ticket `CLOSED` no acepta nuevos comentarios ni cambios de estado.
+- Acceso de lectura: creador, responsable asignado o `ADMIN`.
+- Se registran eventos en historial y auditoría (`activity_logs`) para operaciones de tickets.
 
 ---
 
@@ -266,6 +325,11 @@ Templates usados por `ms-users`:
 - `auth.password-setup`
 - `auth.password-recovery`
 - `auth.password-changed`
+- `tickets.assigned`
+- `tickets.status-changed`
+- `tickets.closed`
+- `tickets.created-admin`
+- `tickets.created-requester`
 
 
 ---
@@ -283,6 +347,11 @@ Tablas principales:
 - `user_roles`
 - `verification_tokens`
 - `activity_logs`
+- `ticket_incident_types`
+- `ticket_incidents`
+- `tickets`
+- `ticket_comments`
+- `ticket_history`
 
 Roles sugeridos en `users.sql`:
 - `ADMIN`
@@ -294,6 +363,7 @@ Roles sugeridos en `users.sql`:
 - `ASSISTANT_PLANNING`
 - `SUPERVISOR_INVENTORY`
 - `OPERATOR_INVENTORY`
+- `SERVICE_DESK`
 - `CLIENT`
 
 ![Erd](../../../docs/imgs/pharm_users_db.png)
@@ -380,6 +450,7 @@ VALUES
   ('ASSISTANT_PLANNING', 'Asistente de Planificación', 'Planificación'),
   ('SUPERVISOR_INVENTORY', 'Supervisor de Inventario', 'Inventario'),
   ('OPERATOR_INVENTORY', 'Operador de Inventario', 'Inventario'),
+	('SERVICE_DESK', 'Mesa de servicio de tickets', 'Soporte'),
   ('CLIENT', 'Cliente Externo', 'E-commerce')
 ON CONFLICT (name) DO UPDATE
 SET

@@ -69,31 +69,35 @@ NODE_ENV=development
 
 ## Como correr el proyecto
 
+### 1. Levantar NATS
 
-| Puerto | Uso                                          |
-|--------|----------------------------------------------|
-| 4222   | Clientes: conexion de microservicios         |
-| 8222   | Monitor web: http://localhost:8222           |
+```bash
+docker run -d --name nats-server -p 4222:4222 -p 8222:8222 nats
+```
 
+| Puerto | Uso                                  |
+|--------|--------------------------------------|
+| 4222   | Clientes: conexion de microservicios |
+| 8222   | Monitor web: http://localhost:8222   |
 
-### 3. Instalar dependencias
+### 2. Instalar dependencias
 
 ```bash
 cd backend/
 npm install
 ```
 
-### 5. Correr el microservicio
+### 3. Correr el microservicio
 
 ```bash
 # Desarrollo con hot-reload
-npm run start:dev:quality
+npm run start:dev:ms-quality
 
 # Build
 npm run build ms-quality
 ```
 
-### 6. Verificar que inicio correctamente
+### 4. Verificar que inicio correctamente
 
 En consola debe verse un mensaje equivalente a:
 

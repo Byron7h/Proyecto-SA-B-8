@@ -127,6 +127,16 @@ export class UsersListUsersDto {
   limit?: number;
 }
 
+export class UsersListOptionsDto {
+  @IsOptional()
+  @IsString()
+  rol?: string;
+
+  @IsOptional()
+  @IsString()
+  estado?: string;
+}
+
 export class UsersDeactivateUserRequestDto {
   @IsString()
   @IsNotEmpty()
@@ -138,6 +148,10 @@ export class LogsListLogsDto {
   @IsOptional()
   @IsString()
   action?: string;
+
+  @IsOptional()
+  @IsString()
+  domain?: string;
 
   @IsOptional()
   @IsDateString()

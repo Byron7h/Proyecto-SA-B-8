@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import Login from '../pages/users/Login';
 import Register from '../pages/users/Register';
@@ -10,19 +10,22 @@ import ResendVerification from '../pages/users/ResendVerification';
 import ResendPasswordSetup from '../pages/users/ResendPasswordSetup';
 import ClientProfile from '../pages/users/ClientProfile';
 import Dashboard from '../pages/dashboard/DashboardRouter';
+import PublicStartPage from '../pages/public/PublicStartPage';
+import EcommerceCatalog from '../pages/ecommerce/EcommerceCatalog';
+import EcommerceCart from '../pages/ecommerce/EcommerceCart';
 import PlanningList from '../pages/planning/PlanningList';
-import PlanningCreate from '../pages/planning/PlanningCreate';
+import PlanningCreate from '../pages/planning/planningCreate';
 import PlanningEdit from '../pages/planning/PlanningEdit';
 import PlanningExpired from '../pages/planning/PlanningExpired';
 import PlanningProduction from '../pages/planning/PlanningProduction';
 import PlanningLogs from '../pages/planning/PlanningLogs';
 import StockLotes from '../pages/inventario/StockLotes';
 import StockList from '../pages/inventario/StockList';
-import StockBajo from '../pages/inventario/StockBajo';
+import StockBajo from '../pages/inventario/stockBajo';
 import PedidosList from '../pages/inventario/PedidosList';
 import PedidoCreate from '../pages/inventario/PedidoCreate';
 import PedidoDetalle from '../pages/inventario/PedidoDetalle';
-import InventarioLogs from '../pages/inventario/InventarioLogs';
+import InventarioLogs from '../pages/inventario/inventarioLogs';
 import ProductionFormulas from '../pages/production/ProductionFormulas';
 import ProductionLotes from '../pages/production/ProductionLotes';
 import ProductionOrdenes from '../pages/production/ProductionOrdenes';
@@ -31,19 +34,58 @@ import QualitySampling from '../pages/quality/QualitySampling';
 import QualityLogs from '../pages/quality/QualityLogs';
 import AdminUsers from '../pages/admin/AdminUsers';
 import AdminLogs from '../pages/admin/AdminLogs';
+import TicketsCreatePage from '../pages/tickets/TicketsCreatePage';
+import TicketsManagePage from '../pages/tickets/TicketsManagePage';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
+import { useAuth } from '../context/useAuth';
 import {
   ADMIN_ROLES,
   INVENTORY_ROLES,
+  SUPERVISOR_INVENTORY_ROLES,
+  OPERATOR_INVENTORY_ROLES,
   PLANNING_ROLES,
+  CHIEF_PLANNING_ROLES,
+  ASSISTANT_PLANNING_ROLES,
   PRODUCTION_ROLES,
+  SUPERVISOR_PRODUCTION_ROLES,
+  QUALITY_OPERATOR_ROLES,
   QUALITY_ROLES,
+  QUALITY_SUPERVISOR_ROLES,
+  ROLE_NAME,
+  TICKET_CREATE_ROLES,
+  CLIENT_ROLES,
 } from '../constants/roles';
 
+function QualityLanding() {
+  const { user } = useAuth();
+  const currentRole =
+    typeof user?.rol === 'string' ? user.rol : user?.rol?.name;
+
+  if (currentRole === ROLE_NAME.OPERATOR_QC) {
+    return <Navigate to="/calidad/analisis" replace />;
+  }
+
+  if (
+    currentRole === ROLE_NAME.ADMIN ||
+    currentRole === ROLE_NAME.SUPERVISOR_QC
+  ) {
+    return <Navigate to="/calidad/supervision" replace />;
+  }
+
+  return <Navigate to="/dashboard" replace />;
+}
+
 export default function AppRoutes() {
+  const { isAuthenticated } = useAuth();
+
   return (
     <Routes>
+      <Route
+        path="/"
+        element={<PublicStartPage />}
+      />
+
       <Route
         path="/login"
         element={(
@@ -60,6 +102,11 @@ export default function AppRoutes() {
             <Register />
           </PublicRoute>
         )}
+      />
+
+      <Route
+        path="/catalogo"
+        element={isAuthenticated ? <Navigate to="/ecommerce/catalogo" replace /> : <EcommerceCatalog />}
       />
 
       <Route
@@ -123,8 +170,18 @@ export default function AppRoutes() {
           </ProtectedRoute>
         )}
       >
-        <Route path="/" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/perfil" element={<ClientProfile />} />
+        <Route path="/tickets" element={<Navigate to="/tickets/gestionar" replace />} />
+        <Route
+          path="/tickets/crear"
+          element={(
+            <ProtectedRoute allowedRoles={TICKET_CREATE_ROLES}>
+              <TicketsCreatePage />
+            </ProtectedRoute>
+          )}
+        />
+        <Route path="/tickets/gestionar" element={<TicketsManagePage />} />
         <Route
           path="/admin/usuarios"
           element={(
@@ -144,7 +201,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion"
           element={(
-            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+            <ProtectedRoute allowedRoles={CHIEF_PLANNING_ROLES}>
               <PlanningList />
             </ProtectedRoute>
           )}
@@ -152,7 +209,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/nueva"
           element={(
-            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+            <ProtectedRoute allowedRoles={CHIEF_PLANNING_ROLES}>
               <PlanningCreate />
             </ProtectedRoute>
           )}
@@ -168,7 +225,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/caducadas"
           element={(
-            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+            <ProtectedRoute allowedRoles={ASSISTANT_PLANNING_ROLES}>
               <PlanningExpired />
             </ProtectedRoute>
           )}
@@ -176,7 +233,7 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/logs"
           element={(
-            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <PlanningLogs />
             </ProtectedRoute>
           )}
@@ -184,15 +241,28 @@ export default function AppRoutes() {
         <Route
           path="/planificacion/:id/editar"
           element={(
-            <ProtectedRoute allowedRoles={PLANNING_ROLES}>
+            <ProtectedRoute allowedRoles={CHIEF_PLANNING_ROLES}>
               <PlanningEdit />
             </ProtectedRoute>
           )}
         />
         <Route
+          path="/ecommerce/catalogo"
+          element={<EcommerceCatalog />}
+        />
+        <Route
+          path="/ecommerce/carrito"
+          element={(
+            <ProtectedRoute allowedRoles={CLIENT_ROLES}>
+              <EcommerceCart />
+            </ProtectedRoute>
+          )}
+        />
+
+        <Route
           path="/inventario/lotes"
           element={(
-            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+            <ProtectedRoute allowedRoles={SUPERVISOR_INVENTORY_ROLES}>
               <StockLotes />
             </ProtectedRoute>
           )}
@@ -216,7 +286,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos"
           element={(
-            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+            <ProtectedRoute allowedRoles={OPERATOR_INVENTORY_ROLES}>
               <PedidosList />
             </ProtectedRoute>
           )}
@@ -224,7 +294,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos/nuevo"
           element={(
-            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+            <ProtectedRoute allowedRoles={OPERATOR_INVENTORY_ROLES}>
               <PedidoCreate />
             </ProtectedRoute>
           )}
@@ -232,7 +302,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/pedidos/:id"
           element={(
-            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+            <ProtectedRoute allowedRoles={OPERATOR_INVENTORY_ROLES}>
               <PedidoDetalle />
             </ProtectedRoute>
           )}
@@ -240,7 +310,7 @@ export default function AppRoutes() {
         <Route
           path="/inventario/logs"
           element={(
-            <ProtectedRoute allowedRoles={INVENTORY_ROLES}>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <InventarioLogs />
             </ProtectedRoute>
           )}
@@ -248,7 +318,7 @@ export default function AppRoutes() {
         <Route
           path="/produccion/formulas"
           element={(
-            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+            <ProtectedRoute allowedRoles={SUPERVISOR_PRODUCTION_ROLES}>
               <ProductionFormulas />
             </ProtectedRoute>
           )}
@@ -264,7 +334,7 @@ export default function AppRoutes() {
         <Route
           path="/produccion/ordenes"
           element={(
-            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+            <ProtectedRoute allowedRoles={SUPERVISOR_PRODUCTION_ROLES}>
               <ProductionOrdenes />
             </ProtectedRoute>
           )}
@@ -272,7 +342,7 @@ export default function AppRoutes() {
         <Route
           path="/produccion/logs"
           element={(
-            <ProtectedRoute allowedRoles={PRODUCTION_ROLES}>
+            <ProtectedRoute allowedRoles={ADMIN_ROLES}>
               <ProductionLogs />
             </ProtectedRoute>
           )}
@@ -281,7 +351,7 @@ export default function AppRoutes() {
           path="/calidad"
           element={(
             <ProtectedRoute allowedRoles={QUALITY_ROLES}>
-              <QualitySampling />
+              <QualityLanding />
             </ProtectedRoute>
           )}
         />
@@ -289,7 +359,23 @@ export default function AppRoutes() {
           path="/calidad/muestreo"
           element={(
             <ProtectedRoute allowedRoles={QUALITY_ROLES}>
-              <QualitySampling />
+              <QualityLanding />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/supervision"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_SUPERVISOR_ROLES}>
+              <QualitySampling viewMode="supervisor" />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/calidad/analisis"
+          element={(
+            <ProtectedRoute allowedRoles={QUALITY_OPERATOR_ROLES}>
+              <QualitySampling viewMode="operator" />
             </ProtectedRoute>
           )}
         />

@@ -36,7 +36,10 @@ export class TrasladarInventarioDto {
   numeroLote: string;
 
   @IsNotEmpty({ message: 'La fecha de vencimiento es obligatoria' })
-  @IsDateString({}, { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de vencimiento debe ser una fecha válida (ISO 8601)' },
+  )
   fechaVencimiento: string;
 }
 
@@ -113,4 +116,41 @@ export class InventoryLogsQueryDto {
   @IsOptional()
   @IsString()
   accion?: string;
+}
+
+export class AddCarritoItemGatewayDto {
+  @IsNumber({}, { message: 'inventarioId debe ser numérico' })
+  @Min(1)
+  @Type(() => Number)
+  inventarioId: number;
+
+  @IsNumber({}, { message: 'cantidad debe ser numérica' })
+  @Min(1)
+  @Type(() => Number)
+  cantidad: number;
+}
+
+export class UpdateCarritoItemGatewayDto {
+  @IsNumber({}, { message: 'cantidad debe ser numérica' })
+  @Min(1)
+  @Type(() => Number)
+  cantidad: number;
+}
+
+export class CheckoutCarritoGatewayDto {
+  @IsNotEmpty({ message: 'El nombre del cliente es obligatorio' })
+  @IsString()
+  nombre_cliente: string;
+
+  @IsNotEmpty({ message: 'El NIT del cliente es obligatorio' })
+  @IsString()
+  nit_cliente: string;
+
+  @IsNotEmpty({ message: 'La dirección de entrega es obligatoria' })
+  @IsString()
+  direccion_entrega: string;
+
+  @IsOptional()
+  @IsString()
+  comentario?: string;
 }

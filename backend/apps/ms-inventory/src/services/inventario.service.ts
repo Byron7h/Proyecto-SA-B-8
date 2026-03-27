@@ -1,10 +1,16 @@
-import { Injectable, Inject, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ClientProxy } from '@nestjs/microservices';
-import { Repository, Not, In } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { firstValueFrom } from 'rxjs';
 import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
+import { TipoProducto } from '../domain/entitites/tipoProducto.entity';
 import { LogsService } from './logs.service';
 
 @Injectable()
@@ -16,11 +22,64 @@ export class InventarioService {
     @InjectRepository(EstadoInventario)
     private readonly estadoRepo: Repository<EstadoInventario>,
 
+    @InjectRepository(TipoProducto)
+    private readonly tipoProductoRepo: Repository<TipoProducto>,
+
     private readonly logsService: LogsService,
 
     @Inject('NOTIFICATIONS_SERVICE')
     private readonly notificationsClient: ClientProxy,
   ) {}
+
+  private normalizarTipoProducto(tipoProducto?: string): string {
+    if (!tipoProducto) {
+      return 'OTRO';
+    }
+
+    const normalizado = tipoProducto
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_')
+      .toUpperCase();
+
+    const aliasTipos: Record<string, string> = {
+      TABLETAS: 'TABLETA',
+      CAPSULAS: 'CAPSULA',
+      CREMAS: 'CREMA',
+      JARABES: 'JARABE',
+      INYECTABLES: 'INYECTABLE',
+      SOLUCIONES: 'SOLUCION',
+      GELES: 'GEL',
+      ANALGESICO: 'TABLETA',
+      ANTIBIOTICO: 'CAPSULA',
+      VITAMINA: 'TABLETA',
+      DERMATOLOGICO: 'CREMA',
+      HIGIENE: 'OTRO',
+    };
+
+    const tipoComun = aliasTipos[normalizado] ?? normalizado;
+
+    return tipoComun || 'OTRO';
+  }
+
+  private async resolverTipoProducto(
+    tipoProducto?: string,
+  ): Promise<TipoProducto | null> {
+    const codigo = this.normalizarTipoProducto(tipoProducto);
+
+    let tipo = await this.tipoProductoRepo.findOne({
+      where: { codigo, activo: true },
+    });
+
+    if (!tipo) {
+      tipo = await this.tipoProductoRepo.findOne({
+        where: { codigo: 'OTRO', activo: true },
+      });
+    }
+
+    return tipo;
+  }
 
   // Recibe datos del lote liberado — conectará con ms-calidad (via NATS)
   // Crea el lote con estado "Disponible" (stock por lote, aún NO inventariado)
@@ -45,8 +104,15 @@ export class InventarioService {
       where: { numero_lote: datosLote.numeroLote },
     });
 
+    const tipoProducto = await this.resolverTipoProducto(
+      datosLote.tipoProducto,
+    );
+    const tipoProductoNormalizado = tipoProducto?.codigo ?? 'OTRO';
+
     if (inventarioExistente) {
       inventarioExistente.cantidad += datosLote.cantidad;
+      inventarioExistente.tipo_producto = tipoProductoNormalizado;
+      inventarioExistente.tipo_producto_ref = tipoProducto;
       const actualizado = await this.inventarioRepo.save(inventarioExistente);
 
       await this.logsService.registrar({
@@ -63,11 +129,12 @@ export class InventarioService {
 
     const nuevoInventario = this.inventarioRepo.create({
       nombre_producto: datosLote.nombreProducto,
-      tipo_producto: datosLote.tipoProducto,
+      tipo_producto: tipoProductoNormalizado,
       cantidad: datosLote.cantidad,
       unidad: datosLote.unidad,
       numero_lote: datosLote.numeroLote,
       fecha_vencimiento: new Date(datosLote.fechaVencimiento),
+      tipo_producto_ref: tipoProducto,
       estado: estadoDisponible,
       creado_por: datosLote.usuarioId,
     });
@@ -131,7 +198,9 @@ export class InventarioService {
     });
 
     if (!estadoInventariado) {
-      throw new NotFoundException('Estado "Inventariado" no encontrado en la BD');
+      throw new NotFoundException(
+        'Estado "Inventariado" no encontrado en la BD',
+      );
     }
 
     const estadoAnteriorObj = lote.estado;
@@ -185,7 +254,9 @@ export class InventarioService {
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     if (inventario.cantidad > 100) {
@@ -230,33 +301,47 @@ export class InventarioService {
       comentario: `Notificación de bajo stock enviada${to ? ` a ${to}` : ''}. Stock actual: ${inventario.cantidad}`,
     });
 
-    return { mensaje: `Notificación enviada para producto ${inventario.nombre_producto}` };
+    return {
+      mensaje: `Notificación enviada para producto ${inventario.nombre_producto}`,
+    };
   }
 
-  async verificarStock(inventarioId: number, cantidadRequerida: number): Promise<boolean> {
+  async verificarStock(
+    inventarioId: number,
+    cantidadRequerida: number,
+  ): Promise<boolean> {
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     return inventario.cantidad >= cantidadRequerida;
   }
 
-  async descontarStock(inventarioId: number, cantidad: number): Promise<Inventario> {
+  async descontarStock(
+    inventarioId: number,
+    cantidad: number,
+  ): Promise<Inventario> {
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
       relations: ['estado'],
     });
 
     if (!inventario) {
-      throw new NotFoundException(`Inventario con id ${inventarioId} no encontrado`);
+      throw new NotFoundException(
+        `Inventario con id ${inventarioId} no encontrado`,
+      );
     }
 
     if (inventario.cantidad < cantidad) {
-      throw new BadRequestException('Stock insuficiente para realizar el pedido');
+      throw new BadRequestException(
+        'Stock insuficiente para realizar el pedido',
+      );
     }
 
     inventario.cantidad -= cantidad;
@@ -270,6 +355,15 @@ export class InventarioService {
       }
     }
 
-    return this.inventarioRepo.save(inventario);
+    const actualizado = await this.inventarioRepo.save(inventario);
+
+    this.notificationsClient.emit('inventory.stock.updated', {
+      inventarioId: actualizado.id,
+      numeroLote: actualizado.numero_lote,
+      cantidadActual: actualizado.cantidad,
+      estado: actualizado.estado?.estado,
+    });
+
+    return actualizado;
   }
 }

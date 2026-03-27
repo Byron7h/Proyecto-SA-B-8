@@ -101,21 +101,6 @@ Los guards de roles están definidos pero **comentados** (pendiente integración
 }
 ```
 
-### UpdatePlanificacionDto (guardar modificación)
-
-Todos los campos son **opcionales**: `descripcion?`, `producto?`, `cantidad?`, `fecha_vencimiento?`.
-
-### PlanningLogsQueryDto (filtrar logs)
-
-```typescript
-{
-  usuario?: number;       // ID del usuario
-  fechaInicio?: string;   // ISO date
-  fechaFin?: string;      // ISO date
-  accion?: string;        // ej: "CREAR", "ENVIAR_PRODUCCION"
-}
-```
-
 ---
 
 ## Evento emitido
@@ -149,7 +134,7 @@ NATS_URL=nats://localhost:4222
 ```bash
 cd backend/
 npm install
-npm run start:dev ms-planning
+npm run start:dev:ms-planning
 ```
 
 Al iniciar se debe ver:

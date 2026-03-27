@@ -1,0 +1,25 @@
+version: "1.0"
+linter: jetbrains/qodana-js:latest
+bootstrap: |
+  cd backend && npm ci
+exclude:
+- name: All
+  paths:
+  - node_modules
+  - dist
+  - .qodana
+  - .idea
+  - qodana.sarif.json
+  - backend/apps/*/.spec.ts
+  - backend/apps/*/.spec.tsx
+  - backend/apps/*/.test.ts
+  - backend/apps/*/.test.tsx
+  - backend/apps/api-gateway
+  - backend/apps/ms-notifications
+  - backend/apps/ms-planning
+  - backend/apps/ms-quality
+  - frontend
+- name: Eslint
+- name: MaliciousLibrariesLocal
+
+##failThreshold: 100

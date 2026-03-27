@@ -3,9 +3,17 @@ import { useAuth } from '../../context/useAuth';
 import {
   ADMIN_ROLES,
   INVENTORY_ROLES,
+  SUPERVISOR_INVENTORY_ROLES,
+  OPERATOR_INVENTORY_ROLES,
   PLANNING_ROLES,
+  CHIEF_PLANNING_ROLES,
+  ASSISTANT_PLANNING_ROLES,
   PRODUCTION_ROLES,
-  QUALITY_ROLES,
+  SUPERVISOR_PRODUCTION_ROLES,
+  QUALITY_OPERATOR_ROLES,
+  QUALITY_SUPERVISOR_ROLES,
+  CLIENT_ROLES,
+  TICKET_CREATE_ROLES,
 } from '../../constants/roles';
 import './Sidebar.css';
 
@@ -13,8 +21,15 @@ const navigation = [
   {
     section: 'General',
     items: [
-      { to: '/', label: 'Inicio', icon: 'home' },
+      { to: '/dashboard', label: 'Inicio', icon: 'home' },
       { to: '/perfil', label: 'Mi perfil', icon: 'user' },
+    ],
+  },
+  {
+    section: 'Tickets',
+    items: [
+      { to: '/tickets/crear', label: 'Crear ticket', icon: 'plus', allowedRoles: TICKET_CREATE_ROLES },
+      { to: '/tickets/gestionar', label: 'Gestionar tickets', icon: 'alertTriangle' },
     ],
   },
   {
@@ -27,36 +42,54 @@ const navigation = [
   {
     section: 'Planificacion',
     items: [
-      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: PLANNING_ROLES },
+      { to: '/planificacion', label: 'Ordenes activas', icon: 'clipboard', allowedRoles: CHIEF_PLANNING_ROLES },
+      { to: '/planificacion/nueva', label: 'Nueva orden', icon: 'plus', allowedRoles: CHIEF_PLANNING_ROLES },
       { to: '/planificacion/en-produccion', label: 'En produccion', icon: 'factory', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: PLANNING_ROLES },
-      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: PLANNING_ROLES },
+      { to: '/planificacion/caducadas', label: 'Caducadas', icon: 'clock', allowedRoles: ASSISTANT_PLANNING_ROLES },
+      { to: '/planificacion/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {
     section: 'Inventario',
     items: [
-      { to: '/inventario/lotes', label: 'Stock por lote', icon: 'box', allowedRoles: INVENTORY_ROLES },
+      { to: '/inventario/lotes', label: 'Stock por lote', icon: 'box', allowedRoles: SUPERVISOR_INVENTORY_ROLES },
       { to: '/inventario/stock', label: 'Inventario general', icon: 'box', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus', allowedRoles: INVENTORY_ROLES },
-      { to: '/inventario/logs', label: 'Historial', icon: 'list', allowedRoles: INVENTORY_ROLES },
+      { to: '/inventario/pedidos', label: 'Pedidos', icon: 'truck', allowedRoles: OPERATOR_INVENTORY_ROLES },
+      { to: '/inventario/pedidos/nuevo', label: 'Nuevo pedido', icon: 'plus', allowedRoles: OPERATOR_INVENTORY_ROLES },
+      { to: '/inventario/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
   {
     section: 'Produccion',
     items: [
-      { to: '/produccion/formulas', label: 'Formulas', icon: 'clipboard', allowedRoles: PRODUCTION_ROLES },
+      { to: '/produccion/formulas', label: 'Formulas', icon: 'clipboard', allowedRoles: SUPERVISOR_PRODUCTION_ROLES },
       { to: '/produccion/lotes', label: 'Lotes', icon: 'box', allowedRoles: PRODUCTION_ROLES },
-      { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory', allowedRoles: PRODUCTION_ROLES },
-      { to: '/produccion/logs', label: 'Historial', icon: 'list', allowedRoles: PRODUCTION_ROLES },
+      { to: '/produccion/ordenes', label: 'Ordenes', icon: 'factory', allowedRoles: SUPERVISOR_PRODUCTION_ROLES },
+      { to: '/produccion/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
+    ],
+  },
+  {
+    section: 'E-commerce',
+    items: [
+      { to: '/ecommerce/catalogo', label: 'Catalogo', icon: 'box', allowedRoles: CLIENT_ROLES },
+      { to: '/ecommerce/carrito', label: 'Shopping cart', icon: 'cart', allowedRoles: CLIENT_ROLES },
     ],
   },
   {
     section: 'Calidad',
     items: [
-      { to: '/calidad/muestreo', label: 'Muestreo', icon: 'shield', allowedRoles: QUALITY_ROLES },
+      {
+        to: '/calidad/supervision',
+        label: 'Muestreo (Supervisión)',
+        icon: 'shield',
+        allowedRoles: QUALITY_SUPERVISOR_ROLES,
+      },
+      {
+        to: '/calidad/analisis',
+        label: 'Muestreo (Análisis)',
+        icon: 'shield',
+        allowedRoles: QUALITY_OPERATOR_ROLES,
+      },
       { to: '/calidad/logs', label: 'Historial', icon: 'list', allowedRoles: ADMIN_ROLES },
     ],
   },
@@ -135,6 +168,13 @@ const icons = {
       <circle cx="18.5" cy="18.5" r="2.5" />
     </svg>
   ),
+  cart: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="20" r="1" />
+      <circle cx="20" cy="20" r="1" />
+      <path d="M1 1h4l2.68 11.39a2 2 0 001.95 1.61h8.72a2 2 0 001.95-1.61L23 6H6" />
+    </svg>
+  ),
 };
 
 export default function Sidebar() {
@@ -171,7 +211,7 @@ export default function Sidebar() {
               <NavLink
                 key={item.to}
                 to={item.disabled ? '#' : item.to}
-                end={item.to === '/'}
+                end={item.to === '/dashboard'}
                 className={({ isActive }) =>
                   `sidebar-link${isActive && !item.disabled ? ' active' : ''}${item.disabled ? ' disabled' : ''}`
                 }

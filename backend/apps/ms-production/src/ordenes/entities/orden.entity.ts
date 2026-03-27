@@ -40,6 +40,9 @@ export class OrdenProduccion {
   @Column({ length: 150 })
   productoAProducir: string;
 
+  @Column({ type: 'int', default: 1 })
+  cantidad: number;
+
   @CreateDateColumn()
   fechaCreacion: Date;
 
@@ -55,9 +58,9 @@ export class OrdenProduccion {
   estado: string;
 
   // Se llena al finalizar la orden
-  @Column({ nullable: true })
-  noLote: string;
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  noLote: string | null;
 
   @Column({ type: 'text', nullable: true })
-  comentarioFinalizacion: string;
+  comentarioFinalizacion: string | null;
 }

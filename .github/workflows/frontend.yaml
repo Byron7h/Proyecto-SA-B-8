@@ -1,0 +1,196 @@
+name: Pipeline CI - Frontend PHARM USAC
+
+on:
+  push:
+    branches:
+    - develop
+    - 'feature/**'
+    - 'release/**'
+  pull_request:
+    branches:
+    - develop
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  ## Build del frontend
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Instalar Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Instalar dependencias
+      run: npm install
+
+    - name: Build del frontend
+      run: npm run build
+
+  ## Tests unitarios del frontend
+  unit-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Instalar Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Instalar dependencias
+      run: npm install
+
+    - name: Correr tests unitarios
+      run: npm test
+
+  ## Docker - solo en develop
+  docker:
+    needs: unit-tests
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar Docker para GAR
+      run: |
+        gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
+
+    - name: Construir imagen Docker
+      run: |
+        docker build \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:latest \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:${{ github.sha }} \
+          ./frontend
+
+    - name: Subir imagen a GAR
+      run: |
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:latest
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:${{ github.sha }}
+
+  ## Docker release - solo en release
+  docker-release:
+    needs: unit-tests
+    if: startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Obtener version
+      id: version
+      run: |
+        VERSION=${GITHUB_REF#refs/heads/release/}
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar Docker para GAR
+      run: |
+        gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
+
+    - name: Construir imagen versionada
+      run: |
+        docker build \
+          -t ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:v${{ steps.version.outputs.VERSION }} \
+          ./frontend
+
+    - name: Subir imagen versionada a GAR
+      run: |
+        docker push ${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:v${{ steps.version.outputs.VERSION }}
+
+  ## Job para desplegar frontend en DEV
+  deploy-dev:
+    needs: docker
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar gcloud
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Configurar kubectl
+      run: |
+        gcloud container clusters get-credentials pharm-g8-cluster \
+          --zone us-central1-a \
+          --project ${{ secrets.GCP_PROJECT_ID }}
+
+    - name: Actualizar frontend en DEV
+      run: |
+        kubectl rollout restart deployment/frontend -n pharmapp-dev
+
+    - name: Verificar despliegue DEV
+      run: |
+        kubectl rollout status deployment/frontend -n pharmapp-dev --timeout=120s
+
+  ## Job para desplegar frontend en PROD
+  deploy-prod:
+    needs: [ build, unit-tests ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Clonar repositorio
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Autenticar en GCP
+      uses: google-github-actions/auth@v2
+      with:
+        credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+    - name: Configurar gcloud
+      uses: google-github-actions/setup-gcloud@v2
+      with:
+        install_components: gke-gcloud-auth-plugin
+
+    - name: Configurar kubectl
+      run: |
+        gcloud container clusters get-credentials pharm-g8-cluster \
+          --zone us-central1-a \
+          --project ${{ secrets.GCP_PROJECT_ID }}
+
+    - name: Obtener version del ultimo release
+      id: version
+      run: |
+        VERSION=$(git describe --tags --abbrev=0)
+        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+    - name: Desplegar frontend en PROD
+      run: |
+        kubectl set image deployment/frontend frontend=us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/pharm-g8/frontend:${{ steps.version.outputs.VERSION }} -n pharmapp-prod
+
+    - name: Verificar rolling update PROD
+      run: |
+        kubectl rollout status deployment/frontend -n pharmapp-prod --timeout=120s

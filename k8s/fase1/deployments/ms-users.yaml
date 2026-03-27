@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-users
+  namespace: pharmapp
+  labels:
+    app: ms-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-users
+  template:
+    metadata:
+      labels:
+        app: ms-users
+    spec:
+      containers:
+      - name: ms-users
+        image: gerson99/proyecto-sa-8-8-ms-users:latest
+        imagePullPolicy: Always
+        envFrom:
+        - secretRef:
+            name: app-config
+        env:
+        - name: TZ
+          value: "America/Guatemala"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi

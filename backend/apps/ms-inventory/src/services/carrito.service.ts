@@ -1,0 +1,445 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CarritoEcommerce } from '../domain/entitites/carritoEcommerce.entity';
+import { CarritoItem } from '../domain/entitites/carritoItem.entity';
+import { Inventario } from '../domain/entitites/inventario.entity';
+import { DescuentoVolumen } from '../domain/entitites/descuentoVolumen.entity';
+import {
+  AddCarritoItemDto,
+  CheckoutCarritoDto,
+  UpdateCarritoItemDto,
+} from '../domain/dto/ecommerce.dto';
+import { PedidosService } from './pedido.service';
+import { LogsService } from './logs.service';
+
+@Injectable()
+export class CarritoService {
+  constructor(
+    @InjectRepository(CarritoEcommerce)
+    private readonly carritoRepo: Repository<CarritoEcommerce>,
+
+    @InjectRepository(CarritoItem)
+    private readonly carritoItemRepo: Repository<CarritoItem>,
+
+    @InjectRepository(Inventario)
+    private readonly inventarioRepo: Repository<Inventario>,
+
+    @InjectRepository(DescuentoVolumen)
+    private readonly descuentoRepo: Repository<DescuentoVolumen>,
+
+    private readonly pedidosService: PedidosService,
+    private readonly logsService: LogsService,
+  ) {}
+
+  private async obtenerCarritoAbierto(
+    clienteId: number,
+    crearSiNoExiste = true,
+  ): Promise<CarritoEcommerce | null> {
+    let carrito = await this.carritoRepo.findOne({
+      where: { cliente_id: clienteId, estado: 'ABIERTO' },
+      relations: [
+        'items',
+        'items.inventario',
+        'items.inventario.estado',
+        'items.inventario.tipo_producto_ref',
+      ],
+    });
+
+    if (!carrito && crearSiNoExiste) {
+      carrito = this.carritoRepo.create({
+        cliente_id: clienteId,
+        estado: 'ABIERTO',
+      });
+      carrito = await this.carritoRepo.save(carrito);
+      carrito.items = [];
+    }
+
+    return carrito;
+  }
+
+  private construirCarritoVacio(clienteId: number) {
+    return {
+      id: null,
+      cliente_id: clienteId,
+      estado: 'ABIERTO',
+      items: [],
+      resumen: {
+        total_items: 0,
+        subtotal: 0,
+        descuento_total: 0,
+        total: 0,
+      },
+    };
+  }
+
+  private async eliminarCarritoSiVacio(carritoId: number): Promise<boolean> {
+    const totalItems = await this.carritoItemRepo.count({
+      where: { carrito: { id: carritoId } },
+    });
+
+    if (totalItems > 0) {
+      return false;
+    }
+
+    await this.carritoRepo.delete(carritoId);
+    return true;
+  }
+
+  private async obtenerDescuento(
+    tipoProductoId: number | null,
+    cantidad: number,
+  ): Promise<number> {
+    const descuento = await this.descuentoRepo
+      .createQueryBuilder('d')
+      .leftJoinAndSelect('d.tipo_producto', 'tipo')
+      .where('d.activo = true')
+      .andWhere('d.cantidad_minima <= :cantidad', { cantidad })
+      .andWhere(
+        '(d.cantidad_maxima IS NULL OR d.cantidad_maxima >= :cantidad)',
+        { cantidad },
+      )
+      .andWhere('(tipo.id = :tipoProductoId OR tipo.id IS NULL)', {
+        tipoProductoId: tipoProductoId ?? -1,
+      })
+      .orderBy('CASE WHEN tipo.id IS NULL THEN 0 ELSE 1 END', 'DESC')
+      .addOrderBy('d.porcentaje_descuento', 'DESC')
+      .getOne();
+
+    return descuento ? Number(descuento.porcentaje_descuento) : 0;
+  }
+
+  private formatearCarrito(carrito: CarritoEcommerce) {
+    const items = (carrito.items ?? []).map((item) => {
+      const precioUnitario = Number(item.precio_unitario);
+      const descuentoPorcentaje = Number(item.descuento_porcentaje ?? 0);
+      const subtotalSinDescuento = precioUnitario * item.cantidad;
+      const subtotal = subtotalSinDescuento * (1 - descuentoPorcentaje / 100);
+
+      return {
+        id: item.id,
+        cantidad: item.cantidad,
+        precio_unitario: precioUnitario,
+        descuento_porcentaje: descuentoPorcentaje,
+        subtotal_sin_descuento: Number(subtotalSinDescuento.toFixed(2)),
+        subtotal: Number(subtotal.toFixed(2)),
+        inventario: {
+          id: item.inventario.id,
+          nombre_producto: item.inventario.nombre_producto,
+          tipo_producto: item.inventario.tipo_producto,
+          icono: item.inventario.tipo_producto_ref?.icono ?? 'box',
+          numero_lote: item.inventario.numero_lote,
+          unidad: item.inventario.unidad,
+          stock_actual: item.inventario.cantidad,
+          estado: item.inventario.estado?.estado,
+        },
+      };
+    });
+
+    const subtotal = items.reduce(
+      (acc, item) => acc + item.subtotal_sin_descuento,
+      0,
+    );
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+
+    return {
+      id: carrito.id,
+      cliente_id: carrito.cliente_id,
+      estado: carrito.estado,
+      items,
+      resumen: {
+        total_items: items.length,
+        subtotal: Number(subtotal.toFixed(2)),
+        descuento_total: Number((subtotal - total).toFixed(2)),
+        total: Number(total.toFixed(2)),
+      },
+    };
+  }
+
+  private async validarInventarioParaCarrito(
+    inventarioId: number,
+    cantidad: number,
+  ): Promise<Inventario> {
+    const inventario = await this.inventarioRepo.findOne({
+      where: { id: inventarioId },
+      relations: ['estado', 'tipo_producto_ref'],
+    });
+
+    if (!inventario) {
+      throw new NotFoundException(
+        `Producto de inventario ${inventarioId} no encontrado`,
+      );
+    }
+
+    if (inventario.estado?.estado !== 'Inventariado') {
+      throw new BadRequestException(
+        'Solo se pueden comprar productos inventariados',
+      );
+    }
+
+    if (inventario.cantidad < cantidad) {
+      throw new BadRequestException(
+        `Stock insuficiente para ${inventario.nombre_producto}. Disponible: ${inventario.cantidad}`,
+      );
+    }
+
+    return inventario;
+  }
+
+  async obtenerCarrito(clienteId: number) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      return this.construirCarritoVacio(clienteId);
+    }
+
+    return this.formatearCarrito(carrito);
+  }
+
+  async agregarItem(
+    clienteId: number,
+    usuarioId: number,
+    dto: AddCarritoItemDto,
+  ) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, true);
+    if (!carrito) {
+      throw new InternalServerErrorException(
+        'No se pudo crear o recuperar el carrito de compras',
+      );
+    }
+
+    const inventario = await this.validarInventarioParaCarrito(
+      dto.inventarioId,
+      dto.cantidad,
+    );
+
+    const itemExistente = await this.carritoItemRepo.findOne({
+      where: {
+        carrito: { id: carrito.id },
+        inventario: { id: inventario.id },
+      },
+      relations: [
+        'inventario',
+        'inventario.estado',
+        'inventario.tipo_producto_ref',
+      ],
+    });
+
+    const cantidadFinal = (itemExistente?.cantidad ?? 0) + dto.cantidad;
+    if (cantidadFinal > inventario.cantidad) {
+      throw new BadRequestException(
+        `No hay suficiente stock para agregar ${dto.cantidad}. Disponible: ${inventario.cantidad}`,
+      );
+    }
+
+    const descuento = await this.obtenerDescuento(
+      inventario.tipo_producto_ref?.id ?? null,
+      cantidadFinal,
+    );
+
+    if (itemExistente) {
+      itemExistente.cantidad = cantidadFinal;
+      itemExistente.precio_unitario = Number(inventario.precio_base ?? 0);
+      itemExistente.descuento_porcentaje = descuento;
+      itemExistente.actualizado_en = new Date();
+      await this.carritoItemRepo.save(itemExistente);
+    } else {
+      const item = this.carritoItemRepo.create({
+        carrito,
+        inventario,
+        cantidad: cantidadFinal,
+        precio_unitario: Number(inventario.precio_base ?? 0),
+        descuento_porcentaje: descuento,
+      });
+      await this.carritoItemRepo.save(item);
+    }
+
+    carrito.actualizado_en = new Date();
+    await this.carritoRepo.save(carrito);
+
+    await this.logsService.registrar({
+      accion: 'CARRITO_ITEM_AGREGADO',
+      realizadoPor: usuarioId,
+      comentario: `Cliente ${clienteId} agregó inventario ${dto.inventarioId} (cantidad total ${cantidadFinal})`,
+    });
+
+    return this.obtenerCarrito(clienteId);
+  }
+
+  async actualizarItem(
+    clienteId: number,
+    usuarioId: number,
+    itemId: number,
+    dto: UpdateCarritoItemDto,
+  ) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      throw new NotFoundException('No hay carrito activo para actualizar');
+    }
+
+    const item = await this.carritoItemRepo.findOne({
+      where: { id: itemId, carrito: { id: carrito.id } },
+      relations: [
+        'inventario',
+        'inventario.estado',
+        'inventario.tipo_producto_ref',
+      ],
+    });
+
+    if (!item) {
+      throw new NotFoundException(`Ítem ${itemId} no encontrado en el carrito`);
+    }
+
+    await this.validarInventarioParaCarrito(item.inventario.id, dto.cantidad);
+
+    const descuento = await this.obtenerDescuento(
+      item.inventario.tipo_producto_ref?.id ?? null,
+      dto.cantidad,
+    );
+    item.cantidad = dto.cantidad;
+    item.precio_unitario = Number(item.inventario.precio_base ?? 0);
+    item.descuento_porcentaje = descuento;
+    item.actualizado_en = new Date();
+    await this.carritoItemRepo.save(item);
+
+    carrito.actualizado_en = new Date();
+    await this.carritoRepo.save(carrito);
+
+    await this.logsService.registrar({
+      accion: 'CARRITO_ITEM_ACTUALIZADO',
+      realizadoPor: usuarioId,
+      comentario: `Cliente ${clienteId} actualizó ítem ${itemId} a cantidad ${dto.cantidad}`,
+    });
+
+    return this.obtenerCarrito(clienteId);
+  }
+
+  async eliminarItem(clienteId: number, usuarioId: number, itemId: number) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+    if (!carrito) {
+      throw new NotFoundException('No hay carrito activo para eliminar items');
+    }
+
+    const item = await this.carritoItemRepo.findOne({
+      where: { id: itemId, carrito: { id: carrito.id } },
+      relations: ['inventario'],
+    });
+
+    if (!item) {
+      throw new NotFoundException(`Ítem ${itemId} no encontrado en el carrito`);
+    }
+
+    await this.carritoItemRepo.delete(item.id);
+
+    const eliminado = await this.eliminarCarritoSiVacio(carrito.id);
+    if (!eliminado) {
+      carrito.actualizado_en = new Date();
+      await this.carritoRepo.save(carrito);
+    }
+
+    await this.logsService.registrar({
+      accion: 'CARRITO_ITEM_ELIMINADO',
+      realizadoPor: usuarioId,
+      comentario: `Cliente ${clienteId} eliminó ítem ${itemId} del carrito`,
+    });
+
+    if (eliminado) {
+      return this.construirCarritoVacio(clienteId);
+    }
+
+    return this.obtenerCarrito(clienteId);
+  }
+
+  async olvidarCarrito(clienteId: number, usuarioId: number) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+
+    if (!carrito) {
+      return {
+        mensaje: 'No hay carrito activo para olvidar',
+        carrito: this.construirCarritoVacio(clienteId),
+      };
+    }
+
+    await this.carritoRepo.delete(carrito.id);
+
+    await this.logsService.registrar({
+      accion: 'CARRITO_OLVIDADO',
+      realizadoPor: usuarioId,
+      comentario: `Cliente ${clienteId} olvidó el carrito ${carrito.id}`,
+    });
+
+    return {
+      mensaje: 'Carrito eliminado correctamente',
+      carrito: this.construirCarritoVacio(clienteId),
+    };
+  }
+
+  async checkout(
+    clienteId: number,
+    usuarioId: number,
+    dto: CheckoutCarritoDto,
+  ) {
+    const carrito = await this.obtenerCarritoAbierto(clienteId, false);
+
+    if (!carrito) {
+      throw new BadRequestException('No hay carrito activo para checkout');
+    }
+
+    if (!carrito.items?.length) {
+      throw new BadRequestException('El carrito está vacío');
+    }
+
+    for (const item of carrito.items) {
+      await this.validarInventarioParaCarrito(
+        item.inventario.id,
+        item.cantidad,
+      );
+    }
+
+    const detalles = carrito.items.map((item) => {
+      const precio = Number(item.precio_unitario);
+      const descuento = Number(item.descuento_porcentaje ?? 0);
+      const precioFinal = precio * (1 - descuento / 100);
+
+      return {
+        inventario_id: item.inventario.id,
+        cantidad: item.cantidad,
+        precio_unitario: Number(precioFinal.toFixed(2)),
+      };
+    });
+
+    const pedido = await this.pedidosService.crear(
+      {
+        cliente_id: clienteId,
+        nombre_cliente: dto.nombre_cliente,
+        nit_cliente: dto.nit_cliente,
+        direccion_entrega: dto.direccion_entrega,
+        origen: 'ECOMMERCE',
+        carrito_id: carrito.id,
+        detalles,
+      },
+      usuarioId,
+    );
+
+    carrito.estado = 'CERRADO';
+    carrito.actualizado_en = new Date();
+    await this.carritoRepo.save(carrito);
+
+    await this.logsService.registrar({
+      pedidoId: pedido.id,
+      accion: 'CHECKOUT_ECOMMERCE_COMPLETADO',
+      realizadoPor: usuarioId,
+      comentario:
+        dto.comentario ?? `Checkout de carrito ${carrito.id} completado`,
+    });
+
+    return {
+      mensaje: 'Checkout completado. Pedido generado automáticamente.',
+      pedido,
+    };
+  }
+}

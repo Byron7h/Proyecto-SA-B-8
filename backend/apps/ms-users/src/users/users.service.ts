@@ -1,23 +1,25 @@
 import { randomBytes } from 'crypto';
-import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
 import { VerificationTokenEntity } from '../auth/entities/verification-token.entity';
 import { LogsService } from '../log/logs.service';
-import { NotificationsClient } from '../notifications/notifications.client';
 import { UserStatus, UserType } from './constants/user.constants';
 import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
 import { UsersDeactivateUserDto } from './dto/deactivate-user.dto';
 import { UsersGetProfileDto } from './dto/get-profile.dto';
+import { UsersListUserOptionsDto } from './dto/list-user-options.dto';
 import { UsersListUsersDto } from './dto/list-users.dto';
 import { UsersReactivateUserDto } from './dto/reactivate-user.dto';
 import { RoleEntity } from './entities/role.entity';
 import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
 import { UsersUpdateProfileDto } from './dto/update-profile.dto';
+import { OptionDto } from './dto/option.dto';
+import { Inject, Injectable } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 
 @Injectable()
 export class UsersService {
@@ -31,7 +33,8 @@ export class UsersService {
     @InjectRepository(VerificationTokenEntity)
     private readonly verificationTokenRepository: Repository<VerificationTokenEntity>,
     private readonly logsService: LogsService,
-    private readonly notificationsClient: NotificationsClient,
+    @Inject('MS_NOTIFICATIONS_CLIENT')
+    private readonly notificationsClient: ClientProxy,
   ) {}
 
   /** Crea un usuario interno con rol asignado y envío de verificación por correo. */
@@ -294,6 +297,39 @@ export class UsersService {
         area: role.area,
         createdAt: role.createdAt,
       })),
+    });
+  }
+
+  /** Lista opciones de usuarios para combos con filtros reutilizables por rol y estado. */
+  async listUserOptions(
+    payload: UsersListUserOptionsDto = {},
+  ): Promise<Record<string, unknown>> {
+    const roleName = payload.rol?.trim();
+    const status = payload.estado ?? UserStatus.ACTIVE;
+
+    const query = this.userRepository
+      .createQueryBuilder('user')
+      .leftJoin('user.userRoles', 'userRole')
+      .leftJoin('userRole.role', 'role')
+      .andWhere('user.status = :status', { status })
+      .orderBy('user.firstName', 'ASC')
+      .addOrderBy('user.lastName', 'ASC');
+
+    if (roleName) {
+      query.andWhere('role.name = :roleName', { roleName });
+    }
+
+    const users = await query.getMany();
+
+    const options: OptionDto[] = users.map((user) => {
+      return {
+        value: user.id,
+        label: `ID:${user.id} - ${user.username} `,
+      };
+    });
+
+    return this.success(200, 'Opciones de usuarios obtenidas correctamente', {
+      options,
     });
   }
 
@@ -589,11 +625,17 @@ export class UsersService {
       }),
     );
 
-    await this.notificationsClient.sendConfirmationEmail(
-      user.email,
-      user.username,
-      verificationToken,
-    );
+    const frontendBaseUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+    const confirmationUrl = `${frontendBaseUrl}/auth/verify-email?token=${encodeURIComponent(verificationToken)}`;
+
+    this.notificationsClient.emit('notifications.email.send', {
+      to: user.email,
+      templateKey: 'auth.confirm-email',
+      variables: {
+        username: user.username,
+        actionUrl: confirmationUrl,
+      },
+    });
   }
 
   /** Construye la respuesta estándar al crear un usuario. */

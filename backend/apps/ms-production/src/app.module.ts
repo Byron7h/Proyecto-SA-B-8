@@ -1,11 +1,3 @@
-/**
- * APP MODULE
- *
- * Es el módulo raíz que importa todos los demás módulos.
- * TypeOrmModule.forRoot() configura la conexión a PostgreSQL.
- * Cada microservicio tiene su PROPIA base de datos (restricción del proyecto).
- */
-
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
@@ -39,15 +31,7 @@ import { Log } from './log/entities/log.entity';
     // ── Configuración de la base de datos (Neon PostgreSQL) ──────────────────
     TypeOrmModule.forRoot({
       type: 'postgres',
-
-      /**
-       * url: TypeORM acepta una connection string completa.
-       * Neon nos da una URL con este formato:
-       * postgresql://user:pass@host/dbname?sslmode=require
-       *
-       * Al usar `url`, no necesitamos host, port, username, etc. por separado.
-       */
-      url: process.env.DATABASE_URL,
+      url: process.env.DATABASE_URL_PRODUCTION,
       ssl: { rejectUnauthorized: true },
       entities: [Formula, Lote, OrdenProduccion, Log],
       synchronize: process.env.NODE_ENV !== 'production',

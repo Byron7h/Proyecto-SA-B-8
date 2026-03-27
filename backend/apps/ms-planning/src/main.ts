@@ -6,7 +6,7 @@ async function bootstrap() {
   const app = await NestFactory.createMicroservice(PlanningModule, {
     transport: Transport.NATS,
     options: {
-      servers: ['nats://localhost:4222'],
+      servers: [process.env.NATS_SERVERS || 'nats://nats:4222'],
     },
   });
 

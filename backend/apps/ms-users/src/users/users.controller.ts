@@ -4,6 +4,7 @@ import { UsersCreateClientDto } from './dto/create-client.dto';
 import { UsersCreateEmployeeDto } from './dto/create-employee.dto';
 import { UsersDeactivateUserDto } from './dto/deactivate-user.dto';
 import { UsersGetProfileDto } from './dto/get-profile.dto';
+import { UsersListUserOptionsDto } from './dto/list-user-options.dto';
 import { UsersListUsersDto } from './dto/list-users.dto';
 import { UsersReactivateUserDto } from './dto/reactivate-user.dto';
 import { UsersUpdateProfileDto } from './dto/update-profile.dto';
@@ -67,5 +68,18 @@ export class UsersController {
   @MessagePattern('users.roles.list')
   listRoles() {
     return this.usersService.listRoles();
+  }
+
+  @MessagePattern('users.options')
+  listOptions(
+    @Payload() payload: UsersListUserOptionsDto,
+  ): Promise<Record<string, unknown>> {
+    const usersService = this.usersService as {
+      listUserOptions: (
+        data: UsersListUserOptionsDto,
+      ) => Promise<Record<string, unknown>>;
+    };
+
+    return usersService.listUserOptions(payload);
   }
 }

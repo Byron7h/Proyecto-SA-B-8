@@ -29,9 +29,11 @@ export class FormulasController {
    * (equivalente al body en REST)
    */
   @MessagePattern({ cmd: 'create_formula' })
-  create(@Payload() data: CreateFormulaDto) {
+  create(
+    @Payload() data: CreateFormulaDto & { usuarioId?: number; usuarioNombre?: string },
+  ) {
     // Llama al servicio y retorna el resultado al API Gateway
-    return this.formulasService.create(data);
+    return this.formulasService.create(data, data.usuarioId, data.usuarioNombre);
   }
 
   @MessagePattern({ cmd: 'get_all_formulas' })
@@ -52,13 +54,28 @@ export class FormulasController {
   }
 
   @MessagePattern({ cmd: 'update_formula' })
-  update(@Payload() data: { id: number; updateData: UpdateFormulaDto }) {
+  update(
+    @Payload()
+    data: {
+      id: number;
+      updateData: UpdateFormulaDto;
+      usuarioId?: number;
+      usuarioNombre?: string;
+    },
+  ) {
     // El Gateway manda { id: 1, updateData: { nombre: "nuevo nombre" } }
-    return this.formulasService.update(data.id, data.updateData);
+    return this.formulasService.update(
+      data.id,
+      data.updateData,
+      data.usuarioId,
+      data.usuarioNombre,
+    );
   }
 
   @MessagePattern({ cmd: 'delete_formula' })
-  remove(@Payload() data: { id: number }) {
-    return this.formulasService.remove(data.id);
+  remove(
+    @Payload() data: { id: number; usuarioId?: number; usuarioNombre?: string },
+  ) {
+    return this.formulasService.remove(data.id, data.usuarioId, data.usuarioNombre);
   }
 }

@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+dist/
+build/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Build output
+*.js
+*.js.map
+!eslint.config.mjs
+!nest-cli.json
+!test-ms-production.js
+!frontend/src/test/*.js
+!frontend/src/test/*.jsx
+!frontend/src/api/tickets.js
+!frontend/src/pages/tickets/ticketsUtils.js
+qodana.sarif.json
+
+
+**/.qodana/**
+!backend/.qodana/
+!backend/.qodana/qodana.sarif.json
+deploy-gke-deploy.ps1
+deploy-gke-init.ps1
+
+
+backend/.env.dev
+backend/.env.prod
+
+frontend/.env.test

@@ -18,7 +18,7 @@ import { PlanningCronService } from './services/planning-cron.service';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: 'apps/ms-planning/.env',
+      envFilePath: '.env',
     }),
 
     ScheduleModule.forRoot(),
@@ -31,7 +31,7 @@ import { PlanningCronService } from './services/planning-cron.service';
         name: 'PRODUCCION_SERVICE',
         transport: Transport.NATS,
         options: {
-          servers: [process.env.NATS_URL || 'nats://localhost:4222'],
+          servers: [process.env.NATS_SERVERS || 'nats://localhost:4222'],
         },
       },
     ]),

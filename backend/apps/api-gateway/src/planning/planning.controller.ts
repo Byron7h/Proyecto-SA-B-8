@@ -1,13 +1,13 @@
-import { Body, Controller, Get, Inject, Param, ParseIntPipe, Patch, Post, Query, // UseGuards
-} from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 
-// import { AuthGuard } from '../auth/guards/auth.guard';
-// import { RolesGuard } from '../auth/guards/roles.guard';
-// import { Roles } from '../auth/decorators/roles.decorator';
-// import { User } from '../auth/decorators/user.decorator';
-// import type { CurrentUser } from '../auth/interfaces/current-user.interface';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { ROLE_NAME } from '../auth/constants/role.constants';
+import { User } from '../auth/decorators/user.decorator';
+import type { CurrentUser } from '../auth/interfaces/current-user.interface';
 import { mapRpcError } from '../common/utils/rpc-error.util';
 import { MS_PLANNING_SERVICE } from '../config/services';
 import {
@@ -17,7 +17,7 @@ import {
 } from './dto/planning.dto';
 
 // TODO: Descomentar guards y roles cuando se integre auth completa
-// @UseGuards(AuthGuard, RolesGuard)
+@UseGuards(AuthGuard, RolesGuard)
 @Controller('planning')
 export class PlanningController {
   constructor(
@@ -33,14 +33,15 @@ export class PlanningController {
    * Crear una nueva orden de planificación.
    * Solo JEFE_PLANIFICACION puede crear órdenes.
    */
-  // @Roles('JEFE_PLANIFICACION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING)
   @Post()
   createOrder(
     @Body() dto: CreatePlanningOrderDto,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.create', {
       dto,
-      userId: 1, // TODO: reemplazar por user.id del token
+      userId: user.id,
     });
   }
 
@@ -48,14 +49,15 @@ export class PlanningController {
    * Iniciar modificación de una orden (la pasa a estado "modificando").
    * Solo JEFE_PLANIFICACION.
    */
-  // @Roles('JEFE_PLANIFICACION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING)
   @Patch(':id/modificar')
   startModification(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.modificar', {
       id,
-      userId: 1, // TODO: reemplazar por user.id del token
+      userId: user.id,
     });
   }
 
@@ -63,16 +65,17 @@ export class PlanningController {
    * Guardar los cambios de una orden en modificación.
    * Solo JEFE_PLANIFICACION.
    */
-  // @Roles('JEFE_PLANIFICACION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING)
   @Patch(':id/guardar')
   saveModification(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePlanningOrderDto,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.guardarModificacion', {
       id,
       dto,
-      userId: 1, // TODO: reemplazar por user.id del token
+      userId: user.id,
     });
   }
 
@@ -80,14 +83,15 @@ export class PlanningController {
    * Enviar una orden a producción.
    * Solo JEFE_PLANIFICACION.
    */
-  // @Roles('JEFE_PLANIFICACION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING)
   @Patch(':id/enviar-produccion')
   sendToProduction(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.enviarProduccion', {
       id,
-      userId: 1, // TODO: reemplazar por user.id del token
+      userId: user.id,
     });
   }
 
@@ -99,7 +103,7 @@ export class PlanningController {
    * Obtener órdenes caducadas.
    * Solo ASISTENTE_PRODUCCION.
    */
-  // @Roles('ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.ASSISTANT_PLANNING)
   @Get('caducadas')
   getExpiredOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.caducadas', {});
@@ -109,14 +113,15 @@ export class PlanningController {
    * Generar una nueva orden a partir de una caducada.
    * Solo ASISTENTE_PRODUCCION.
    */
-  // @Roles('ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.ASSISTANT_PLANNING)
   @Post(':id/generar-nueva')
   generateFromExpired(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.generarNueva', {
       id,
-      usuarioId: 1, // TODO: reemplazar por user.id del token
+      usuarioId: user.id,
     });
   }
 
@@ -124,14 +129,16 @@ export class PlanningController {
    * Eliminar (marcar como eliminada) una orden caducada.
    * Solo ASISTENTE_PRODUCCION.
    */
-  // @Roles('ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.ASSISTANT_PLANNING)
   @Patch(':id/eliminar')
   deleteOrder(
     @Param('id', ParseIntPipe) id: number,
+    @User() user: CurrentUser,
   ): Promise<Record<string, unknown>> {
     return this.forward('planning.eliminar', {
       id,
-      userId: 1, // TODO: reemplazar por user.id del token
+      userId: user.id,
+    
     });
   }
 
@@ -143,7 +150,7 @@ export class PlanningController {
    * Listar logs de planificación.
    * Solo ADMIN.
    */
-  // @Roles('ADMIN')
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs')
   getLogs(
     @Query() query: PlanningLogsQueryDto,
@@ -164,7 +171,7 @@ export class PlanningController {
    * Obtener órdenes creadas.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  // @Roles('JEFE_PLANIFICACION', 'ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
   @Get('creadas')
   getCreatedOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.obtenerCreadas', {});
@@ -174,7 +181,7 @@ export class PlanningController {
    * Obtener órdenes activas.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  // @Roles('JEFE_PLANIFICACION', 'ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING)
   @Get('activas')
   getActiveOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.obtenerActivas', {});
@@ -184,7 +191,7 @@ export class PlanningController {
    * Obtener órdenes en producción.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  // @Roles('JEFE_PLANIFICACION', 'ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
   @Get('en-produccion')
   getInProductionOrders(): Promise<Record<string, unknown>> {
     return this.forward('planning.enProduccion', {});
@@ -194,7 +201,7 @@ export class PlanningController {
    * Obtener una orden por su ID.
    * Accesible por JEFE_PLANIFICACION y ASISTENTE_PRODUCCION.
    */
-  // @Roles('JEFE_PLANIFICACION', 'ASISTENTE_PRODUCCION')
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.CHIEF_PLANNING, ROLE_NAME.ASSISTANT_PLANNING)
   @Get(':id')
   getOrderById(
     @Param('id', ParseIntPipe) id: number,

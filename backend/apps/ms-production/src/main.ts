@@ -12,6 +12,12 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { ValidationPipe } from '@nestjs/common';
+import { RpcHttpExceptionFilter } from './common/filters/rpc-http-exception.filter';
+
+const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
+  .split(',')
+  .map((server) => server.trim())
+  .filter(Boolean);
 
 async function bootstrap() {
   /**
@@ -25,7 +31,7 @@ async function bootstrap() {
     {
       transport: Transport.NATS,
       options: {
-        servers: [process.env.NATS_URL || 'nats://localhost:4222'],
+        servers: natsServers,
       },
     },
   );
@@ -41,6 +47,8 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
     }),
   );
+
+  app.useGlobalFilters(new RpcHttpExceptionFilter());
 
   await app.listen();
   console.log('🚀 Microservicio de Producción escuchando en NATS...');

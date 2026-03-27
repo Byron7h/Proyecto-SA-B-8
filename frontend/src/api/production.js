@@ -38,6 +38,8 @@ export const productionApi = {
 
   // Ordenes
   obtenerOrdenes: () => api.get(`${BASE}/ordenes`, authConfig()),
+  obtenerOrdenesDisponiblesParaLote: () =>
+    api.get(`${BASE}/ordenes/disponibles-lote`, authConfig()),
   iniciarOrden: (id) => api.patch(`${BASE}/ordenes/iniciar`, { id }, authConfig()),
   finalizarOrden: (data) =>
     api.patch(`${BASE}/ordenes/finalizar`, data, authConfig()),

@@ -11,18 +11,26 @@
  * Usaremos ambos: cron job para cambiar el estado y también verificamos al listar.
  */
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { OrdenProduccion } from './entities/orden.entity';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LogsService } from '../log/logs.service';
+import { Lote } from '../lotes/entities/lote.entity';
 
 @Injectable()
 export class OrdenesService {
   constructor(
     @InjectRepository(OrdenProduccion)
     private readonly ordenRepository: Repository<OrdenProduccion>,
+
+    @InjectRepository(Lote)
+    private readonly loteRepository: Repository<Lote>,
 
     // LogsService: registra las acciones de iniciar y finalizar órdenes
     private readonly logsService: LogsService,
@@ -35,6 +43,7 @@ export class OrdenesService {
     noOrden: string;
     descripcion: string;
     productoAProducir: string;
+    cantidad: number;
     fechaLimite: string;
   }): Promise<OrdenProduccion> {
     // Verificar que no exista ya (idempotencia)
@@ -61,6 +70,7 @@ export class OrdenesService {
       metadata: {
         ordenId: saved.id,
         noOrden: saved.noOrden,
+        cantidad: saved.cantidad,
         fechaLimite: data.fechaLimite,
       },
     });
@@ -69,25 +79,76 @@ export class OrdenesService {
   }
 
   // ─── LISTAR ÓRDENES "Para producir" y "Produciendo" ────────────────────────
-  async findParaProducir(): Promise<OrdenProduccion[]> {
+  async findParaProducir(): Promise<Array<OrdenProduccion & { estadoLoteActual?: string | null }>> {
     // Primero marcar las caducadas (por si el cron no corrió aún)
     await this.marcarCaducadas();
 
-    return await this.ordenRepository.find({
+    const ordenes = await this.ordenRepository.find({
       where: [{ estado: 'Para producir' }, { estado: 'Produciendo' }],
       order: { fechaLimite: 'ASC' }, // Las más urgentes primero
     });
+
+    const correlativos = ordenes
+      .map((orden) => (orden.noLote || '').trim())
+      .filter((correlativo) => correlativo.length > 0);
+
+    const lotes = correlativos.length
+      ? await this.loteRepository.find({ where: correlativos.map((correlativo) => ({ correlativo })) })
+      : [];
+
+    const estadoPorCorrelativo = new Map(
+      lotes.map((lote) => [lote.correlativo, lote.estado]),
+    );
+
+    return ordenes.map((orden) => ({
+      ...orden,
+      estadoLoteActual: orden.noLote
+        ? estadoPorCorrelativo.get(orden.noLote) || 'No encontrado'
+        : null,
+    }));
+  }
+
+  // Ordenes candidatas para asociar un lote (aun sin noLote asignado)
+  async findDisponiblesParaLote(): Promise<OrdenProduccion[]> {
+    await this.marcarCaducadas();
+
+    return await this.ordenRepository
+      .createQueryBuilder('orden')
+      .where('orden.estado IN (:...estados)', {
+        estados: ['Para producir', 'Produciendo'],
+      })
+      .andWhere("(orden.noLote IS NULL OR TRIM(orden.noLote) = '')")
+      .orderBy('orden.fechaLimite', 'ASC')
+      .getMany();
   }
 
   // ─── INICIAR ORDEN (estado → "Produciendo") ─────────────────────────────────
-  async iniciar(id: number, usuarioId?: number): Promise<OrdenProduccion> {
+  async iniciar(
+    id: number,
+    usuarioId?: number,
+    usuarioNombre?: string,
+  ): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
+
+    // Si llega desde rechazo de calidad, la orden mantiene noLote hasta este punto.
+    // Al reiniciar, se limpia el lote asociado solo si ese lote está "Rechazado".
+    const correlativoAsociado = (orden.noLote || '').trim();
+    if (correlativoAsociado) {
+      const loteAsociado = await this.loteRepository.findOne({
+        where: { correlativo: correlativoAsociado },
+      });
+      if (loteAsociado?.estado === 'Rechazado') {
+        orden.noLote = null;
+      }
+    }
+
     orden.estado = 'Produciendo';
     const saved = await this.ordenRepository.save(orden);
 
     // Registrar quién inició la orden y cuándo
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'ORDENES',
       accion: 'INICIAR_ORDEN',
       descripcion: `Se inició la orden "${saved.noOrden}" para producir "${saved.productoAProducir}"`,
@@ -100,23 +161,56 @@ export class OrdenesService {
   // ─── FINALIZAR ORDEN ─────────────────────────────────────────────────────────
   async finalizar(
     id: number,
-    data: { noLote: string; comentario: string },
+    data: { noLote?: string; comentario: string },
     usuarioId?: number,
+    usuarioNombre?: string,
   ): Promise<OrdenProduccion> {
     const orden = await this.findOne(id);
+
+    if (orden.estado === 'Caducada') {
+      throw new BadRequestException('No se puede finalizar una orden caducada');
+    }
+
+    if (orden.estado === 'Finalizada') {
+      throw new BadRequestException('La orden ya esta finalizada');
+    }
+
+    const loteAsociado = (data.noLote || orden.noLote || '').trim();
+    if (!loteAsociado) {
+      throw new BadRequestException(
+        'La orden no tiene lote asociado. Cree primero un lote para esta orden.',
+      );
+    }
+
+    const lote = await this.loteRepository.findOne({
+      where: { correlativo: loteAsociado },
+    });
+
+    if (!lote) {
+      throw new BadRequestException(
+        `No se encontró el lote asociado "${loteAsociado}" para esta orden.`,
+      );
+    }
+
+    if (lote.estado !== 'Aprobado') {
+      throw new BadRequestException(
+        `No se puede finalizar la orden. El lote "${loteAsociado}" está en estado "${lote.estado}" y debe estar "Aprobado".`,
+      );
+    }
+
     orden.estado = 'Finalizada';
-    // sacar los datos del lote 
-    orden.noLote = data.noLote;
+    orden.noLote = loteAsociado;
     orden.comentarioFinalizacion = data.comentario;
     const saved = await this.ordenRepository.save(orden);
 
     // Registrar la finalización con el número de lote asociado
     await this.logsService.registrar({
       usuarioId,
+      usuarioNombre,
       modulo: 'ORDENES',
       accion: 'FINALIZAR_ORDEN',
-      descripcion: `Se finalizó la orden "${saved.noOrden}" con el lote "${data.noLote}"`,
-      metadata: { ordenId: id, noOrden: saved.noOrden, noLote: data.noLote },
+      descripcion: `Se finalizó la orden "${saved.noOrden}" con el lote "${loteAsociado}"`,
+      metadata: { ordenId: id, noOrden: saved.noOrden, noLote: loteAsociado },
     });
 
     return saved;

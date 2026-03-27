@@ -52,9 +52,9 @@ export default function ProductionLogs() {
 
   const columns = [
     {
-      key: 'fecha',
+      key: 'fechaAccion',
       label: 'Fecha',
-      render: (row) => formatDate(row.fecha || row.createdAt || row.fecha_registro),
+      render: (row) => formatDate(row.fechaAccion || row.fecha || row.createdAt || row.fecha_registro),
     },
     {
       key: 'modulo',
@@ -72,9 +72,9 @@ export default function ProductionLogs() {
       render: (row) => row.descripcion || row.description || '--',
     },
     {
-      key: 'usuarioId',
+      key: 'usuarioNombre',
       label: 'Usuario',
-      render: (row) => row.usuarioId || row.userId || '--',
+      render: (row) => row.usuarioNombre || row.usuarioId || row.userId || '--',
     },
   ];
 
@@ -91,14 +91,17 @@ export default function ProductionLogs() {
         <div className="logs-filters-row">
           <div className="filter-group">
             <label htmlFor="filtro-modulo">Modulo</label>
-            <input
+            <select
               id="filtro-modulo"
-              type="text"
-              placeholder="Ej: LOTES"
               value={modulo}
               onChange={(e) => setModulo(e.target.value)}
               className="filter-input"
-            />
+            >
+              <option value="">Todos</option>
+              <option value="FORMULAS">FORMULAS</option>
+              <option value="LOTES">LOTES</option>
+              <option value="ORDENES">ORDENES</option>
+            </select>
           </div>
         </div>
 

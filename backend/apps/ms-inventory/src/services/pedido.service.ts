@@ -1,6 +1,13 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  Inject,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { ClientProxy } from '@nestjs/microservices';
 import { Repository } from 'typeorm';
+import { firstValueFrom } from 'rxjs';
 import { PedidoDistribucion } from '../domain/entitites/pedidoDistribucion.entity';
 import { DetallePedido } from '../domain/entitites/detallePedido.entity';
 import { EstadoPedido } from '../domain/entitites/estadoPedido.entity';
@@ -22,6 +29,9 @@ export class PedidosService {
 
     private readonly inventarioService: InventarioService,
     private readonly logsService: LogsService,
+
+    @Inject('NOTIFICATIONS_SERVICE')
+    private readonly notificationsClient: ClientProxy,
   ) {}
 
   private async generarNumeroPedido(): Promise<string> {
@@ -44,7 +54,10 @@ export class PedidosService {
     return estado;
   }
 
-  async crear(dto: CreatePedidoDto, usuarioId: number): Promise<PedidoDistribucion> {
+  async crear(
+    dto: CreatePedidoDto,
+    usuarioId: number,
+  ): Promise<PedidoDistribucion> {
     for (const detalle of dto.detalles) {
       const hayStock = await this.inventarioService.verificarStock(
         detalle.inventario_id,
@@ -66,6 +79,8 @@ export class PedidosService {
       nombre_cliente: dto.nombre_cliente,
       nit_cliente: dto.nit_cliente,
       direccion_entrega: dto.direccion_entrega,
+      origen: dto.origen ?? 'INTERNO',
+      carrito_id: dto.carrito_id ?? null,
       estado: estadoPendiente,
       creado_por: usuarioId,
     });
@@ -94,6 +109,32 @@ export class PedidosService {
       comentario: `Pedido ${numeroPedido} creado`,
     });
 
+    this.notificationsClient.emit('inventory.order.created', {
+      pedidoId: pedidoGuardado.id,
+      numeroPedido: numeroPedido,
+      clienteId: dto.cliente_id,
+      estado: 'Pendiente',
+      origen: dto.origen ?? 'INTERNO',
+      totalDetalles: dto.detalles.length,
+    });
+
+    const correoNotificacion = process.env.NOTIFY_ORDERS_EMAIL;
+    if (correoNotificacion) {
+      await firstValueFrom(
+        this.notificationsClient.send('notifications.email.send', {
+          to: correoNotificacion,
+          templateKey: 'inventory.order-created',
+          variables: {
+            numeroPedido,
+            nombreCliente: dto.nombre_cliente,
+            nitCliente: dto.nit_cliente,
+            direccionEntrega: dto.direccion_entrega,
+            origen: dto.origen ?? 'INTERNO',
+          },
+        }),
+      );
+    }
+
     return this.obtenerPorId(pedidoGuardado.id);
   }
 
@@ -120,7 +161,9 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'Pendiente') {
-      throw new BadRequestException('Solo se pueden enviar pedidos en estado Pendiente');
+      throw new BadRequestException(
+        'Solo se pueden enviar pedidos en estado Pendiente',
+      );
     }
 
     const estadoTransito = await this.obtenerEstado('En Tránsito');
@@ -136,6 +179,13 @@ export class PedidosService {
       comentario: `Pedido ${pedido.numero_pedido} enviado`,
     });
 
+    this.notificationsClient.emit('inventory.order.status.changed', {
+      pedidoId: id,
+      numeroPedido: pedido.numero_pedido,
+      estadoAnterior: estadoActual,
+      estadoNuevo: 'En Tránsito',
+    });
+
     return actualizado;
   }
 
@@ -144,7 +194,9 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'En Tránsito') {
-      throw new BadRequestException('Solo se pueden finalizar pedidos en estado En Tránsito');
+      throw new BadRequestException(
+        'Solo se pueden finalizar pedidos en estado En Tránsito',
+      );
     }
 
     const estadoFinalizado = await this.obtenerEstado('Finalizado');
@@ -158,6 +210,13 @@ export class PedidosService {
       accion: 'PEDIDO_FINALIZADO',
       realizadoPor: usuarioId,
       comentario: `Pedido ${pedido.numero_pedido} finalizado`,
+    });
+
+    this.notificationsClient.emit('inventory.order.status.changed', {
+      pedidoId: id,
+      numeroPedido: pedido.numero_pedido,
+      estadoAnterior: estadoActual,
+      estadoNuevo: 'Finalizado',
     });
 
     return actualizado;

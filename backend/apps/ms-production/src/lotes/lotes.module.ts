@@ -11,10 +11,16 @@ import { LotesService } from './lotes.service';
 import { Lote } from './entities/lote.entity';
 import { FormulasModule } from '../formulas/formulas.module';
 import { LogsModule } from '../log/logs.module';
+import { OrdenProduccion } from '../ordenes/entities/orden.entity';
+
+const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
+  .split(',')
+  .map((server) => server.trim())
+  .filter(Boolean);
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Lote]),
+    TypeOrmModule.forFeature([Lote, OrdenProduccion]),
     FormulasModule,
     LogsModule,
     // Registrar el cliente NATS para poder emitir eventos a otros microservicios
@@ -23,7 +29,7 @@ import { LogsModule } from '../log/logs.module';
         name: 'NATS_SERVICE', // este nombre es el que usamos con @Inject('NATS_SERVICE')
         transport: Transport.NATS,
         options: {
-          servers: [process.env.NATS_URL || 'nats://localhost:4222'],
+          servers: natsServers,
         },
       },
     ]),

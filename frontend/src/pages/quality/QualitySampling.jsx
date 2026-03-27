@@ -6,6 +6,7 @@ import DataTable from '../../components/ui/DataTable';
 import Loading from '../../components/ui/Loading';
 import Modal from '../../components/ui/Modal';
 import { qualityApi } from '../../api/quality';
+import { usersApi } from '../../api/users';
 import { ROLE_NAME } from '../../constants/roles';
 import { useAuth } from '../../context/useAuth';
 import '../../styles/pages.css';
@@ -34,17 +35,25 @@ function getErrorMessage(error, fallback) {
   return responseMessage || error?.message || fallback;
 }
 
-export default function QualitySampling() {
+export default function QualitySampling({ viewMode = 'all' }) {
   const { user } = useAuth();
-  const currentRole = user?.rol;
+  const currentRole =
+    typeof user?.rol === 'string' ? user.rol : user?.rol?.name;
   const currentUserId = Number(user?.id) || 0;
 
   const isAdmin = currentRole === ROLE_NAME.ADMIN;
   const isSupervisor = currentRole === ROLE_NAME.SUPERVISOR_QC || isAdmin;
   const isOperator = currentRole === ROLE_NAME.OPERATOR_QC || isAdmin;
+  const isSupervisorView = viewMode === 'supervisor';
+  const isOperatorView = viewMode === 'operator';
+  const canShowAssignAction = !isOperatorView;
+  const canShowAnalyzeAction = !isSupervisorView;
+  const canShowReleaseAction = !isOperatorView;
 
   const [statusFilter, setStatusFilter] = useState('');
   const [batches, setBatches] = useState([]);
+  const [operatorOptions, setOperatorOptions] = useState([]);
+  const [loadingOperatorOptions, setLoadingOperatorOptions] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -58,11 +67,30 @@ export default function QualitySampling() {
   const [releaseComment, setReleaseComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const operatorNameById = useMemo(() => {
+    const map = new Map();
+
+    operatorOptions.forEach((option) => {
+      const id = Number(option.value);
+
+      if (Number.isInteger(id) && id > 0) {
+        map.set(id, option.label);
+      }
+    });
+
+    return map;
+  }, [operatorOptions]);
+
   const fetchBatches = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
       const params = statusFilter ? { status: statusFilter } : {};
+
+      if (isOperatorView && !isAdmin && currentUserId > 0) {
+        params.assignedTo = currentUserId;
+      }
+
       const response = await qualityApi.listBatches(params);
       const data = resolveApiData(response);
       setBatches(data.batches || []);
@@ -71,11 +99,36 @@ export default function QualitySampling() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [currentUserId, isAdmin, isOperatorView, statusFilter]);
+
+  const fetchOperatorOptions = useCallback(async (options = {}) => {
+    const { silent = false } = options;
+
+    try {
+      setLoadingOperatorOptions(true);
+      const response = await usersApi.listOptions({
+        rol: ROLE_NAME.OPERATOR_QC,
+        estado: 'ACTIVE',
+      });
+      const data = resolveApiData(response);
+      setOperatorOptions(data.options || []);
+    } catch (err) {
+      if (!silent) {
+        setError(getErrorMessage(err, 'No se pudieron cargar los operadores de calidad.'));
+      }
+      setOperatorOptions([]);
+    } finally {
+      setLoadingOperatorOptions(false);
+    }
+  }, []);
 
   useEffect(() => {
     fetchBatches();
   }, [fetchBatches]);
+
+  useEffect(() => {
+    fetchOperatorOptions({ silent: true });
+  }, [fetchOperatorOptions]);
 
   const resetModalState = () => {
     setAssignOperatorId('');
@@ -87,23 +140,24 @@ export default function QualitySampling() {
     setModal(null);
   };
 
-  const openAssignModal = (row) => {
+  const openAssignModal = useCallback((row) => {
     setAssignOperatorId('');
     setAssignComment('');
+    fetchOperatorOptions();
     setModal({ type: 'assign', row });
-  };
+  }, [fetchOperatorOptions]);
 
-  const openAnalyzeModal = (row) => {
+  const openAnalyzeModal = useCallback((row) => {
     setAnalyzeDecision('APPROVED');
     setAnalyzeType('');
     setAnalyzeComments('');
     setModal({ type: 'analyze', row });
-  };
+  }, []);
 
-  const openReleaseModal = (row) => {
+  const openReleaseModal = useCallback((row) => {
     setReleaseComment('');
     setModal({ type: 'release', row });
-  };
+  }, []);
 
   const handleAssign = async () => {
     if (isSubmitting) {
@@ -254,7 +308,22 @@ export default function QualitySampling() {
     {
       key: 'assignedTo',
       label: 'Operador asignado',
-      render: (row) => row.assignedTo || '--',
+      render: (row) => {
+        const assignedName =
+          row.assignedToName || row.assignedOperatorName || row.operatorName;
+
+        if (assignedName) {
+          return assignedName;
+        }
+
+        const assignedId = Number(row.assignedTo);
+
+        if (Number.isInteger(assignedId) && assignedId > 0) {
+          return operatorNameById.get(assignedId) || String(assignedId);
+        }
+
+        return '--';
+      },
     },
     {
       key: 'receivedAt',
@@ -266,44 +335,87 @@ export default function QualitySampling() {
       label: 'Acciones',
       width: '320px',
       render: (row) => {
-        const canAssign = isSupervisor && row.status === 'PENDING';
+        const canAssign =
+          canShowAssignAction && isSupervisor && row.status === 'PENDING';
         const canAnalyzeByRole = isOperator && row.status === 'ANALYZING';
         const canAnalyzeByAssignment =
           isAdmin || !row.assignedTo || Number(row.assignedTo) === currentUserId;
-        const canAnalyze = canAnalyzeByRole && canAnalyzeByAssignment;
-        const canRelease = isSupervisor && row.status === 'APPROVED';
+        const canAnalyze =
+          canShowAnalyzeAction && canAnalyzeByRole && canAnalyzeByAssignment;
+        const canRelease =
+          canShowReleaseAction && isSupervisor && row.status === 'APPROVED';
 
-        return (
-          <div className="table-actions">
+        const actionButtons = [];
+
+        if (canShowAssignAction) {
+          actionButtons.push(
             <Button
+              key="assign"
               size="sm"
               variant="primary"
               onClick={() => openAssignModal(row)}
               disabled={!canAssign}
             >
               Asignar análisis
-            </Button>
+            </Button>,
+          );
+        }
+
+        if (canShowAnalyzeAction) {
+          actionButtons.push(
             <Button
+              key="analyze"
               size="sm"
               variant="secondary"
               onClick={() => openAnalyzeModal(row)}
               disabled={!canAnalyze}
             >
               Aprobación/Rechazo
-            </Button>
+            </Button>,
+          );
+        }
+
+        if (canShowReleaseAction) {
+          actionButtons.push(
             <Button
+              key="release"
               size="sm"
               variant="primary"
               onClick={() => openReleaseModal(row)}
               disabled={!canRelease}
             >
               Liberar
-            </Button>
+            </Button>,
+          );
+        }
+
+        return (
+          <div className="table-actions">
+            {actionButtons}
           </div>
         );
       },
     },
-  ], [currentUserId, isAdmin, isOperator, isSupervisor]);
+  ], [
+    canShowAnalyzeAction,
+    canShowAssignAction,
+    canShowReleaseAction,
+    currentUserId,
+    isAdmin,
+    isOperator,
+    isSupervisor,
+    operatorNameById,
+    openAnalyzeModal,
+    openAssignModal,
+    openReleaseModal,
+  ]);
+
+  const pageTitle = isOperatorView
+    ? 'Muestreo de calidad - Operador'
+    : 'Muestreo de calidad - Supervisión';
+  const pageDescription = isOperatorView
+    ? 'Registra el análisis del lote asignado y documenta aprobación o rechazo.'
+    : 'Asigna lotes a operadores y libera lotes aprobados hacia inventario.';
 
   const modalTitle =
     modal?.type === 'assign'
@@ -316,8 +428,8 @@ export default function QualitySampling() {
     <div>
       <div className="page-header">
         <div>
-          <h1>Muestreo de calidad</h1>
-          <p>Gestión de lotes finalizados para análisis, aprobación/rechazo y liberación.</p>
+          <h1>{pageTitle}</h1>
+          <p>{pageDescription}</p>
         </div>
       </div>
 
@@ -378,15 +490,24 @@ export default function QualitySampling() {
               <p>
                 Lote: <strong>{modal.row.batchNumber}</strong>
               </p>
-              <label htmlFor="operatorId">ID operador QC</label>
-              <input
+              <label htmlFor="operatorId">Operador QC</label>
+              <select
                 id="operatorId"
-                type="number"
-                min="1"
                 className="quality-input"
                 value={assignOperatorId}
                 onChange={(event) => setAssignOperatorId(event.target.value)}
-              />
+              >
+                <option value="" disabled>
+                  {loadingOperatorOptions
+                    ? 'Cargando operadores...'
+                    : 'Selecciona un operador'}
+                </option>
+                {operatorOptions.map((option) => (
+                  <option key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
               <label htmlFor="assignComment">Comentario</label>
               <textarea
                 id="assignComment"

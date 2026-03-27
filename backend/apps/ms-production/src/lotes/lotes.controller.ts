@@ -1,10 +1,5 @@
-/**
- * LOTES CONTROLLER
- * Escucha mensajes NATS del API Gateway para gestionar lotes.
- */
-
 import { Controller } from '@nestjs/common';
-import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MessagePattern, EventPattern, Payload } from '@nestjs/microservices';
 import { LotesService } from './lotes.service';
 import { CreateLoteDto, UpdateLoteDto, FinalizarLoteDto } from './dto/lote.dto';
 
@@ -13,8 +8,10 @@ export class LotesController {
   constructor(private readonly lotesService: LotesService) {}
 
   @MessagePattern({ cmd: 'create_lote' })
-  create(@Payload() data: CreateLoteDto) {
-    return this.lotesService.create(data);
+  create(
+    @Payload() data: CreateLoteDto & { usuarioId?: number; usuarioNombre?: string },
+  ) {
+    return this.lotesService.create(data, data.usuarioId, data.usuarioNombre);
   }
 
   // Lotes visibles en el apartado (Creado, Modificado, Rechazado)
@@ -40,20 +37,83 @@ export class LotesController {
   }
 
   @MessagePattern({ cmd: 'update_lote' })
-  update(@Payload() data: { id: number; updateData: UpdateLoteDto }) {
-    return this.lotesService.update(data.id, data.updateData);
+  update(
+    @Payload()
+    data: {
+      id: number;
+      updateData: UpdateLoteDto;
+      usuarioId?: number;
+      usuarioNombre?: string;
+    },
+  ) {
+    return this.lotesService.update(
+      data.id,
+      data.updateData,
+      data.usuarioId,
+      data.usuarioNombre,
+    );
   }
 
   // Solo Supervisor de Producción (validado en el Gateway por JWT)
   @MessagePattern({ cmd: 'finalizar_lote' })
   finalizar(
-    @Payload() data: { id: number; dto: FinalizarLoteDto; usuarioId?: number },
+    @Payload()
+    data: {
+      id: number;
+      dto: FinalizarLoteDto;
+      usuarioId?: number;
+      usuarioNombre?: string;
+    },
   ) {
-    return this.lotesService.finalizar(data.id, data.dto, data.usuarioId);
+    return this.lotesService.finalizar(
+      data.id,
+      data.dto,
+      data.usuarioId,
+      data.usuarioNombre,
+    );
   }
 
   @MessagePattern({ cmd: 'delete_lote' })
-  remove(@Payload() data: { id: number }) {
-    return this.lotesService.remove(data.id);
+  remove(
+    @Payload() data: { id: number; usuarioId?: number; usuarioNombre?: string },
+  ) {
+    return this.lotesService.remove(data.id, data.usuarioId, data.usuarioNombre);
+  }
+
+  /**
+   * Escucha el evento de rechazo emitido por ms-quality
+   * Cambia el estado del lote a "Rechazado" y registra el motivo
+   */
+  @EventPattern('production.batches.reject.receive')
+  rejectFromQuality(
+    @Payload()
+    data: {
+      batchId: number;
+      batchNumber?: string;
+      reason?: string;
+      performedBy?: number;
+    },
+  ) {
+    return this.lotesService.rejectFromQuality({
+      batchId: data.batchId,
+      batchNumber: data.batchNumber ?? `BATCH-${data.batchId}`,
+      reason: data.reason ?? 'Rechazado por Control de Calidad',
+    });
+  }
+
+  /**
+   * Escucha el evento de aprobación emitido por ms-quality
+   * Cambia el estado del lote a "Aprobado"
+   */
+  @EventPattern('production.batches.approved.receive')
+  approveFromQuality(
+    @Payload()
+    data: {
+      batchId: number;
+      batchNumber: string;
+      note?: string;
+    },
+  ) {
+    return this.lotesService.approveFromQuality(data);
   }
 }

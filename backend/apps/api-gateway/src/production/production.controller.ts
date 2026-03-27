@@ -18,7 +18,9 @@ import { MS_PRODUCTION_SERVICE } from '../config/services';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { SYSTEM_ROLES } from '../auth/constants/roles.constants';
+import { User } from '../auth/decorators/user.decorator';
+import type { CurrentUser } from '../auth/interfaces/current-user.interface';
+import { ROLE_NAME } from '../auth/constants/role.constants';
 import {
   CreateFormulaDto,
   CreateLoteDto,
@@ -38,79 +40,97 @@ export class ProductionController {
     private readonly msProductionClient: ClientProxy,
   ) {}
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Post('formulas')
-  createFormula(@Body() payload: CreateFormulaDto) {
-    return this.forward({ cmd: 'create_formula' }, payload);
+  createFormula(@Body() payload: CreateFormulaDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'create_formula' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Get('formulas')
   getAllFormulas() {
     return this.forward({ cmd: 'get_all_formulas' }, {});
   }
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Get('formulas/active')
   getActiveFormulas() {
     return this.forward({ cmd: 'get_active_formulas' }, {});
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Get('formulas/:id')
   getFormula(@Param('id', ParseIntPipe) id: number) {
     return this.forward({ cmd: 'get_formula' }, { id });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('formulas/:id')
   updateFormula(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateData: UpdateFormulaDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'update_formula' }, { id, updateData });
+    return this.forward({ cmd: 'update_formula' }, {
+      id,
+      updateData,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Delete('formulas/:id')
-  deleteFormula(@Param('id', ParseIntPipe) id: number) {
-    return this.forward({ cmd: 'delete_formula' }, { id });
+  deleteFormula(@Param('id', ParseIntPipe) id: number, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'delete_formula' }, {
+      id,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Post('lotes')
-  createLote(@Body() payload: CreateLoteDto) {
-    return this.forward({ cmd: 'create_lote' }, payload);
+  createLote(@Body() payload: CreateLoteDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'create_lote' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Get('lotes')
   getVisibleLotes() {
     return this.forward({ cmd: 'get_visible_lotes' }, {});
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Get('lotes/all')
   getAllLotes() {
     return this.forward({ cmd: 'get_all_lotes' }, {});
   }
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Get('lotes/:id')
   getLote(@Param('id', ParseIntPipe) id: number) {
@@ -118,62 +138,92 @@ export class ProductionController {
   }
 
   @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
   )
   @Patch('lotes/:id')
   updateLote(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateData: UpdateLoteBodyDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'update_lote' }, { id, updateData });
+    return this.forward({ cmd: 'update_lote' }, {
+      id,
+      updateData,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('lotes/:id/finalizar')
   finalizarLote(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: FinalizarLoteDto,
+    @User() user: CurrentUser,
   ) {
-    return this.forward({ cmd: 'finalizar_lote' }, { id, dto });
+    return this.forward({ cmd: 'finalizar_lote' }, {
+      id,
+      dto,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(
-    SYSTEM_ROLES.ADMIN,
-    SYSTEM_ROLES.SUPERVISOR_PRODUCCION,
-    SYSTEM_ROLES.ASISTENTE_PLANTA_PRODUCCION,
-  )
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Delete('lotes/:id')
-  deleteLote(@Param('id', ParseIntPipe) id: number) {
-    return this.forward({ cmd: 'delete_lote' }, { id });
+  deleteLote(@Param('id', ParseIntPipe) id: number, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'delete_lote' }, {
+      id,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Get('ordenes')
   getOrdenesParaProducir() {
     return this.forward({ cmd: 'get_ordenes_produccion' }, {});
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(
+    ROLE_NAME.ADMIN,
+    ROLE_NAME.SUPERVISOR_PRODUCTION,
+    ROLE_NAME.ASSISTANT_PRODUCTION,
+  )
+  @Get('ordenes/disponibles-lote')
+  getOrdenesDisponiblesParaLote() {
+    return this.forward({ cmd: 'get_ordenes_disponibles_para_lote' }, {});
+  }
+
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('ordenes/iniciar')
-  iniciarOrden(@Body() payload: IniciarOrdenDto) {
-    return this.forward({ cmd: 'iniciar_orden_produccion' }, payload);
+  iniciarOrden(@Body() payload: IniciarOrdenDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'iniciar_orden_produccion' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN, SYSTEM_ROLES.SUPERVISOR_PRODUCCION)
+  @Roles(ROLE_NAME.ADMIN, ROLE_NAME.SUPERVISOR_PRODUCTION)
   @Patch('ordenes/finalizar')
-  finalizarOrden(@Body() payload: FinalizarOrdenDto) {
-    return this.forward({ cmd: 'finalizar_orden_produccion' }, payload);
+  finalizarOrden(@Body() payload: FinalizarOrdenDto, @User() user: CurrentUser) {
+    return this.forward({ cmd: 'finalizar_orden_produccion' }, {
+      ...payload,
+      usuarioId: user.id,
+      usuarioNombre: user.username,
+    });
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN)
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs')
   getLogs() {
     return this.forward({ cmd: 'get_logs_produccion' }, {});
   }
 
-  @Roles(SYSTEM_ROLES.ADMIN)
+  @Roles(ROLE_NAME.ADMIN)
   @Get('logs/by-modulo')
   getLogsByModulo(@Query() query: LogsByModuloDto) {
     return this.forward({ cmd: 'get_logs_by_modulo' }, query);
