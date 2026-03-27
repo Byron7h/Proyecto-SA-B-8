@@ -22,4 +22,7 @@ exclude:
 - name: Eslint
 - name: MaliciousLibrariesLocal
 
+failureConditions:
+  severityThreshold: CRITICAL
+
 ##failThreshold: 100
