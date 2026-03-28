@@ -1,0 +1,2499 @@
+{
+  "info": {
+    "_postman_id": "e46714ea-6160-4325-bd2c-becbe5edd2f8",
+    "name": "Proyecto SA-B-8",
+    "description": "Colección única completa de todos los microservicios - API Gateway",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52713840",
+    "_collection_link": "https://go.postman.co/collection/52713840-e46714ea-6160-4325-bd2c-becbe5edd2f8?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "POST Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login responde 2xx', function () {",
+                  "  pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Guardar JWT automáticamente', function () {",
+                  "  const json = pm.response.json();",
+                  "  const token = json?.data?.token || json?.data?.accessToken || json?.token || json?.accessToken;",
+                  "  pm.expect(token, 'No se encontró token en la respuesta').to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('JWT_TOKEN', token);",
+                  "  if (pm.environment && pm.environment.name) {",
+                  "    pm.environment.set('JWT_TOKEN', token);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/login",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Obtiene un JWT token para acceder a endpoints protegidos"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"verification-token-123\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/verify-email",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Resend Verification Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/resend-verification",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/forgot-password",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"reset-token-123\",\n  \"newPassword\": \"NewPassword123!\",\n  \"confirmPassword\": \"NewPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/reset-password",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Set Initial Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"setup-token-123\",\n  \"newPassword\": \"InitialPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/auth/set-initial-password",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "set-initial-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Verify Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/auth/verify",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "auth",
+                "verify"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints de autenticación y gestión de sesiones (ms-users)"
+    },
+    {
+      "name": "Gestión de Usuarios",
+      "item": [
+        {
+          "name": "POST Crear Empleado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Juan\",\n  \"lastName\": \"Perez\",\n  \"dpi\": \"1234567890101\",\n  \"email\": \"juan.perez@example.com\",\n  \"phone\": \"12345678\",\n  \"address\": \"Zona 10, Ciudad de Guatemala\",\n  \"roleId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/users/employees",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "employees"
+              ]
+            },
+            "description": "ADMIN: Crear nuevo empleado"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Crear Cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyOrPersonName\": \"Empresa XYZ\",\n  \"nit\": \"1234567-8\",\n  \"address\": \"Zona 11, Ciudad de Guatemala\",\n  \"email\": \"contacto@empresaxyz.com\",\n  \"username\": \"cliente_xyz\",\n  \"phone\": \"87654321\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/users/clients",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "clients"
+              ]
+            },
+            "description": "ADMIN/SERVICE_DESK: Crear nuevo cliente"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Mi Perfil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users/profile",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "profile"
+              ]
+            },
+            "description": "Obtener datos del usuario actual"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Listar Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "ADMIN: Listar todos los usuarios (paginado)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Actualizar Mi Perfil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nuevo.correo@example.com\",\n  \"phone\": \"11223344\",\n  \"address\": \"Zona 12\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/users/profile",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Usuarios por Rol",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users?rol=ADMIN&page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "rol",
+                  "value": "ADMIN"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Roles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users/roles",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "roles"
+              ]
+            },
+            "description": "Listar todos los roles disponibles"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Opciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users/options",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "options"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Deactivar Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Usuario no necesario\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/users/1/deactivate",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "1",
+                "deactivate"
+              ]
+            },
+            "description": "ADMIN: Deactivar un usuario específico"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Reactivar Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/users/1/reactivate",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "1",
+                "reactivate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs de Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/users/logs?action=update&domain=users&userId=1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "users",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "action",
+                  "value": "update"
+                },
+                {
+                  "key": "domain",
+                  "value": "users"
+                },
+                {
+                  "key": "userId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "ADMIN: Ver historial de cambios en usuarios"
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints de usuarios y roles (ms-users)"
+    },
+    {
+      "name": "Tickets / Sistema de Soporte",
+      "item": [
+        {
+          "name": "GET Catálogos de Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/catalogs",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "catalogs"
+              ]
+            },
+            "description": "Obtener categorías, prioridades y estados de tickets"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Crear Ticket (Cliente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Problema con pedido\",\n  \"description\": \"No recibi mi pedido\",\n  \"type\": \"SOPORTE\",\n  \"incident\": \"ENTREGA_TARDIA\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/tickets",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "CLIENT: Crear un nuevo ticket de soporte"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Mis Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/me?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "CLIENT: Listar mis propios tickets"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Todos los Tickets (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/admin?page=1&limit=10&status=OPEN",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "admin"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                }
+              ]
+            },
+            "description": "SERVICE_DESK/ADMIN: Listar todos los tickets"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Detalle del Ticket",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Asignar Ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assigneeUserId\": 5,\n  \"comment\": \"Asignado para seguimiento\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1/assign",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1",
+                "assign"
+              ]
+            },
+            "description": "SERVICE_DESK: Asignar ticket a un agente"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Cambiar Estado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newStatus\": \"IN_PROGRESS\",\n  \"comment\": \"Iniciando analisis del caso\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1/status",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1",
+                "status"
+              ]
+            },
+            "description": "SERVICE_DESK: Cambiar estado del ticket (open, in_progress, resolved, closed)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Cerrar Ticket",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Problema resuelto con exito\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1/close",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Agregar Comentario",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"Se está investigando el problema\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1/comments",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1",
+                "comments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Historial del Ticket",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/tickets/1/history",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "tickets",
+                "1",
+                "history"
+              ]
+            },
+            "description": "Ver todos los cambios realizados al ticket"
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de tickets de soporte (ms-users)"
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "GET Catálogo Completo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/catalogo?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "catalogo"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "SIN AUTENTICACIÓN: Listar productos del catálogo público"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Tipos de Productos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/catalogo/tipos",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "catalogo",
+                "tipos"
+              ]
+            },
+            "description": "SIN AUTENTICACIÓN: Tipos de productos disponibles"
+          },
+          "response": []
+        }
+      ],
+      "description": "Catálogo público de productos (ms-inventory)"
+    },
+    {
+      "name": "Inventario",
+      "item": [
+        {
+          "name": "POST Trasladar Stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreProducto\": \"Shampoo Manzanilla\",\n  \"tipoProducto\": \"Cosmetico\",\n  \"cantidad\": 50,\n  \"unidad\": \"unidades\",\n  \"numeroLote\": \"LOT-2026-001\",\n  \"fechaVencimiento\": \"2027-12-31\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/trasladar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "trasladar"
+              ]
+            },
+            "description": "SUPERVISOR: Trasladar productos entre bodegas"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Stock Disponible",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/stock?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "stock"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Stock Bajo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/stock/bajo",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "stock",
+                "bajo"
+              ]
+            },
+            "description": "SUPERVISOR: Productos con stock bajo (requiere reorden)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Trasladar Lote a Inventario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/lotes/1/trasladar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "lotes",
+                "1",
+                "trasladar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Lotes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/lotes?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "lotes"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Notificar Stock Bajo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"supervisor.inventario@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/1/notificar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "1",
+                "notificar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Enviar Pedido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/pedidos/1/enviar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "pedidos",
+                "1",
+                "enviar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Crear Pedido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente_id\": 12,\n  \"nombre_cliente\": \"Farmacia San Jose\",\n  \"nit_cliente\": \"1234567-8\",\n  \"direccion_entrega\": \"Zona 1, Guatemala\",\n  \"detalles\": [\n    {\n      \"inventario_id\": 1,\n      \"cantidad\": 10,\n      \"precio_unitario\": 24.5\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/pedidos",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Pedidos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/pedidos?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Finalizar Pedido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/pedidos/1/finalizar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "pedidos",
+                "1",
+                "finalizar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Pedido por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/pedidos/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "pedidos",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs de Inventario",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/logs?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de stock e inventario (ms-inventory)"
+    },
+    {
+      "name": "E-Commerce / Carrito",
+      "item": [
+        {
+          "name": "POST Agregar al Carrito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inventarioId\": 1,\n  \"cantidad\": 3\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/carrito/items",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "carrito",
+                "items"
+              ]
+            },
+            "description": "CLIENT: Agregar producto al carrito"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Ver Carrito",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/carrito",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "carrito"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Actualizar Cantidad en Carrito",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": \"5\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/carrito/items/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "carrito",
+                "items",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Quitar del Carrito",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/carrito/items/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "carrito",
+                "items",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre_cliente\": \"Cliente Demo\",\n  \"nit_cliente\": \"1234567-8\",\n  \"direccion_entrega\": \"Zona 5, Guatemala\",\n  \"comentario\": \"Entregar por la tarde\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/checkout",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "checkout"
+              ]
+            },
+            "description": "CLIENT: Procesar compra"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Vaciar Carrito",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/inventario/ecommerce/carrito",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "inventario",
+                "ecommerce",
+                "carrito"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de carrito y compras (ms-inventory)"
+    },
+    {
+      "name": "Control de Calidad",
+      "item": [
+        {
+          "name": "GET Lotes de Calidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/quality/batches?status=PENDING&assignedTo=1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "quality",
+                "batches"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "assignedTo",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Listar lotes pendientes de analizar (PENDING, ANALYZING, RELEASED, REJECTED)"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Asignar Lote",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"performedBy\": 1,\n  \"operatorId\": 7,\n  \"comment\": \"Asignacion inicial\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/quality/batches/1/assign",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "quality",
+                "batches",
+                "1",
+                "assign"
+              ]
+            },
+            "description": "SUPERVISOR: Asignar lote a analista"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Analizar Lote",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"analystId\": 7,\n  \"decision\": \"APPROVED\",\n  \"analysisType\": \"FISICO_QUIMICO\",\n  \"results\": {\n    \"ph\": 7.2,\n    \"viscosidad\": 2.5\n  },\n  \"comments\": \"Analisis completado\",\n  \"skipAssignmentCheck\": false\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/quality/batches/1/analyze",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "quality",
+                "batches",
+                "1",
+                "analyze"
+              ]
+            },
+            "description": "OPERATOR: Analizar parámetros del lote"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Liberar o Rechazar Lote",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"performedBy\": 1,\n  \"comment\": \"Aprobado para liberar\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/quality/batches/1/release",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "quality",
+                "batches",
+                "1",
+                "release"
+              ]
+            },
+            "description": "SUPERVISOR: APROBADO o RECHAZADO"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs de Calidad",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/quality/logs?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "quality",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de lotes de calidad (ms-quality)"
+    },
+    {
+      "name": "Producción",
+      "item": [
+        {
+          "name": "POST Crear Fórmula",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Crema Hidratante\",\n  \"sigla\": \"CRHID\",\n  \"compuestos\": [\"Agua\", \"Glicerina\", \"Aloe Vera\"],\n  \"estado\": \"ACTIVA\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas"
+              ]
+            },
+            "description": "SUPERVISOR: Crear nueva fórmula de producto"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Fórmulas Activas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas/active",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas",
+                "active"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Todas las Fórmulas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Actualizar Fórmula",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Crema Hidratante Plus\",\n  \"sigla\": \"CRHIDP\",\n  \"compuestos\": [\"Agua\", \"Glicerina\"],\n  \"estado\": \"ACTIVA\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Eliminar Fórmula",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Detalle de Fórmula",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/formulas/1",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "formulas",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Crear Lote de Producción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreProducto\": \"Crema Hidratante\",\n  \"fechaCaducidad\": \"2027-12-31\",\n  \"noOrden\": \"OP-2026-001\",\n  \"cantidad\": 500,\n  \"tipo\": \"COSMETICO\",\n  \"formulaId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/lotes",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "lotes"
+              ]
+            },
+            "description": "OPERATOR: Crear nuevo lote de producción"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Lotes de Producción",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/lotes?status=in_progress&page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "lotes"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "in_progress"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Finalizar Lote",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comentario\": \"Produccion completada sin incidencias\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/lotes/1/finalizar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "lotes",
+                "1",
+                "finalizar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Ordenes Disponibles para Lote",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/ordenes/disponibles-lote",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "ordenes",
+                "disponibles-lote"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Órdenes de Producción",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/ordenes",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "ordenes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Iniciar Orden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/ordenes/iniciar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "ordenes",
+                "iniciar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Finalizar Orden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1,\n  \"noLote\": \"LOT-2026-001\",\n  \"comentario\": \"Orden finalizada correctamente\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/production/ordenes/finalizar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "ordenes",
+                "finalizar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs de Producción",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/logs?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs por Módulo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/production/logs/by-modulo?modulo=formulas&page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "production",
+                "logs",
+                "by-modulo"
+              ],
+              "query": [
+                {
+                  "key": "modulo",
+                  "value": "formulas"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de fórmulas, lotes y órdenes de producción (ms-production)"
+    },
+    {
+      "name": "Planificación",
+      "item": [
+        {
+          "name": "POST Crear Orden de Planificación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Orden mensual de produccion\",\n  \"producto\": \"Crema Hidratante\",\n  \"cantidad\": 500,\n  \"fecha_vencimiento\": \"2026-12-31\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning"
+              ]
+            },
+            "description": "CHIEF: Crear nueva orden de planificación"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Órdenes Creadas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/planning/creadas?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "creadas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Órdenes en estado CREADA"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Órdenes Activas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/planning/activas?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "activas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Órdenes en progreso"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Órdenes en Producción",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/planning/en-produccion?page=1&limit=10",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "en-produccion"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Modificar Orden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning/1/modificar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "1",
+                "modificar"
+              ]
+            },
+            "description": "CHIEF: Modificar orden creada"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Guardar Orden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Orden ajustada por demanda\",\n  \"cantidad\": 600\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning/1/guardar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "1",
+                "guardar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Enviar a Producción",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning/1/enviar-produccion",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "1",
+                "enviar-produccion"
+              ]
+            },
+            "description": "Enviar orden de planificación a producción"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Generar Nueva desde Vencida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning/1/generar-nueva",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "1",
+                "generar-nueva"
+              ]
+            },
+            "description": "ASSISTANT: Generar nueva orden desde una vencida"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH Eliminar Orden",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/planning/1/eliminar",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "1",
+                "eliminar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Órdenes Vencidas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/planning/caducadas",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "caducadas"
+              ]
+            },
+            "description": "ASSISTANT: Órdenes que pasaron su fecha de entrega"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Logs de Planificación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{JWT_TOKEN}}"
+              }
+            ],
+            "url": {
+              "raw": "{{BASE_URL}}/planning/logs?usuario=1&accion=UPDATE",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "planning",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "usuario",
+                  "value": "1"
+                },
+                {
+                  "key": "accion",
+                  "value": "UPDATE"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestión de órdenes de planificación (ms-planning)"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "JWT_TOKEN",
+      "value": ""
+    }
+  ]
+}
