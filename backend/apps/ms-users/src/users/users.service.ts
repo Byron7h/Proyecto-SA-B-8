@@ -307,17 +307,11 @@ export class UsersService {
     const roleName = payload.rol?.trim();
     const status = payload.estado ?? UserStatus.ACTIVE;
 
-    const query = this.userRepository
+    const users = await this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.userRoles', 'userRole')
       .leftJoin('userRole.role', 'role')
-      .andWhere('user.status = :status', { status });
-
-    if (roleName) {
-      query.andWhere('role.name = :roleName', { roleName });
-    }
-
-    const users = await query
+      .andWhere('user.status = :status', { status })
       .orderBy('user.firstName', 'ASC')
       .addOrderBy('user.lastName', 'ASC');
 
