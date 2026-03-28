@@ -16,6 +16,7 @@ export default function PedidosList() {
   const { user } = useAuth();
   const isOperator = user?.rol === ROLE_NAME.OPERATOR_INVENTORY || user?.rol === ROLE_NAME.ADMIN;
   const [pedidos, setPedidos] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [modal, setModal] = useState(null);
@@ -163,6 +164,16 @@ export default function PedidosList() {
     },
   ];
 
+  // Filtrado de pedidos por número, cliente o NIT
+  const pedidosFiltrados = pedidos.filter((pedido) => {
+    const texto = search.toLowerCase();
+    return (
+      pedido.numero_pedido?.toLowerCase().includes(texto) ||
+      pedido.nombre_cliente?.toLowerCase().includes(texto) ||
+      pedido.nit_cliente?.toLowerCase().includes(texto)
+    );
+  });
+
   return (
     <div>
       <div className="page-header">
@@ -175,6 +186,16 @@ export default function PedidosList() {
         )}
       </div>
 
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <input
+          type="text"
+          className="filter-input"
+          placeholder="Buscar por número, cliente o NIT..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+
       {error && <Alert type="error">{error}</Alert>}
 
       {loading ? (
@@ -182,7 +203,7 @@ export default function PedidosList() {
       ) : (
         <DataTable
           columns={columns}
-          data={pedidos}
+          data={pedidosFiltrados}
           emptyMessage="No hay pedidos registrados"
         />
       )}

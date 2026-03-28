@@ -5,9 +5,14 @@ const CATALOGO_BASE = '/api/catalogo';
 
 export const inventarioApi = {
   // ── Stock por lote (lotes con estado "Disponible") ──
-  obtenerLotes: () => api.get(`${BASE}/lotes`),
+  obtenerLotes: (filtros = {}) => {
+    const params = new URLSearchParams();
+    if (filtros.q) params.append('q', filtros.q);
+    const query = params.toString();
+    return api.get(`${BASE}/lotes${query ? `?${query}` : ''}`);
+  },
 
-  trasladarLote: (id) => api.patch(`${BASE}/lotes/${id}/trasladar`),
+  trasladarLote: (id, precio) => api.patch(`${BASE}/lotes/${id}/trasladar`, { precio_base: precio }),
 
   // ── Inventario general (lotes con estado "Inventariado") ──
   obtenerStock: () => api.get(`${BASE}/stock`),

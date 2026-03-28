@@ -10,6 +10,7 @@ import { useAuth } from '../../context/useAuth';
 import { ROLE_NAME } from '../../constants/roles';
 import '../../styles/pages.css';
 
+
 export default function StockList() {
   const { user } = useAuth();
   const isSupervisorInventory = user?.rol === ROLE_NAME.SUPERVISOR_INVENTORY;
@@ -20,6 +21,7 @@ export default function StockList() {
   const [success, setSuccess] = useState(null);
   const [modal, setModal] = useState(null);
   const [emailNotif, setEmailNotif] = useState('');
+  const [search, setSearch] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -124,6 +126,15 @@ export default function StockList() {
     },
   ];
 
+  // Filtrado de productos por nombre o tipo
+  const productosFiltrados = productos.filter((producto) => {
+    const texto = search.toLowerCase();
+    return (
+      producto.nombre_producto?.toLowerCase().includes(texto) ||
+      producto.tipo_producto?.toLowerCase().includes(texto)
+    );
+  });
+
   return (
     <div>
       <div className="page-header">
@@ -131,6 +142,16 @@ export default function StockList() {
           <h1>Inventario general</h1>
           <p>Productos trasladados al inventario (estado Inventariado)</p>
         </div>
+      </div>
+
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <input
+          type="text"
+          className="filter-input"
+          placeholder="Buscar por producto o tipo..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
@@ -141,7 +162,7 @@ export default function StockList() {
       ) : (
         <DataTable
           columns={columns}
-          data={productos}
+          data={productosFiltrados}
           emptyMessage="No hay productos en inventario"
         />
       )}

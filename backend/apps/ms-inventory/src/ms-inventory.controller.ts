@@ -74,9 +74,10 @@ export class MsInventarioController {
   }
 
   @MessagePattern('inventario.trasladarAInventario')
-  trasladarAInventario(@Payload() payload: { id: number; usuarioId: number }) {
+  trasladarAInventario(@Payload() payload: { id: number; precio_base: number; usuarioId: number }) {
     return this.inventarioService.trasladarAInventario(
       payload.id,
+      payload.precio_base,
       payload.usuarioId,
     );
   }

@@ -12,6 +12,7 @@ export default function ProductionOrdenes() {
   const navigate = useNavigate();
 
   const [ordenes, setOrdenes] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -258,6 +259,16 @@ export default function ProductionOrdenes() {
           <h1>Ordenes para produccion</h1>
           <p>Gestion de ordenes con estado para producir</p>
         </div>
+      </div>
+
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <input
+          type="text"
+          className="filter-input"
+          placeholder="Buscar por número, producto o descripción..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
 
       {error && <Alert type="error">{error}</Alert>}

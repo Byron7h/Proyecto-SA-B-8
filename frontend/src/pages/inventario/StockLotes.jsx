@@ -18,34 +18,43 @@ export default function StockLotes() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [modal, setModal] = useState(null);
+  const [transferModal, setTransferModal] = useState(null);
+  const [precio, setPrecio] = useState('');
+  const [filtros, setFiltros] = useState({ q: '' });
 
   const cargar = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const { data } = await inventarioApi.obtenerLotes();
+      const { data } = await inventarioApi.obtenerLotes(filtros);
       setLotes(data);
     } catch {
       setError('No se pudo cargar los lotes');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filtros]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
 
-  const handleTrasladar = async (id, nombre) => {
+  const handleTrasladar = async (id, nombre, precio) => {
+    if (!precio || isNaN(precio) || Number(precio) <= 0) {
+      setError('Debe ingresar un precio base válido (> 0)');
+      return;
+    }
     try {
-      await inventarioApi.trasladarLote(id);
-      setModal(null);
+      await inventarioApi.trasladarLote(id, precio);
+      setTransferModal(null);
+      setPrecio('');
       setSuccess(`Lote "${nombre}" trasladado a inventario exitosamente`);
       setTimeout(() => setSuccess(null), 4000);
       cargar();
     } catch (err) {
       setError(err.response?.data?.message || 'Error al trasladar lote');
-      setModal(null);
+      setTransferModal(null);
+      setPrecio('');
     }
   };
 
@@ -95,11 +104,12 @@ export default function StockLotes() {
           size="sm"
           variant="primary"
           onClick={() =>
-            setModal({
-              title: 'Trasladar a inventario',
-              message: `¿Deseas trasladar el lote "${row.numero_lote}" (${row.nombre_producto}, ${row.cantidad} ${row.unidad || 'unidades'}) al inventario?`,
-              onConfirm: () => handleTrasladar(row.id, row.nombre_producto),
-              variant: 'primary',
+            setTransferModal({
+              id: row.id,
+              nombre: row.nombre_producto,
+              numero_lote: row.numero_lote,
+              cantidad: row.cantidad,
+              unidad: row.unidad,
             })
           }
         >
@@ -117,6 +127,19 @@ export default function StockLotes() {
           <p>Lotes liberados pendientes de traslado a inventario</p>
         </div>
       </div>
+
+      <section className="catalog-filters" style={{ marginBottom: '1.5rem' }}>
+        <label htmlFor="lotes-busqueda">
+          Buscar
+          <input
+            id="lotes-busqueda"
+            type="text"
+            value={filtros.q}
+            placeholder="Producto o No. Lote"
+            onChange={(e) => setFiltros((prev) => ({ ...prev, q: e.target.value }))}
+          />
+        </label>
+      </section>
 
       {error && <Alert type="error">{error}</Alert>}
       {success && <Alert type="success">{success}</Alert>}
@@ -140,6 +163,30 @@ export default function StockLotes() {
           confirmVariant={modal.variant}
         >
           <p>{modal.message}</p>
+        </Modal>
+      )}
+
+      {transferModal && (
+        <Modal
+          title="Trasladar a inventario"
+          onConfirm={() => handleTrasladar(transferModal.id, transferModal.nombre, precio)}
+          onCancel={() => { setTransferModal(null); setPrecio(''); }}
+          confirmText="Trasladar"
+          confirmVariant="primary"
+        >
+          <p>¿Deseas trasladar el lote "{transferModal.numero_lote}" ({transferModal.nombre}, {transferModal.cantidad} {transferModal.unidad || 'unidades'}) al inventario?</p>
+          <div style={{ marginTop: '1rem' }}>
+            <label htmlFor="precio">Precio base del producto:</label>
+            <input
+              id="precio"
+              type="number"
+              step="0.01"
+              value={precio}
+              onChange={(e) => setPrecio(e.target.value)}
+              placeholder="Ingrese el precio"
+              style={{ width: '100%', padding: '0.5rem', marginTop: '0.5rem' }}
+            />
+          </div>
         </Modal>
       )}
     </div>

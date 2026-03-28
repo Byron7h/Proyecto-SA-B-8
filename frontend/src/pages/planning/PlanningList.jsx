@@ -16,6 +16,7 @@ export default function PlanningList() {
   const { user } = useAuth();
   const isChief = user?.rol === ROLE_NAME.CHIEF_PLANNING || user?.rol === ROLE_NAME.ADMIN;
   const [ordenes, setOrdenes] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [modal, setModal] = useState(null);
@@ -145,6 +146,16 @@ export default function PlanningList() {
     },
   ];
 
+  // Filtrado de ordenes por número, producto o descripción
+  const ordenesFiltradas = ordenes.filter((orden) => {
+    const texto = search.toLowerCase();
+    return (
+      orden.numero_orden?.toLowerCase().includes(texto) ||
+      orden.producto?.toLowerCase().includes(texto) ||
+      orden.descripcion?.toLowerCase().includes(texto)
+    );
+  });
+
   return (
     <div>
       <div className="page-header">
@@ -157,6 +168,16 @@ export default function PlanningList() {
         )}
       </div>
 
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <input
+          type="text"
+          className="filter-input"
+          placeholder="Buscar por número, producto o descripción..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+
       {error && <Alert type="error">{error}</Alert>}
 
       {loading ? (
@@ -164,7 +185,7 @@ export default function PlanningList() {
       ) : (
         <DataTable
           columns={columns}
-          data={ordenes}
+          data={ordenesFiltradas}
           emptyMessage="No hay ordenes activas"
         />
       )}
