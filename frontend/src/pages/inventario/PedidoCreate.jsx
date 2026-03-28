@@ -46,18 +46,19 @@ export default function PedidoCreate() {
   const handleDetalleChange = (index, field, value) => {
     setDetalles((prev) => {
       const copia = [...prev];
-      copia[index] = { ...copia[index], [field]: value };
+      if (field === 'inventario_id') {
+        // Al seleccionar producto, buscar el precio base y setearlo
+        const producto = stock.find((p) => p.id === Number(value));
+        copia[index] = {
+          ...copia[index],
+          inventario_id: value,
+          precio_unitario: producto ? producto.precio_base : '',
+        };
+      } else {
+        copia[index] = { ...copia[index], [field]: value };
+      }
       return copia;
     });
-  };
-
-  const agregarDetalle = () => {
-    setDetalles((prev) => [...prev, { inventario_id: '', cantidad: '', precio_unitario: '' }]);
-  };
-
-  const eliminarDetalle = (index) => {
-    if (detalles.length === 1) return;
-    setDetalles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e) => {
@@ -204,26 +205,13 @@ export default function PedidoCreate() {
                   min="0.01"
                   step="0.01"
                   value={detalle.precio_unitario}
-                  onChange={(e) => handleDetalleChange(index, 'precio_unitario', e.target.value)}
+                  readOnly
                   placeholder="0.00"
                 />
-              </div>
-              <div className="form-group" style={{ alignSelf: 'end' }}>
-                {detalles.length > 1 && (
-                  <Button type="button" size="sm" variant="danger" onClick={() => eliminarDetalle(index)}>
-                    Quitar
-                  </Button>
-                )}
               </div>
             </div>
           </div>
         ))}
-
-        <div style={{ marginBottom: '16px' }}>
-          <Button type="button" variant="secondary" size="sm" onClick={agregarDetalle}>
-            Agregar producto
-          </Button>
-        </div>
 
         <div className="form-actions">
           <Button type="submit" disabled={loading}>

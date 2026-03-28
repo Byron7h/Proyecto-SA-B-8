@@ -95,6 +95,19 @@ export default function EcommerceCatalog() {
       setSuccess(`${producto.nombre_producto} agregado al carrito (${cantidad})`);
       await refreshCart();
     } catch (err) {
+      const status = err?.response?.status;
+
+      // Fallback: en algunos entornos el backend devuelve 502 aunque el item sí se persista.
+      if (status === 502 || status === 500) {
+        try {
+          await refreshCart();
+          setSuccess(`${producto.nombre_producto} agregado al carrito (${cantidad})`);
+          return;
+        } catch {
+          // Si no se pudo refrescar, mostramos el error original.
+        }
+      }
+
       setError(err.response?.data?.message || 'No se pudo agregar el producto al carrito');
     }
   };

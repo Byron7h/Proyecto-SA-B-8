@@ -35,4 +35,8 @@ export class CreateInventarioDto {
   @IsInt()
   @IsPositive()
   creado_por: number;
+
+  @IsNotEmpty()
+  @IsPositive()
+  precio_base: number;
 }

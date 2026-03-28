@@ -38,6 +38,8 @@ docker run -d --name nats-server -p 4222:4222 -p 8222:8222 nats
 
 4. Ejecutar componentes principales:
 
+> Ejecutar estos comandos desde la carpeta `backend/`.
+
 ```bash
 npm run start:dev:api
 npm run start:dev:ms-users
@@ -45,10 +47,10 @@ npm run start:dev:ms-planning
 npm run start:dev:ms-quality
 npm run start:dev:ms-inventory
 npm run start:dev:ms-notifications
-npm run start:dev ms-production
+npx nest start ms-production --watch
 ```
 
-5. Para ms-production (sin script dedicado):
+5. Para ms-production (sin script dedicado), usar:
 
 ```bash
 npx nest start ms-production --watch

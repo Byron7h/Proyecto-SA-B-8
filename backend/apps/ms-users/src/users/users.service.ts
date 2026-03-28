@@ -311,7 +311,13 @@ export class UsersService {
       .createQueryBuilder('user')
       .leftJoin('user.userRoles', 'userRole')
       .leftJoin('userRole.role', 'role')
-      .andWhere('user.status = :status', { status })
+      .andWhere('user.status = :status', { status });
+
+    if (roleName) {
+      query.andWhere('role.name = :roleName', { roleName });
+    }
+
+    const users = await query
       .orderBy('user.firstName', 'ASC')
       .addOrderBy('user.lastName', 'ASC');
 

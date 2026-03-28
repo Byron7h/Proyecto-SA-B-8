@@ -44,12 +44,13 @@ export class TrasladarInventarioDto {
 }
 
 // ──────────────────────────────────────────────
-// Notificar stock bajo
+// Trasladar lote a inventario con precio
 // ──────────────────────────────────────────────
-export class NotificarStockDto {
-  @IsOptional()
-  @IsString()
-  email?: string;
+export class TrasladarLoteDto {
+  @IsNumber({}, { message: 'El precio base debe ser un número' })
+  @Min(0, { message: 'El precio base debe ser mayor o igual a 0' })
+  @Type(() => Number)
+  precio_base: number;
 }
 
 // ──────────────────────────────────────────────

@@ -14,6 +14,7 @@ export default function PlanningExpired() {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [modal, setModal] = useState(null);
+  const [search, setSearch] = useState('');
 
   const cargarCaducadas = useCallback(async () => {
     try {
@@ -128,6 +129,16 @@ export default function PlanningExpired() {
     },
   ];
 
+  // Filtrado de ordenes por número, producto o descripción
+  const ordenesFiltradas = ordenes.filter((orden) => {
+    const texto = search.toLowerCase();
+    return (
+      orden.numero_orden?.toLowerCase().includes(texto) ||
+      orden.producto?.toLowerCase().includes(texto) ||
+      orden.descripcion?.toLowerCase().includes(texto)
+    );
+  });
+
   return (
     <div>
       <div className="page-header">
@@ -135,6 +146,16 @@ export default function PlanningExpired() {
           <h1>Ordenes caducadas</h1>
           <p>Ordenes cuya fecha de vencimiento ha pasado</p>
         </div>
+      </div>
+
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <input
+          type="text"
+          className="filter-input"
+          placeholder="Buscar por orden, producto o descripción..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
       </div>
 
       {error && <Alert type="error">{error}</Alert>}
@@ -145,7 +166,7 @@ export default function PlanningExpired() {
       ) : (
         <DataTable
           columns={columns}
-          data={ordenes}
+          data={ordenesFiltradas}
           emptyMessage="No hay ordenes caducadas"
         />
       )}
