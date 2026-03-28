@@ -22,11 +22,20 @@ import { LogsService } from './services/logs.service';
 describe('InventarioService', () => {
   let service: InventarioService;
 
+  const queryBuilderMock = {
+    leftJoinAndSelect: jest.fn().mockReturnThis(),
+    where: jest.fn().mockReturnThis(),
+    andWhere: jest.fn().mockReturnThis(),
+    orderBy: jest.fn().mockReturnThis(),
+    getMany: jest.fn(),
+  };
+
   const inventarioRepoMock = {
     findOne: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
     find: jest.fn(),
+    createQueryBuilder: jest.fn().mockReturnValue(queryBuilderMock),
   };
   const estadoRepoMock = { findOne: jest.fn() };
   const tipoProductoRepoMock = { findOne: jest.fn() };
@@ -46,20 +55,35 @@ describe('InventarioService', () => {
     }).compile();
 
     service = module.get<InventarioService>(InventarioService);
-    jest.clearAllMocks();
+
+    // Limpiar solo los mocks de las llamadas previas (no createQueryBuilder)
+    inventarioRepoMock.findOne.mockClear();
+    inventarioRepoMock.create.mockClear();
+    inventarioRepoMock.save.mockClear();
+    inventarioRepoMock.find.mockClear();
+    estadoRepoMock.findOne.mockClear();
+    tipoProductoRepoMock.findOne.mockClear();
+    logsServiceMock.registrar.mockClear();
+
+    // Configurar query builder
+    queryBuilderMock.leftJoinAndSelect.mockReturnThis();
+    queryBuilderMock.where.mockReturnThis();
+    queryBuilderMock.andWhere.mockReturnThis();
+    queryBuilderMock.orderBy.mockReturnThis();
+    inventarioRepoMock.createQueryBuilder.mockReturnValue(queryBuilderMock);
   });
 
   it('trasladar: lanza NotFoundException cuando el estado "Disponible" no existe en BD', async () => {
-    estadoRepoMock.findOne.mockResolvedValue(null); // estado no configurado
+    estadoRepoMock.findOne.mockResolvedValue(null);
 
     await expect(
       service.trasladar({
-        nombreProducto: 'Azucar',
-        tipoProducto: 'Materia Prima',
-        cantidad: 50,
-        unidad: 'kg',
-        numeroLote: 'L-001',
-        fechaVencimiento: '2027-01-01',
+        nombreProducto: 'Amoxicilina 500mg',
+        tipoProducto: 'Capsula',
+        cantidad: 200,
+        unidad: 'capsulas',
+        numeroLote: 'MED-2027-001',
+        fechaVencimiento: '2027-06-30',
         usuarioId: 1,
       }),
     ).rejects.toThrow(NotFoundException);
@@ -67,7 +91,7 @@ describe('InventarioService', () => {
 
   it('trasladar: suma la cantidad al lote existente cuando el mismo numeroLote ya está registrado', async () => {
     const estadoDisponible = { id: 1, estado: 'Disponible' };
-    const loteExistente = { id: 5, numero_lote: 'L-002', cantidad: 30 };
+    const loteExistente = { id: 5, numero_lote: 'MED-2027-002', cantidad: 150 };
 
     estadoRepoMock.findOne.mockResolvedValue(estadoDisponible);
     inventarioRepoMock.findOne.mockResolvedValue(loteExistente);
@@ -75,29 +99,43 @@ describe('InventarioService', () => {
     logsServiceMock.registrar.mockResolvedValue(undefined);
 
     await service.trasladar({
-      nombreProducto: 'Azucar',
-      tipoProducto: 'Materia Prima',
-      cantidad: 20,
-      unidad: 'kg',
-      numeroLote: 'L-002',
-      fechaVencimiento: '2027-01-01',
+      nombreProducto: 'Ibuprofeno 400mg',
+      tipoProducto: 'Tableta',
+      cantidad: 100,
+      unidad: 'tabletas',
+      numeroLote: 'MED-2027-002',
+      fechaVencimiento: '2027-12-31',
       usuarioId: 1,
     });
 
-    // 30 originales + 20 nuevos = 50
-    expect(loteExistente.cantidad).toBe(50);
+    // 150 originales + 100 nuevos = 250
+    expect(loteExistente.cantidad).toBe(250);
     expect(inventarioRepoMock.save).toHaveBeenCalledTimes(1);
   });
 
   it('obtenerLotes: retorna los lotes que devuelve el repositorio', async () => {
     const lotesEsperados = [
-      { id: 1, numero_lote: 'L-001', estado: { estado: 'Disponible' } },
+      {
+        id: 1,
+        numero_lote: 'MED-2027-001',
+        nombre_producto: 'Amoxicilina 500mg',
+        estado: { estado: 'Disponible' },
+      },
+      {
+        id: 2,
+        numero_lote: 'MED-2027-002',
+        nombre_producto: 'Ibuprofeno 400mg',
+        estado: { estado: 'Disponible' },
+      },
     ];
-    inventarioRepoMock.find.mockResolvedValue(lotesEsperados);
+    // El servicio usa createQueryBuilder, no find
+    queryBuilderMock.getMany.mockResolvedValue(lotesEsperados);
 
     const resultado = await service.obtenerLotes();
 
-    expect(inventarioRepoMock.find).toHaveBeenCalledTimes(1);
+    expect(inventarioRepoMock.createQueryBuilder).toHaveBeenCalled();
+    expect(queryBuilderMock.where).toHaveBeenCalled();
+    expect(queryBuilderMock.orderBy).toHaveBeenCalled();
     expect(resultado).toEqual(lotesEsperados);
   });
 });
