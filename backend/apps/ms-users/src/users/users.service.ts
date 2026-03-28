@@ -308,7 +308,7 @@ export class UsersService {
     const roleName = payload.rol?.trim();
     const status = payload.estado ?? UserStatus.ACTIVE;
 
-    const query = this.userRepository
+    const users = await this.userRepository
       .createQueryBuilder('user')
       .leftJoin('user.userRoles', 'userRole')
       .leftJoin('userRole.role', 'role')
