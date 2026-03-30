@@ -101,7 +101,8 @@ export class LotesController {
     });
   }
 
-  /**
+  /*
+  
    * Escucha el evento de aprobación emitido por ms-quality
    * Cambia el estado del lote a "Aprobado"
    */
