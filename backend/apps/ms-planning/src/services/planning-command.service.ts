@@ -7,7 +7,7 @@ import { Planificacion } from '../domain/entities/planificacion.entity';
 import { Estado } from '../domain/entities/estado.entity';
 import { PlanificacionLogService } from '../ms-planning-log.service';
 import { CreatePlanificacionDto } from '../domain/dto/crearPlanificacion.dto';
-import { ESTADOS } from '../domain/constants/estados.constants';
+
 
 @Injectable()
 export class PlanningCommandService {
@@ -17,7 +17,7 @@ export class PlanningCommandService {
     @InjectRepository(Planificacion)
     private readonly planificacionRepo: Repository<Planificacion>, 
 
-    @InjectRepository(Estado)
+    @InjectRepository()
     private readonly estadoRepo: Repository<Estado>,
 
     private readonly logService: PlanificacionLogService,
