@@ -57,6 +57,7 @@ export class PlanningCommandService {
         message: `Estado ${nombre} no existe`,
       });
     }
+    console.log(estado);
 
     return estado;
   }
