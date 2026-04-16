@@ -6,7 +6,7 @@ metadata:
   labels:
     app: api-gateway
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: api-gateway
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: api-gateway
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/api-gateway:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/api-gateway:v3.1.0
         imagePullPolicy: Always
         ports:
         - containerPort: 3000
@@ -48,7 +48,7 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 160Mi
           limits:
             cpu: 300m
             memory: 256Mi

@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ms-production
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: ms-production
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: ms-production
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-production:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-production:v3.1.0
         imagePullPolicy: Always
         env:
         - name: DATABASE_URL
@@ -33,7 +33,7 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 160Mi
           limits:
             cpu: 300m
             memory: 256Mi

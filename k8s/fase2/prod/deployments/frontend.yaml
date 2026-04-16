@@ -6,7 +6,7 @@ metadata:
   labels:
     app: frontend
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: frontend
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/frontend:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/frontend:v3.1.0
         imagePullPolicy: Always
         ports:
         - containerPort: 8000

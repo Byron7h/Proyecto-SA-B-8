@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ms-planning
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: ms-planning
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: ms-planning
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-planning:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-planning:v3.1.0
         imagePullPolicy: Always
         env:
         - name: DATABASE_URL
@@ -33,7 +33,7 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 160Mi
           limits:
             cpu: 300m
             memory: 256Mi
