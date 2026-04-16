@@ -19,6 +19,9 @@ spec:
       - name: ms-users
         image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-users:v3.1.0
         imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
         envFrom:
         - secretRef:
             name: app-config

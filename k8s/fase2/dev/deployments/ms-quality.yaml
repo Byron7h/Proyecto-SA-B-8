@@ -19,6 +19,9 @@ spec:
       - name: ms-quality
         image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-quality:latest
         imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
         env:
         - name: DATABASE_URL_QUALITY
           valueFrom:

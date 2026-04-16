@@ -19,6 +19,9 @@ spec:
       - name: ms-inventory
         image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-inventory:latest
         imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
         env:
         - name: DATABASE_URL
           valueFrom:
