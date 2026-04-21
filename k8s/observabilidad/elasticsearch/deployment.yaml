@@ -40,7 +40,7 @@ spec:
         - name: discovery.type
           value: "single-node"
         - name: ES_JAVA_OPTS
-          value: "-Xms1g -Xmx1g"
+          value: "-Xms2g -Xmx2g"
         - name: xpack.security.enabled
           value: "false"
         volumeMounts:
