@@ -1,7 +1,11 @@
 import { randomBytes } from 'crypto';
-import { Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
@@ -18,6 +22,8 @@ import { AuthResetPasswordDto } from './dto/reset-password.dto';
 import { AuthValidateTokenDto } from './dto/validate-token.dto';
 import { VerificationTokenEntity } from './entities/verification-token.entity';
 import { NotificationsClient } from '../notifications/notifications.client';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 type VerificationTokenType =
   | 'EMAIL_VERIFICATION'
@@ -26,6 +32,9 @@ type VerificationTokenType =
 
 @Injectable()
 export class AuthService {
+  // Logs de exito en capa de negocio; errores se centralizan en GlobalExceptionFilter.
+  private readonly logger = new Logger(AuthService.name);
+
   private readonly emailVerificationTokenTtlMs = this.getPositiveIntFromEnv(
     'AUTH_EMAIL_VERIFICATION_TOKEN_TTL_MS',
     10 * 60 * 1000,
@@ -71,6 +80,7 @@ export class AuthService {
         ...this.getLogMeta(payload),
       });
 
+      // Excepcion tipada para que el filtro global la trate como warn (4xx).
       this.rpcError(401, 'Usuario no encontrado');
     }
 
@@ -124,6 +134,13 @@ export class AuthService {
       ...this.getLogMeta(payload),
     });
 
+    // INFO para auditoria de accesos y analitica de autenticacion.
+    this.logger.log({
+      message: `Login exitoso para usuario ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(200, 'Inicio de sesión exitoso', {
       accessToken,
       tokenType: 'Bearer',
@@ -162,6 +179,12 @@ export class AuthService {
       entity: 'USER',
       entityId: String(verification.user.id),
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Correo verificado para usuario ${verification.user.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(
@@ -215,6 +238,12 @@ export class AuthService {
       ...this.getLogMeta(payload),
     });
 
+    this.logger.log({
+      message: `Recuperacion de password solicitada por ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(200, genericMessage);
   }
 
@@ -252,6 +281,12 @@ export class AuthService {
       entity: 'USER',
       entityId: String(user.id),
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Reenvio de configuracion de password inicial para usuario ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(200, genericMessage);
@@ -301,6 +336,12 @@ export class AuthService {
       entity: 'AUTH',
       entityId: String(user.id),
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Recuperacion de password solicitada por ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(
@@ -466,7 +507,7 @@ export class AuthService {
         token: refreshedToken,
       });
     } catch (error) {
-      if (error instanceof RpcException) {
+      if (error instanceof HttpException) {
         throw error;
       }
 
@@ -599,11 +640,19 @@ export class AuthService {
     };
   }
 
-  /** Lanza error RPC con formato uniforme consumido por el gateway. */
+  /** Lanza excepciones de dominio para que el filtro global normalice la respuesta RPC. */
   private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
+    if (statusCode === 404) {
+      throw new ResourceNotFoundException(message, { statusCode });
+    }
+
+    if (statusCode >= 400 && statusCode < 500) {
+      throw new ValidationFailedException(message, { statusCode });
+    }
+
+    throw new InternalServerErrorException({
       message,
+      statusCode,
     });
   }
 

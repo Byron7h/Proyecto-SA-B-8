@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository } from 'typeorm';
 import { CreateLogDto } from './dto/create-log.dto';
@@ -8,6 +8,8 @@ import { UserEntity } from '../users/entities/user.entity';
 
 @Injectable()
 export class LogsService {
+  private readonly logger = new Logger(LogsService.name);
+
   constructor(
     @InjectRepository(ActivityLogEntity)
     private readonly activityLogRepository: Repository<ActivityLogEntity>,
@@ -26,6 +28,12 @@ export class LogsService {
     });
 
     await this.activityLogRepository.save(log);
+
+    this.logger.log({
+      message: `Log de auditoria persistido: accion=${payload.action}`,
+      service: 'ms-users',
+      traceId: null,
+    });
   }
 
   /** Obtiene logs con filtros opcionales y paginación. */
@@ -75,6 +83,12 @@ export class LogsService {
       .take(limit);
 
     const [logs, total] = await query.getManyAndCount();
+
+    this.logger.log({
+      message: `Consulta de logs completada. Total registros: ${total}`,
+      service: 'ms-users',
+      traceId: null,
+    });
 
     return {
       statusCode: 200,
