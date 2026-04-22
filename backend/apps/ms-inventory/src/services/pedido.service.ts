@@ -1,7 +1,6 @@
 import {
   Injectable,
-  NotFoundException,
-  BadRequestException,
+  Logger,
   Inject,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -14,9 +13,14 @@ import { EstadoPedido } from '../domain/entitites/estadoPedido.entity';
 import { CreatePedidoDto } from '../domain/dto/crearPedido.dto';
 import { InventarioService } from './inventario.service';
 import { LogsService } from './logs.service';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class PedidosService {
+  // Logs info de hitos del flujo de pedidos; errores se tipifican con excepciones custom.
+  private readonly logger = new Logger(PedidosService.name);
+
   constructor(
     @InjectRepository(PedidoDistribucion)
     private readonly pedidoRepo: Repository<PedidoDistribucion>,
@@ -49,7 +53,8 @@ export class PedidosService {
       where: { estado: nombreEstado },
     });
     if (!estado) {
-      throw new NotFoundException(`Estado ${nombreEstado} no encontrado`);
+      // 404 de catalogo: se maneja en el filtro global con nivel warn.
+      throw new ResourceNotFoundException('EstadoPedido', 'estado', nombreEstado);
     }
     return estado;
   }
@@ -64,7 +69,7 @@ export class PedidosService {
         detalle.cantidad,
       );
       if (!hayStock) {
-        throw new BadRequestException(
+        throw new ValidationFailedException(
           `Stock insuficiente para el inventario id ${detalle.inventario_id}`,
         );
       }
@@ -135,6 +140,12 @@ export class PedidosService {
       );
     }
 
+    this.logger.log({
+      message: `Pedido ${numeroPedido} creado exitosamente`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return this.obtenerPorId(pedidoGuardado.id);
   }
 
@@ -151,7 +162,7 @@ export class PedidosService {
       relations: ['estado', 'detalles', 'detalles.inventario'],
     });
     if (!pedido) {
-      throw new NotFoundException(`Pedido con id ${id} no encontrado`);
+      throw new ResourceNotFoundException('Pedido', 'id', id);
     }
     return pedido;
   }
@@ -161,7 +172,7 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'Pendiente') {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         'Solo se pueden enviar pedidos en estado Pendiente',
       );
     }
@@ -186,6 +197,12 @@ export class PedidosService {
       estadoNuevo: 'En Tránsito',
     });
 
+    this.logger.log({
+      message: `Pedido ${pedido.numero_pedido} enviado exitosamente`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return actualizado;
   }
 
@@ -194,7 +211,7 @@ export class PedidosService {
     const estadoActual = pedido.estado.estado;
 
     if (estadoActual !== 'En Tránsito') {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         'Solo se pueden finalizar pedidos en estado En Tránsito',
       );
     }
@@ -217,6 +234,12 @@ export class PedidosService {
       numeroPedido: pedido.numero_pedido,
       estadoAnterior: estadoActual,
       estadoNuevo: 'Finalizado',
+    });
+
+    this.logger.log({
+      message: `Pedido ${pedido.numero_pedido} finalizado exitosamente`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     return actualizado;

@@ -21,6 +21,7 @@ import { DatabaseModule } from './database/database.module';
 import { ConfigModule } from '@nestjs/config';
 import { CatalogoService } from './services/catalogo.service';
 import { CarritoService } from './services/carrito.service';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 
 @Module({
   imports: [
@@ -30,6 +31,11 @@ import { CarritoService } from './services/carrito.service';
     }),
 
     ScheduleModule.forRoot(),
+    // Expone metricas base de Node/Nest en /metrics para Prometheus.
+    PrometheusModule.register({
+      path: '/metrics',
+      defaultMetrics: { enabled: true },
+    }),
     ClientsModule.register([
       {
         name: 'NOTIFICATIONS_SERVICE',
