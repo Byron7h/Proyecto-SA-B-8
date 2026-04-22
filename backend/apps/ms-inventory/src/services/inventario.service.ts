@@ -1,8 +1,7 @@
 import {
   Injectable,
   Inject,
-  NotFoundException,
-  BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ClientProxy } from '@nestjs/microservices';
@@ -12,9 +11,14 @@ import { Inventario } from '../domain/entitites/inventario.entity';
 import { EstadoInventario } from '../domain/entitites/estadoInventario.entity';
 import { TipoProducto } from '../domain/entitites/tipoProducto.entity';
 import { LogsService } from './logs.service';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class InventarioService {
+  // Logger de negocio: operaciones exitosas (info). Errores se centralizan en el filtro global.
+  private readonly logger = new Logger(InventarioService.name);
+
   constructor(
     @InjectRepository(Inventario)
     private readonly inventarioRepo: Repository<Inventario>,
@@ -97,7 +101,12 @@ export class InventarioService {
     });
 
     if (!estadoDisponible) {
-      throw new NotFoundException('Estado Disponible no encontrado');
+      // 404 de dominio: el filtro global la traduce a warn y respuesta estandar.
+      throw new ResourceNotFoundException(
+        'EstadoInventario',
+        'estado',
+        'Disponible',
+      );
     }
 
     const inventarioExistente = await this.inventarioRepo.findOne({
@@ -124,6 +133,12 @@ export class InventarioService {
         comentario: `Stock actualizado sumando ${datosLote.cantidad} unidades del lote ${datosLote.numeroLote}`,
       });
 
+      this.logger.log({
+        message: `Lote ${datosLote.numeroLote} actualizado sumando ${datosLote.cantidad} unidades`,
+        service: 'ms-inventory',
+        traceId: null,
+      });
+
       return actualizado;
     }
 
@@ -147,6 +162,12 @@ export class InventarioService {
       estadoNuevoId: estadoDisponible.id,
       realizadoPor: datosLote.usuarioId,
       comentario: `Lote ${datosLote.numeroLote} trasladado a inventario`,
+    });
+
+    this.logger.log({
+      message: `Lote ${datosLote.numeroLote} trasladado a inventario`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     return guardado;
@@ -192,11 +213,12 @@ export class InventarioService {
     });
 
     if (!lote) {
-      throw new NotFoundException(`Lote con id ${id} no encontrado`);
+      throw new ResourceNotFoundException('Lote', 'id', id);
     }
 
     if (lote.estado?.estado !== 'Disponible') {
-      throw new BadRequestException(
+      // 400 de dominio: el filtro global la traduce a warn.
+      throw new ValidationFailedException(
         `Solo se pueden trasladar lotes en estado "Disponible". Estado actual: "${lote.estado?.estado}"`,
       );
     }
@@ -206,8 +228,10 @@ export class InventarioService {
     });
 
     if (!estadoInventariado) {
-      throw new NotFoundException(
-        'Estado "Inventariado" no encontrado en la BD',
+      throw new ResourceNotFoundException(
+        'EstadoInventario',
+        'estado',
+        'Inventariado',
       );
     }
 
@@ -223,6 +247,12 @@ export class InventarioService {
       estadoNuevoId: estadoInventariado.id,
       realizadoPor: usuarioId,
       comentario: `Lote ${lote.numero_lote} trasladado a inventario con precio ${precio_base}`,
+    });
+
+    this.logger.log({
+      message: `Lote ${lote.numero_lote} inventariado exitosamente`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     return actualizado;
@@ -263,13 +293,11 @@ export class InventarioService {
     });
 
     if (!inventario) {
-      throw new NotFoundException(
-        `Inventario con id ${inventarioId} no encontrado`,
-      );
+      throw new ResourceNotFoundException('Inventario', 'id', inventarioId);
     }
 
     if (inventario.cantidad > 100) {
-      throw new BadRequestException('El producto no tiene bajo stock');
+      throw new ValidationFailedException('El producto no tiene bajo stock');
     }
 
     // Enviar correo via ms-notifications
@@ -310,6 +338,12 @@ export class InventarioService {
       comentario: `Notificación de bajo stock enviada${to ? ` a ${to}` : ''}. Stock actual: ${inventario.cantidad}`,
     });
 
+    this.logger.log({
+      message: `Notificacion de bajo stock enviada para inventario ${inventario.id}`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return {
       mensaje: `Notificación enviada para producto ${inventario.nombre_producto}`,
     };
@@ -324,9 +358,7 @@ export class InventarioService {
     });
 
     if (!inventario) {
-      throw new NotFoundException(
-        `Inventario con id ${inventarioId} no encontrado`,
-      );
+      throw new ResourceNotFoundException('Inventario', 'id', inventarioId);
     }
 
     return inventario.cantidad >= cantidadRequerida;
@@ -342,13 +374,11 @@ export class InventarioService {
     });
 
     if (!inventario) {
-      throw new NotFoundException(
-        `Inventario con id ${inventarioId} no encontrado`,
-      );
+      throw new ResourceNotFoundException('Inventario', 'id', inventarioId);
     }
 
     if (inventario.cantidad < cantidad) {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         'Stock insuficiente para realizar el pedido',
       );
     }
@@ -371,6 +401,13 @@ export class InventarioService {
       numeroLote: actualizado.numero_lote,
       cantidadActual: actualizado.cantidad,
       estado: actualizado.estado?.estado,
+    });
+
+    // Info de exito para trazabilidad funcional en Kibana.
+    this.logger.log({
+      message: `Stock descontado para inventario ${actualizado.id}. Cantidad actual: ${actualizado.cantidad}`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     return actualizado;

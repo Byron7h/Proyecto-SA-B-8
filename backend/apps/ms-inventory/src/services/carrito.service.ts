@@ -1,9 +1,7 @@
 import {
-  BadRequestException,
   Injectable,
   InternalServerErrorException,
   Logger,
-  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -18,9 +16,12 @@ import {
 } from '../domain/dto/ecommerce.dto';
 import { PedidosService } from './pedido.service';
 import { LogsService } from './logs.service';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class CarritoService {
+  // Logs info para operaciones exitosas del carrito y debug para diagnostico local.
   private readonly logger = new Logger(CarritoService.name);
 
   constructor(
@@ -49,6 +50,7 @@ export class CarritoService {
     estadoAnteriorId?: number;
     estadoNuevoId?: number;
   }): Promise<void> {
+    // Evita que una falla de auditoria rompa la operacion principal de negocio.
     try {
       await this.logsService.registrar(params);
     } catch (error) {
@@ -211,25 +213,24 @@ export class CarritoService {
     inventarioId: number,
     cantidad: number,
   ): Promise<Inventario> {
+    // Reglas de negocio que se traducen a 404/400 mediante excepciones tipadas.
     const inventario = await this.inventarioRepo.findOne({
       where: { id: inventarioId },
       relations: ['estado', 'tipo_producto_ref'],
     });
 
     if (!inventario) {
-      throw new NotFoundException(
-        `Producto de inventario ${inventarioId} no encontrado`,
-      );
+      throw new ResourceNotFoundException('Inventario', 'id', inventarioId);
     }
 
     if (inventario.estado?.estado !== 'Inventariado') {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         'Solo se pueden comprar productos inventariados',
       );
     }
 
     if (inventario.cantidad < cantidad) {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         `Stock insuficiente para ${inventario.nombre_producto}. Disponible: ${inventario.cantidad}`,
       );
     }
@@ -240,6 +241,11 @@ export class CarritoService {
   async obtenerCarrito(clienteId: number) {
     let carrito = await this.obtenerCarritoAbierto(clienteId, false);
     if (!carrito) {
+      this.logger.log({
+        message: `Carrito consultado sin resultados para cliente ${clienteId}`,
+        service: 'ms-inventory',
+        traceId: null,
+      });
       return this.construirCarritoVacio(clienteId);
     }
 
@@ -257,6 +263,12 @@ export class CarritoService {
     if (!carrito || !carrito.items) {
       return this.construirCarritoVacio(clienteId);
     }
+
+    this.logger.log({
+      message: `Carrito consultado para cliente ${clienteId}`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
 
     return this.formatearCarrito(carrito);
   }
@@ -292,7 +304,7 @@ export class CarritoService {
 
     const cantidadFinal = (itemExistente?.cantidad ?? 0) + dto.cantidad;
     if (cantidadFinal > inventario.cantidad) {
-      throw new BadRequestException(
+      throw new ValidationFailedException(
         `No hay suficiente stock para agregar ${dto.cantidad}. Disponible: ${inventario.cantidad}`,
       );
     }
@@ -342,7 +354,7 @@ export class CarritoService {
 
         const nuevaCantidad = itemConcurrente.cantidad + dto.cantidad;
         if (nuevaCantidad > inventario.cantidad) {
-          throw new BadRequestException(
+          throw new ValidationFailedException(
             `No hay suficiente stock para agregar ${dto.cantidad}. Disponible: ${inventario.cantidad}`,
           );
         }
@@ -369,6 +381,12 @@ export class CarritoService {
       comentario: `Cliente ${clienteId} agregó inventario ${dto.inventarioId} (cantidad total ${cantidadFinal})`,
     });
 
+    this.logger.log({
+      message: `Item agregado al carrito del cliente ${clienteId}`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return this.respuestaCarritoSegura(clienteId);
   }
 
@@ -380,7 +398,7 @@ export class CarritoService {
   ) {
     const carrito = await this.obtenerCarritoAbierto(clienteId, false);
     if (!carrito) {
-      throw new NotFoundException('No hay carrito activo para actualizar');
+      throw new ResourceNotFoundException('Carrito', 'clienteId', clienteId);
     }
 
     const item = await this.carritoItemRepo.findOne({
@@ -393,7 +411,7 @@ export class CarritoService {
     });
 
     if (!item) {
-      throw new NotFoundException(`Ítem ${itemId} no encontrado en el carrito`);
+      throw new ResourceNotFoundException('CarritoItem', 'id', itemId);
     }
 
     await this.validarInventarioParaCarrito(item.inventario.id, dto.cantidad);
@@ -417,13 +435,19 @@ export class CarritoService {
       comentario: `Cliente ${clienteId} actualizó ítem ${itemId} a cantidad ${dto.cantidad}`,
     });
 
+    this.logger.log({
+      message: `Item ${itemId} actualizado en carrito de cliente ${clienteId}`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return this.obtenerCarrito(clienteId);
   }
 
   async eliminarItem(clienteId: number, usuarioId: number, itemId: number) {
     const carrito = await this.obtenerCarritoAbierto(clienteId, false);
     if (!carrito) {
-      throw new NotFoundException('No hay carrito activo para eliminar items');
+      throw new ResourceNotFoundException('Carrito', 'clienteId', clienteId);
     }
 
     const item = await this.carritoItemRepo.findOne({
@@ -432,7 +456,7 @@ export class CarritoService {
     });
 
     if (!item) {
-      throw new NotFoundException(`Ítem ${itemId} no encontrado en el carrito`);
+      throw new ResourceNotFoundException('CarritoItem', 'id', itemId);
     }
 
     await this.carritoItemRepo.delete(item.id);
@@ -447,6 +471,12 @@ export class CarritoService {
       accion: 'CARRITO_ITEM_ELIMINADO',
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} eliminó ítem ${itemId} del carrito`,
+    });
+
+    this.logger.log({
+      message: `Item ${itemId} eliminado de carrito de cliente ${clienteId}`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     if (eliminado) {
@@ -474,6 +504,12 @@ export class CarritoService {
       comentario: `Cliente ${clienteId} olvidó el carrito ${carrito.id}`,
     });
 
+    this.logger.log({
+      message: `Carrito ${carrito.id} olvidado por cliente ${clienteId}`,
+      service: 'ms-inventory',
+      traceId: null,
+    });
+
     return {
       mensaje: 'Carrito eliminado correctamente',
       carrito: this.construirCarritoVacio(clienteId),
@@ -488,11 +524,11 @@ export class CarritoService {
     const carrito = await this.obtenerCarritoAbierto(clienteId, false);
 
     if (!carrito) {
-      throw new BadRequestException('No hay carrito activo para checkout');
+      throw new ValidationFailedException('No hay carrito activo para checkout');
     }
 
     if (!carrito.items?.length) {
-      throw new BadRequestException('El carrito está vacío');
+      throw new ValidationFailedException('El carrito está vacio');
     }
 
     for (const item of carrito.items) {
@@ -537,6 +573,12 @@ export class CarritoService {
       realizadoPor: usuarioId,
       comentario:
         dto.comentario ?? `Checkout de carrito ${carrito.id} completado`,
+    });
+
+    this.logger.log({
+      message: `Checkout completado para cliente ${clienteId} con pedido ${pedido.numero_pedido}`,
+      service: 'ms-inventory',
+      traceId: null,
     });
 
     return {
