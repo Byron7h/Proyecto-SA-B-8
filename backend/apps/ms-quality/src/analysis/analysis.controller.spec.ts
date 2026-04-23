@@ -1,23 +1,23 @@
 /**
  * Pruebas unitarias de AnalysisService (ms-quality)
  *
- * 1. analyzeBatch — lanza RpcException cuando el lote no está en estado ANALYZING.
+ * 1. analyzeBatch — lanza ValidationFailedException cuando el lote no está en estado ANALYZING.
  *    Escenario: analista intenta registrar resultados sobre un lote pendiente o ya cerrado.
  *
- * 2. releaseBatch — lanza RpcException cuando el lote no está en estado APPROVED.
+ * 2. releaseBatch — lanza ValidationFailedException cuando el lote no está en estado APPROVED.
  *    Escenario: se intenta liberar un lote que aún no ha sido aprobado (o fue rechazado).
  *
  * 3. analyzeBatch — cambia el estado del lote a APPROVED cuando la decisión es APPROVED.
  *    Escenario: flujo normal de aprobación; el lote queda listo para ser liberado.
  */
 import { Test, TestingModule } from '@nestjs/testing';
-import { RpcException } from '@nestjs/microservices';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { of } from 'rxjs';
 import { AnalysisService } from './analysis.service';
 import { BatchReferenceEntity } from '../entities/batch-reference.entity';
 import { QualityAnalysisEntity } from '../entities/quality-analysis.entity';
 import { LogsService } from '../log/logs.service';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 import {
   QualityDecision,
   QualityStatus,
@@ -62,7 +62,7 @@ describe('AnalysisService', () => {
     natsClientMock.send.mockReturnValue(of({}));
   });
 
-  it('analyzeBatch: lanza RpcException cuando el lote no está en estado ANALYZING', async () => {
+  it('analyzeBatch: lanza ValidationFailedException cuando el lote no está en estado ANALYZING', async () => {
     batchReferenceRepoMock.findOne.mockResolvedValue({
       id: 1,
       status: QualityStatus.PENDING, // estado incorrecto para analizar
@@ -75,10 +75,10 @@ describe('AnalysisService', () => {
         decision: QualityDecision.APPROVED,
         skipAssignmentCheck: true,
       } as any),
-    ).rejects.toBeInstanceOf(RpcException);
+    ).rejects.toBeInstanceOf(ValidationFailedException);
   });
 
-  it('releaseBatch: lanza RpcException cuando el lote no está en estado APPROVED', async () => {
+  it('releaseBatch: lanza ValidationFailedException cuando el lote no está en estado APPROVED', async () => {
     batchReferenceRepoMock.findOne.mockResolvedValue({
       id: 1,
       status: QualityStatus.ANALYZING, // aún no aprobado
@@ -86,7 +86,7 @@ describe('AnalysisService', () => {
 
     await expect(
       service.releaseBatch({ batchReferenceId: 1, releasedBy: 3 } as any),
-    ).rejects.toBeInstanceOf(RpcException);
+    ).rejects.toBeInstanceOf(ValidationFailedException);
   });
 
   it('analyzeBatch: guarda el lote con estado APPROVED cuando la decisión es APPROVED', async () => {
