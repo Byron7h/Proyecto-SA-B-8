@@ -12,6 +12,7 @@ import { LogsService } from './log/logs.service';
 import { SamplingController } from './sampling/sampling.controller';
 import { SamplingService } from './sampling/sampling.service';
 import { DatabaseModule } from './database/database.module';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 
 const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
   .split(',')
@@ -20,6 +21,11 @@ const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Expone metricas base para scraping en /metrics.
+    PrometheusModule.register({
+      path: '/metrics',
+      defaultMetrics: { enabled: true },
+    }),
     DatabaseModule,
     TypeOrmModule.forFeature([
       BatchReferenceEntity,

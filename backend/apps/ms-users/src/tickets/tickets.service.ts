@@ -1,5 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { firstValueFrom } from 'rxjs';
 import { Repository } from 'typeorm';
@@ -30,13 +35,18 @@ import { TicketHistoryEntity } from './entities/ticket-history.entity';
 import { TicketIncidentEntity } from './entities/ticket-incident.entity';
 import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity';
 import { TicketEntity } from './entities/ticket.entity';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 /**
  * Servicio de dominio para gestión de tickets.
  * Centraliza reglas de negocio, auditoría y notificaciones del módulo.
+ * Mantiene logs INFO para eventos exitosos y delega errores al filtro global.
  */
 export class TicketsService {
+  private readonly logger = new Logger(TicketsService.name);
+
   constructor(
     @InjectRepository(TicketEntity)
     private readonly ticketRepository: Repository<TicketEntity>,
@@ -148,6 +158,12 @@ export class TicketsService {
     });
 
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+
+    this.logger.log({
+      message: `Ticket ${freshTicket.ticketNumber} creado exitosamente`,
+      service: 'ms-users',
+      traceId: null,
+    });
 
     return this.success(201, 'Ticket creado correctamente', {
       ticket: this.buildTicketResponse(freshTicket),
@@ -435,6 +451,12 @@ export class TicketsService {
 
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
 
+    this.logger.log({
+      message: `Ticket ${freshTicket.ticketNumber} asignado exitosamente`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(200, 'Ticket asignado correctamente', {
       ticket: this.buildTicketResponse(freshTicket),
     });
@@ -536,6 +558,12 @@ export class TicketsService {
 
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
 
+    this.logger.log({
+      message: `Estado de ticket ${freshTicket.ticketNumber} actualizado a ${freshTicket.status}`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(200, 'Estado actualizado correctamente', {
       ticket: this.buildTicketResponse(freshTicket),
     });
@@ -615,6 +643,12 @@ export class TicketsService {
     });
 
     const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+
+    this.logger.log({
+      message: `Ticket ${freshTicket.ticketNumber} cerrado exitosamente`,
+      service: 'ms-users',
+      traceId: null,
+    });
 
     return this.success(200, 'Ticket cerrado correctamente', {
       ticket: this.buildTicketResponse(freshTicket),
@@ -1026,9 +1060,17 @@ export class TicketsService {
   }
 
   private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
+    if (statusCode === 404) {
+      throw new ResourceNotFoundException(message, { statusCode });
+    }
+
+    if (statusCode >= 400 && statusCode < 500) {
+      throw new ValidationFailedException(message, { statusCode });
+    }
+
+    throw new InternalServerErrorException({
       message,
+      statusCode,
     });
   }
 }

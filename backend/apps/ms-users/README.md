@@ -262,6 +262,84 @@ Reglas de negocio clave:
 
 ---
 
+## Observabilidad Fase III (Persona 3)
+
+Esta seccion resume los cambios aplicados para logging estructurado y metricas.
+
+### 1. main.ts en modo hibrido (NATS + HTTP 9090)
+
+- Se reemplazo el arranque exclusivo de microservicio por app HTTP + microservicio NATS.
+- Se uso Winston como logger global.
+- Se agregaron ValidationPipe y GlobalExceptionFilter globales.
+- Se mantiene NATS sin romper contratos existentes.
+
+### 2. Logger Winston separado
+
+- Archivo nuevo: src/config/logger.config.ts
+- Nivel: process.env.LOG_LEVEL || 'info'
+- Console transport: timestamp + json (stdout JSON puro para Fluent Bit)
+- File transport: formato legible local (logs/app.log)
+
+### 3. Prometheus /metrics
+
+- En src/ms-users.module.ts se agrego:
+
+```ts
+PrometheusModule.register({
+	path: '/metrics',
+	defaultMetrics: { enabled: true },
+})
+```
+
+### 4. Excepciones personalizadas y filtro global
+
+- src/exceptions/resource-not-found.exception.ts (404)
+- src/exceptions/validation-failed.exception.ts (400)
+- src/filters/global-exception.filter.ts
+
+Reglas de log en el filtro:
+- warn para 404 y 400
+- error para 500
+- debug para stack trace
+
+### 5. Trazabilidad en handlers NATS
+
+En controladores de auth, users, tickets y logs se agrego un wrapper comun que registra:
+- info al recibir la solicitud
+- info al completar exitosamente
+- error + debug al fallar
+
+### 6. Logs de operaciones en servicios
+
+Se agregaron logs info en operaciones exitosas de:
+- AuthService
+- UsersService
+- TicketsService
+- LogsService
+
+Tambien se cambiaron validaciones para usar excepciones personalizadas centralizadas por filtro global.
+
+### 7. Verificacion local
+
+1. Ejecutar:
+
+```bash
+npm run start:dev:ms-users
+```
+
+2. Confirmar logs JSON en consola.
+
+3. Abrir:
+
+```text
+http://localhost:9090/metrics
+```
+
+4. Debe devolver metricas Prometheus.
+```
+
+---
+
 ### Tickets
 
 | Pattern | Tipo | Payload | Respuesta |

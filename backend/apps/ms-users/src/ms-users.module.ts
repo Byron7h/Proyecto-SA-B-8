@@ -6,9 +6,21 @@ import { DatabaseModule } from './database/database.module';
 import { LogsModule } from './log/logs.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { UsersModule } from './users/users.module';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 
 @Module({
-  imports: [DatabaseModule, AuthModule, LogsModule, UsersModule, TicketsModule],
+  imports: [
+    // Endpoint HTTP para scraping de metricas por Prometheus.
+    PrometheusModule.register({
+      path: '/metrics',
+      defaultMetrics: { enabled: true },
+    }),
+    DatabaseModule,
+    AuthModule,
+    LogsModule,
+    UsersModule,
+    TicketsModule,
+  ],
   controllers: [MsUsersController],
   providers: [MsUsersService],
 })
