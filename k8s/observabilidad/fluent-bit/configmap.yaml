@@ -14,12 +14,12 @@ data:
         [INPUT]
             Name              tail
             Tag               kube.*
-            Path              /var/log/containers/*pharmapp-dev*.log
+            Path              /var/log/containers/*_pharmapp-dev_*.log
             Parser            docker
-            DB                /var/log/flb_kube.db
+            DB                /var/log/flb_kube2.db
             Mem_Buf_Limit     50MB
             Skip_Long_Lines   On
-            Refresh_Interval  10
+            Refresh_Interval  5
 
         [FILTER]
             Name                kubernetes
@@ -32,22 +32,17 @@ data:
             K8S-Logging.Parser  On
             K8S-Logging.Exclude On
 
-        [FILTER]
-            Name    grep
-            Match   kube.*
-            Regex   kubernetes_container_name ^(ms-users|ms-inventory|ms-quality)$
-
         [OUTPUT]
-            Name            es
-            Match           kube.*
-            Host            elasticsearch.observability.svc.cluster.local
-            Port            9200
-            Logstash_Format On
-            Logstash_Prefix pharm-logs
-            Retry_Limit     False
-            tls             Off
-            tls.verify      Off
-
+            Name                es
+            Match               kube.*
+            Host                elasticsearch.observability.svc.cluster.local
+            Port                9200
+            Logstash_Format     On
+            Logstash_Prefix     pharm-logs
+            Suppress_Type_Name  On
+            Retry_Limit         False
+            tls                 Off
+            tls.verify          Off
     parsers.conf: |
         [PARSER]
             Name        docker
