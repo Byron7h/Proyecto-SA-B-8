@@ -9,4 +9,4 @@ spec:
   storageClassName: standard-rwo
   resources:
     requests:
-      storage: 10Gi
+      storage: 10Gi ## Recursos asignados a Prometheus
