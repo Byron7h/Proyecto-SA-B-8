@@ -9,4 +9,4 @@ spec:
   storageClassName: standard-rwo
   resources:
     requests:
-      storage: 20Gi
+      storage: 20Gi ## Recursos asignados a Elasticsearch

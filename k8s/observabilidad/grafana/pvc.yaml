@@ -9,4 +9,4 @@ spec:
   storageClassName: standard-rwo
   resources:
     requests:
-      storage: 5Gi
+      storage: 5Gi ## Recursos asignados a Grafana
