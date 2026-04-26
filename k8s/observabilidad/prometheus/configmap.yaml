@@ -63,3 +63,7 @@ data:
       - job_name: 'ms-quality'
         static_configs:
           - targets: ['ms-quality-metrics.pharmapp-dev.svc.cluster.local:9090']
+
+      - job_name: 'kube-state-metrics'
+        static_configs:
+          - targets: ['kube-state-metrics.observability.svc.cluster.local:8080']
