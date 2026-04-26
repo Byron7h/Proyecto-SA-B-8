@@ -44,6 +44,7 @@ jobs:
         kubectl apply -f k8s/observabilidad/elasticsearch/
         kubectl apply -f k8s/observabilidad/fluent-bit/
         kubectl apply -f k8s/observabilidad/kibana/
+        kubectl apply -f k8s/observabilidad/kube-state-metrics/
 
     - name: Verificar despliegue
       run: |
@@ -51,3 +52,4 @@ jobs:
         kubectl rollout status deployment/grafana -n observability --timeout=120s
         kubectl rollout status deployment/elasticsearch -n observability --timeout=120s
         kubectl rollout status deployment/kibana -n observability --timeout=120s
+        kubectl rollout status deployment/kube-state-metrics -n observability --timeout=120s
