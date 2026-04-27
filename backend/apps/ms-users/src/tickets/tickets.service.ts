@@ -171,7 +171,7 @@ export class TicketsService {
     this.ticketsMetricsService.recordTicketCreated(
       ticket.priority,
       ticket.type,
-      ticket.incident,
+      ticket.incident || 'unknown',
     );
 
     return this.success(201, 'Ticket creado correctamente', {
@@ -522,7 +522,7 @@ export class TicketsService {
     // Si se cierra, registra duración y cierre
     if (newStatus === TICKET_STATUS.CLOSED) {
       const durationSeconds =
-        (ticket.closedAt.getTime() - ticket.createdAt.getTime()) / 1000;
+        (new Date().getTime() - ticket.createdAt.getTime()) / 1000;
       this.ticketsMetricsService.recordTicketClosed(
         ticket.priority,
         ticket.type,
@@ -640,8 +640,9 @@ export class TicketsService {
     await this.ticketRepository.save(ticket);
 
     // Registra métrica de cierre explícito
+    const closureTime = new Date().getTime();
     const durationSeconds =
-      (ticket.closedAt.getTime() - ticket.createdAt.getTime()) / 1000;
+      (closureTime - ticket.createdAt.getTime()) / 1000;
     this.ticketsMetricsService.recordTicketClosed(
       ticket.priority,
       ticket.type,
