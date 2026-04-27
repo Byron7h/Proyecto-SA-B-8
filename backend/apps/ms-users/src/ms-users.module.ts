@@ -7,6 +7,9 @@ import { LogsModule } from './log/logs.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { UsersModule } from './users/users.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ObservabilityMetricsService } from './observability/observability-metrics.service';
+import { ObservabilityInterceptor } from './observability/observability.interceptor';
 
 @Module({
   imports: [
@@ -22,6 +25,13 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
     TicketsModule,
   ],
   controllers: [MsUsersController],
-  providers: [MsUsersService],
+  providers: [
+    MsUsersService,
+    ObservabilityMetricsService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ObservabilityInterceptor,
+    },
+  ],
 })
 export class MsUsersModule {}

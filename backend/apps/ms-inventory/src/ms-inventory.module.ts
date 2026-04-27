@@ -22,6 +22,9 @@ import { ConfigModule } from '@nestjs/config';
 import { CatalogoService } from './services/catalogo.service';
 import { CarritoService } from './services/carrito.service';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ObservabilityMetricsService } from './observability/observability-metrics.service';
+import { ObservabilityInterceptor } from './observability/observability.interceptor';
 
 @Module({
   imports: [
@@ -67,6 +70,11 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
     InventarioCronService,
     CatalogoService,
     CarritoService,
+    ObservabilityMetricsService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ObservabilityInterceptor,
+    },
   ],
 })
 export class MsInventarioModule {}
