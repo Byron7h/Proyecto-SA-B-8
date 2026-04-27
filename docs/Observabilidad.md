@@ -1089,3 +1089,241 @@ spec:
 
 ---
 
+## Modificaciones en Fase II
+
+Para exponer las métricas de los microservicios hacia Prometheus fue necesario modificar los manifiestos existentes de Fase II y agregar nuevos services exclusivos para métricas.
+
+### Estructura de archivos modificados y agregados
+
+
+```
+k8s/fase2/dev/
+├── deployments/
+│   ├── ms-users.yaml        <- modificado: puerto 9090 agregado
+│   ├── ms-inventory.yaml    <-  modificado: puerto 9090 agregado
+│   └── ms-quality.yaml      <- modificado: puerto 9090 agregado
+└── services/
+├── ms-users-metrics.yaml     <- nuevo
+├── ms-inventory-metrics.yaml <- nuevo
+└── ms-quality-metrics.yaml   <- nuevo
+```
+
+---
+
+### Deployments modificados
+
+
+Se agregó el puerto 9090 a cada deployment para que Prometheus pueda acceder al endpoint `/metrics` expuesto por cada microservicio. Sin este puerto declarado en el manifiesto, Kubernetes no enruta el tráfico hacia el proceso que escucha en ese puerto.
+
+Aspecto importante:
+- El puerto lleva el nombre `metrics` para que sea identificable en los ServiceMonitors y en la configuración de Prometheus
+
+
+**`fase2/dev/deployments/ms-users.yaml`**
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-users
+  namespace: pharmapp-dev
+  labels:
+    app: ms-users
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-users
+  template:
+    metadata:
+      labels:
+        app: ms-users
+    spec:
+      containers:
+      - name: ms-users
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-users:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
+        envFrom:
+        - secretRef:
+            name: app-config
+        env:
+        - name: TZ
+          value: "America/Guatemala"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
+
+```
+
+
+**`fase2/dev/deployments/ms-inventory.yaml`**
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-inventory
+  namespace: pharmapp-dev
+  labels:
+    app: ms-inventory
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-inventory
+  template:
+    metadata:
+      labels:
+        app: ms-inventory
+    spec:
+      containers:
+      - name: ms-inventory
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-inventory:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: app-config
+              key: DATABASE_URL_INVENTORY
+        - name: TZ
+          value: "America/Guatemala"
+        envFrom:
+        - secretRef:
+            name: app-config
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
+
+```
+**`fase2/dev/deployments/ms-quality.yaml`**
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-quality
+  namespace: pharmapp-dev
+  labels:
+    app: ms-quality
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ms-quality
+  template:
+    metadata:
+      labels:
+        app: ms-quality
+    spec:
+      containers:
+      - name: ms-quality
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-quality:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
+        env:
+        - name: DATABASE_URL_QUALITY
+          valueFrom:
+            secretKeyRef:
+              name: app-config
+              key: DATABASE_URL_QUALITY
+        - name: TZ
+          value: "America/Guatemala"
+        envFrom:
+        - secretRef:
+            name: app-config
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
+
+```
+
+---
+
+### Services de métricas nuevos
+
+Se crearon services independientes para cada microservicio apuntando exclusivamente al puerto 9090. Prometheus usa estos services para descubrir y scrapear las métricas dentro del clúster sin necesidad de pasar por el api-gateway.
+
+Aspectos importantes:
+- Son services de tipo ClusterIP, no necesitan IP pública
+- Están en el namespace `pharmapp-dev`, no en `observability`
+- Prometheus los accede desde `observability` usando el DNS interno del clúster: `ms-users-metrics.pharmapp-dev.svc.cluster.local:9090`
+
+**`fase2/dev/services/ms-users-metrics.yaml`**
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-users-metrics
+  namespace: pharmapp-dev
+  labels:
+    app: ms-users
+spec:
+  selector:
+    app: ms-users
+  ports:
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+```
+
+**`fase2/dev/services/ms-inventory-metrics.yaml`**
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-inventory-metrics
+  namespace: pharmapp-dev
+  labels:
+    app: ms-inventory
+spec:
+  selector:
+    app: ms-inventory
+  ports:
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+
+```
+
+
+**`fase2/dev/services/ms-quality-metrics.yaml`**
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-quality-metrics
+  namespace: pharmapp-dev
+  labels:
+    app: ms-quality
+spec:
+  selector:
+    app: ms-quality
+  ports:
+  - name: metrics
+    port: 9090
+    targetPort: 9090
+```
