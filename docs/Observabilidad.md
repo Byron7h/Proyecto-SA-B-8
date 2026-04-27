@@ -2,6 +2,8 @@
 
 ## Estructura de carpetas
 
+
+```
 k8s/observabilidad/
 ├── namespace.yaml
 ├── prometheus/
@@ -34,11 +36,12 @@ k8s/observabilidad/
 │   ├── deployment.yaml
 │   └── service.yaml
 └── kube-state-metrics/
-├── clusterrole.yaml
-├── clusterrolebinding.yaml
-├── deployment.yaml
-├── service.yaml
-└── serviceaccount.yaml
+    ├── clusterrole.yaml
+    ├── clusterrolebinding.yaml
+    ├── deployment.yaml
+    ├── service.yaml
+    └── serviceaccount.yaml
+```
 
 ---
 
