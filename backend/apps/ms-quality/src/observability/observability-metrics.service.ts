@@ -8,12 +8,21 @@ type LabeledCounterObserver = {
   inc: () => void;
 };
 
+type LabeledGaugeObserver = {
+  inc: (value?: number) => void;
+  dec: (value?: number) => void;
+};
+
 type HistogramMetric = {
   labels: (...labels: string[]) => LabeledHistogramObserver;
 };
 
 type CounterMetric = {
   labels: (...labels: string[]) => LabeledCounterObserver;
+};
+
+type GaugeMetric = {
+  labels: (...labels: string[]) => LabeledGaugeObserver;
 };
 
 type PromClientLike = {
@@ -28,11 +37,17 @@ type PromClientLike = {
     help: string;
     labelNames: string[];
   }) => CounterMetric;
+  Gauge: new (config: {
+    name: string;
+    help: string;
+    labelNames: string[];
+  }) => GaugeMetric;
   register: {
     getSingleMetric: (name: string) => unknown;
   };
 };
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const promClient = require('prom-client') as PromClientLike;
 
 @Injectable()
@@ -40,6 +55,9 @@ export class ObservabilityMetricsService {
   private readonly requestDurationSeconds: HistogramMetric;
   private readonly requestsTotal: CounterMetric;
   private readonly errorsTotal: CounterMetric;
+  private readonly inFlightRequests: GaugeMetric;
+  private readonly slowRequestsTotal: CounterMetric;
+  private readonly slowRequestThresholdSeconds = 1;
 
   constructor() {
     const existingDurationMetric = promClient.register.getSingleMetric(
@@ -56,9 +74,8 @@ export class ObservabilityMetricsService {
       });
     }
 
-    const existingRequestsMetric = promClient.register.getSingleMetric(
-      'app_requests_total',
-    );
+    const existingRequestsMetric =
+      promClient.register.getSingleMetric('app_requests_total');
     if (existingRequestsMetric) {
       this.requestsTotal = existingRequestsMetric as CounterMetric;
     } else {
@@ -69,9 +86,8 @@ export class ObservabilityMetricsService {
       });
     }
 
-    const existingErrorsMetric = promClient.register.getSingleMetric(
-      'app_errors_total',
-    );
+    const existingErrorsMetric =
+      promClient.register.getSingleMetric('app_errors_total');
     if (existingErrorsMetric) {
       this.errorsTotal = existingErrorsMetric as CounterMetric;
     } else {
@@ -81,6 +97,46 @@ export class ObservabilityMetricsService {
         labelNames: ['transport', 'pattern', 'status'],
       });
     }
+
+    const existingInFlightMetric = promClient.register.getSingleMetric(
+      'app_in_flight_requests',
+    );
+    if (existingInFlightMetric) {
+      this.inFlightRequests = existingInFlightMetric as GaugeMetric;
+    } else {
+      this.inFlightRequests = new promClient.Gauge({
+        name: 'app_in_flight_requests',
+        help: 'Current number of in-flight requests',
+        labelNames: ['transport', 'pattern'],
+      });
+    }
+
+    const existingSlowRequestsMetric = promClient.register.getSingleMetric(
+      'app_slow_requests_total',
+    );
+    if (existingSlowRequestsMetric) {
+      this.slowRequestsTotal = existingSlowRequestsMetric as CounterMetric;
+    } else {
+      this.slowRequestsTotal = new promClient.Counter({
+        name: 'app_slow_requests_total',
+        help: 'Total number of requests above slow threshold',
+        labelNames: ['transport', 'pattern', 'status'],
+      });
+    }
+  }
+
+  startRequest(transport: string, pattern: string): void {
+    const normalizedTransport = transport || 'unknown';
+    const normalizedPattern = pattern || 'unknown';
+
+    this.inFlightRequests.labels(normalizedTransport, normalizedPattern).inc();
+  }
+
+  finishRequest(transport: string, pattern: string): void {
+    const normalizedTransport = transport || 'unknown';
+    const normalizedPattern = pattern || 'unknown';
+
+    this.inFlightRequests.labels(normalizedTransport, normalizedPattern).dec();
   }
 
   observeRequest(
@@ -99,6 +155,12 @@ export class ObservabilityMetricsService {
     this.requestsTotal
       .labels(normalizedTransport, normalizedPattern, normalizedStatus)
       .inc();
+
+    if (durationSeconds > this.slowRequestThresholdSeconds) {
+      this.slowRequestsTotal
+        .labels(normalizedTransport, normalizedPattern, normalizedStatus)
+        .inc();
+    }
 
     if (normalizedStatus !== 'success') {
       this.errorsTotal

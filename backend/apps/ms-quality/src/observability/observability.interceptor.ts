@@ -5,7 +5,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable, throwError } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { catchError, finalize, tap } from 'rxjs/operators';
 import { PATTERN_METADATA } from '@nestjs/microservices/constants';
 import { ObservabilityMetricsService } from './observability-metrics.service';
 
@@ -27,10 +27,17 @@ export class ObservabilityInterceptor implements NestInterceptor {
       return next.handle();
     }
 
+    this.metricsService.startRequest(transport, pattern);
+
     const observe = (status: string) => {
       const elapsedNanoseconds = process.hrtime.bigint() - startedAt;
       const durationSeconds = Number(elapsedNanoseconds) / 1_000_000_000;
-      this.metricsService.observeRequest(transport, pattern, status, durationSeconds);
+      this.metricsService.observeRequest(
+        transport,
+        pattern,
+        status,
+        durationSeconds,
+      );
     };
 
     return next.handle().pipe(
@@ -39,6 +46,7 @@ export class ObservabilityInterceptor implements NestInterceptor {
         observe(this.resolveErrorStatus(error));
         return throwError(() => error);
       }),
+      finalize(() => this.metricsService.finishRequest(transport, pattern)),
     );
   }
 
@@ -61,10 +69,10 @@ export class ObservabilityInterceptor implements NestInterceptor {
       return (request?.path ?? request?.url ?? 'unknown').split('?')[0];
     }
 
-    const metadataPattern = Reflect.getMetadata(PATTERN_METADATA, context.getHandler()) as
-      | string
-      | { cmd?: string; event?: string }
-      | undefined;
+    const metadataPattern = Reflect.getMetadata(
+      PATTERN_METADATA,
+      context.getHandler(),
+    ) as string | { cmd?: string; event?: string } | undefined;
 
     if (typeof metadataPattern === 'string') {
       return metadataPattern;
