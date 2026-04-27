@@ -37,6 +37,7 @@ import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity
 import { TicketEntity } from './entities/ticket.entity';
 import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
 import { ValidationFailedException } from '../exceptions/validation-failed.exception';
+import { TicketsMetricsService } from '../observability/tickets-metrics.service';
 
 @Injectable()
 /**
@@ -62,6 +63,7 @@ export class TicketsService {
     private readonly userRepository: Repository<UserEntity>,
     private readonly logsService: LogsService,
     private readonly notificationsClient: NotificationsClient,
+    private readonly ticketsMetricsService: TicketsMetricsService,
     @Inject('MS_NOTIFICATIONS_CLIENT')
     private readonly notificationsMailClient: ClientProxy,
   ) {}
@@ -164,6 +166,13 @@ export class TicketsService {
       service: 'ms-users',
       traceId: null,
     });
+
+    // Registra métrica de ticket creado
+    this.ticketsMetricsService.recordTicketCreated(
+      ticket.priority,
+      ticket.type,
+      ticket.incident,
+    );
 
     return this.success(201, 'Ticket creado correctamente', {
       ticket: this.buildTicketResponse(freshTicket),
@@ -398,6 +407,17 @@ export class TicketsService {
 
     await this.createComment(ticket, actor, payload.comment);
 
+    // Registra métrica de ticket asignado
+    const assigneeRole = assignee.userRoles?.[0]?.role?.name || 'unknown';
+    const assignerRole = actor.userRoles?.[0]?.role?.name || 'unknown';
+    this.ticketsMetricsService.recordTicketAssigned(assigneeRole, assignerRole);
+
+    // Registra cambio de estado de OPEN a IN_PROGRESS
+    this.ticketsMetricsService.recordStatusChange(
+      TICKET_STATUS.OPEN,
+      TICKET_STATUS.IN_PROGRESS,
+    );
+
     await this.createHistory(
       ticket,
       TICKET_HISTORY_EVENT.ASSIGNED,
@@ -495,6 +515,25 @@ export class TicketsService {
     }
 
     await this.ticketRepository.save(ticket);
+
+    // Registra cambio de estado
+    this.ticketsMetricsService.recordStatusChange(previousStatus, newStatus);
+
+    // Si se cierra, registra duración y cierre
+    if (newStatus === TICKET_STATUS.CLOSED) {
+      const durationSeconds =
+        (ticket.closedAt.getTime() - ticket.createdAt.getTime()) / 1000;
+      this.ticketsMetricsService.recordTicketClosed(
+        ticket.priority,
+        ticket.type,
+        'resolved',
+      );
+      this.ticketsMetricsService.recordTicketResolutionTime(
+        durationSeconds,
+        ticket.priority,
+        ticket.type,
+      );
+    }
 
     await this.createComment(ticket, actor, payload.comment);
 
@@ -600,6 +639,24 @@ export class TicketsService {
 
     await this.ticketRepository.save(ticket);
 
+    // Registra métrica de cierre explícito
+    const durationSeconds =
+      (ticket.closedAt.getTime() - ticket.createdAt.getTime()) / 1000;
+    this.ticketsMetricsService.recordTicketClosed(
+      ticket.priority,
+      ticket.type,
+      'resolved',
+    );
+    this.ticketsMetricsService.recordTicketResolutionTime(
+      durationSeconds,
+      ticket.priority,
+      ticket.type,
+    );
+    this.ticketsMetricsService.recordStatusChange(
+      previousStatus,
+      TICKET_STATUS.CLOSED,
+    );
+
     await this.createComment(ticket, actor, payload.comment);
 
     await this.createHistory(
@@ -669,6 +726,10 @@ export class TicketsService {
     }
 
     const comment = await this.createComment(ticket, actor, payload.comment);
+
+    // Registra métrica de comentario agregado
+    const userRole = actor.userRoles?.[0]?.role?.name || 'unknown';
+    this.ticketsMetricsService.recordCommentAdded(userRole, 'comment');
 
     await this.createHistory(
       ticket,
