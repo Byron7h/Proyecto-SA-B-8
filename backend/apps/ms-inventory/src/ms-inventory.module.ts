@@ -25,6 +25,7 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ObservabilityMetricsService } from './observability/observability-metrics.service';
 import { ObservabilityInterceptor } from './observability/observability.interceptor';
+import { EcommerceMetricsService } from './observability/ecommerce-metrics.service';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { ObservabilityInterceptor } from './observability/observability.intercep
     CatalogoService,
     CarritoService,
     ObservabilityMetricsService,
+    EcommerceMetricsService,
     {
       provide: APP_INTERCEPTOR,
       useClass: ObservabilityInterceptor,
