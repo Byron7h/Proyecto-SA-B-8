@@ -18,6 +18,7 @@ import { PedidosService } from './pedido.service';
 import { LogsService } from './logs.service';
 import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
 import { ValidationFailedException } from '../exceptions/validation-failed.exception';
+import { EcommerceMetricsService } from '../observability/ecommerce-metrics.service';
 
 @Injectable()
 export class CarritoService {
@@ -39,6 +40,7 @@ export class CarritoService {
 
     private readonly pedidosService: PedidosService,
     private readonly logsService: LogsService,
+    private readonly ecommerceMetricsService: EcommerceMetricsService,
   ) {}
 
   private async registrarLogSeguro(params: {
@@ -77,7 +79,11 @@ export class CarritoService {
   }
 
   private esErrorDuplicadoCarritoItem(error: unknown): boolean {
-    const pgError = error as { code?: string; constraint?: string; driverError?: { code?: string; constraint?: string } };
+    const pgError = error as {
+      code?: string;
+      constraint?: string;
+      driverError?: { code?: string; constraint?: string };
+    };
     const code = pgError?.code ?? pgError?.driverError?.code;
     const constraint = pgError?.constraint ?? pgError?.driverError?.constraint;
     return code === '23505' && constraint === 'idx_carrito_item_unique';
@@ -162,7 +168,9 @@ export class CarritoService {
 
   private formatearCarrito(carrito: CarritoEcommerce) {
     const items = (carrito.items ?? [])
-      .filter((item) => item.inventario !== null && item.inventario !== undefined)
+      .filter(
+        (item) => item.inventario !== null && item.inventario !== undefined,
+      )
       .map((item) => {
         const precioUnitario = Number(item.precio_unitario);
         const descuentoPorcentaje = Number(item.descuento_porcentaje ?? 0);
@@ -178,7 +186,8 @@ export class CarritoService {
           subtotal: Number(subtotal.toFixed(2)),
           inventario: {
             id: item.inventario?.id,
-            nombre_producto: item.inventario?.nombre_producto ?? 'Producto no disponible',
+            nombre_producto:
+              item.inventario?.nombre_producto ?? 'Producto no disponible',
             tipo_producto: item.inventario?.tipo_producto,
             icono: item.inventario?.tipo_producto_ref?.icono ?? 'box',
             numero_lote: item.inventario?.numero_lote,
@@ -278,6 +287,8 @@ export class CarritoService {
     usuarioId: number,
     dto: AddCarritoItemDto,
   ) {
+    const startedAt = process.hrtime.bigint();
+
     const carrito = await this.obtenerCarritoAbierto(clienteId, true);
     if (!carrito) {
       throw new InternalServerErrorException(
@@ -288,6 +299,15 @@ export class CarritoService {
     const inventario = await this.validarInventarioParaCarrito(
       dto.inventarioId,
       dto.cantidad,
+    );
+
+    // Registra latencia de consulta de disponibilidad
+    const elapsedNanoseconds = process.hrtime.bigint() - startedAt;
+    const durationSeconds = Number(elapsedNanoseconds) / 1_000_000_000;
+    const productType = inventario.tipo_producto_ref?.nombre ?? 'unknown';
+    this.ecommerceMetricsService.recordAvailabilityCheckDuration(
+      durationSeconds,
+      productType,
     );
 
     const itemExistente = await this.carritoItemRepo.findOne({
@@ -304,6 +324,12 @@ export class CarritoService {
 
     const cantidadFinal = (itemExistente?.cantidad ?? 0) + dto.cantidad;
     if (cantidadFinal > inventario.cantidad) {
+      this.ecommerceMetricsService.recordStockUpdate(
+        inventario.nombre_producto,
+        'carrito_add',
+        'out_of_stock',
+        dto.cantidad,
+      );
       throw new ValidationFailedException(
         `No hay suficiente stock para agregar ${dto.cantidad}. Disponible: ${inventario.cantidad}`,
       );
@@ -380,6 +406,14 @@ export class CarritoService {
       realizadoPor: usuarioId,
       comentario: `Cliente ${clienteId} agregó inventario ${dto.inventarioId} (cantidad total ${cantidadFinal})`,
     });
+
+    // Registra métrica de actualización de stock exitosa
+    this.ecommerceMetricsService.recordStockUpdate(
+      inventario.nombre_producto,
+      'carrito_add',
+      'success',
+      dto.cantidad,
+    );
 
     this.logger.log({
       message: `Item agregado al carrito del cliente ${clienteId}`,
@@ -524,7 +558,9 @@ export class CarritoService {
     const carrito = await this.obtenerCarritoAbierto(clienteId, false);
 
     if (!carrito) {
-      throw new ValidationFailedException('No hay carrito activo para checkout');
+      throw new ValidationFailedException(
+        'No hay carrito activo para checkout',
+      );
     }
 
     if (!carrito.items?.length) {
@@ -542,6 +578,14 @@ export class CarritoService {
       const precio = Number(item.precio_unitario);
       const descuento = Number(item.descuento_porcentaje ?? 0);
       const precioFinal = precio * (1 - descuento / 100);
+
+      // Registra métrica de venta por producto
+      this.ecommerceMetricsService.recordStockUpdate(
+        item.inventario.nombre_producto,
+        'sale',
+        'success',
+        item.cantidad,
+      );
 
       return {
         inventario_id: item.inventario.id,

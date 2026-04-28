@@ -13,6 +13,9 @@ import { SamplingController } from './sampling/sampling.controller';
 import { SamplingService } from './sampling/sampling.service';
 import { DatabaseModule } from './database/database.module';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ObservabilityMetricsService } from './observability/observability-metrics.service';
+import { ObservabilityInterceptor } from './observability/observability.interceptor';
 
 const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
   .split(',')
@@ -43,6 +46,15 @@ const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
     ]),
   ],
   controllers: [SamplingController, AnalysisController, LogsController],
-  providers: [SamplingService, AnalysisService, LogsService],
+  providers: [
+    SamplingService,
+    AnalysisService,
+    LogsService,
+    ObservabilityMetricsService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ObservabilityInterceptor,
+    },
+  ],
 })
 export class AppModule {}
