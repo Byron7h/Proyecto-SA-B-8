@@ -10,7 +10,6 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ObservabilityMetricsService } from './observability/observability-metrics.service';
 import { ObservabilityInterceptor } from './observability/observability.interceptor';
-import { TicketsMetricsService } from './observability/tickets-metrics.service';
 
 @Module({
   imports: [
@@ -29,7 +28,6 @@ import { TicketsMetricsService } from './observability/tickets-metrics.service';
   providers: [
     MsUsersService,
     ObservabilityMetricsService,
-    TicketsMetricsService,
     {
       provide: APP_INTERCEPTOR,
       useClass: ObservabilityInterceptor,
