@@ -91,6 +91,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/ms-users/tsconfig.app.json"
       }
+    },
+    "ms-payments": {
+      "type": "application",
+      "root": "apps/ms-payments",
+      "entryFile": "main",
+      "sourceRoot": "apps/ms-payments/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/ms-payments/tsconfig.app.json"
+      }
     }
   }
 }
