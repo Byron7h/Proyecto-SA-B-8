@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import paymentsApi from '../../api/payments';
+import paymentsApi from '../../api/payments.js';
 import PaymentStatus from '../../components/ui/PaymentStatus';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
