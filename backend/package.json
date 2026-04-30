@@ -35,7 +35,6 @@
     "start:dev:ms-quality": "nest start ms-quality --watch",
     "start:dev:ms-users": "nest start ms-users --watch",
     "start:dev:ms-notifications": "nest start ms-notifications --watch",
-    "start:dev:ms-payments": "nest start ms-payments --watch",
     "start:dev:api": "nest start api-gateway --watch"
   },
   "dependencies": {
