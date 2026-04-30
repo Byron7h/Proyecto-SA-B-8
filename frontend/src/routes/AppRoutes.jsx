@@ -13,6 +13,9 @@ import Dashboard from '../pages/dashboard/DashboardRouter';
 import PublicStartPage from '../pages/public/PublicStartPage';
 import EcommerceCatalog from '../pages/ecommerce/EcommerceCatalog';
 import EcommerceCart from '../pages/ecommerce/EcommerceCart';
+import PaymentCheckout from '../pages/ecommerce/PaymentCheckout';
+import PaymentSuccess from '../pages/ecommerce/PaymentSuccess';
+import PaymentCancel from '../pages/ecommerce/PaymentCancel';
 import PlanningList from '../pages/planning/PlanningList';
 import PlanningCreate from '../pages/planning/planningCreate';
 import PlanningEdit from '../pages/planning/PlanningEdit';
@@ -258,6 +261,14 @@ export default function AppRoutes() {
             </ProtectedRoute>
           )}
         />
+        <Route
+          path="/payment"
+          element={(
+            <ProtectedRoute allowedRoles={CLIENT_ROLES}>
+              <PaymentCheckout />
+            </ProtectedRoute>
+          )}
+        />
 
         <Route
           path="/inventario/lotes"
@@ -388,6 +399,15 @@ export default function AppRoutes() {
           )}
         />
       </Route>
+
+      <Route
+        path="/payment/success"
+        element={<PaymentSuccess />}
+      />
+      <Route
+        path="/payment/cancel"
+        element={<PaymentCancel />}
+      />
     </Routes>
   );
 }

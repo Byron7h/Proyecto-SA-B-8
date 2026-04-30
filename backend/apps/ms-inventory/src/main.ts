@@ -12,6 +12,7 @@ import { MsInventarioModule } from './ms-inventory.module';
 import { Transport } from '@nestjs/microservices';
 import { WinstonModule } from 'nest-winston';
 import { Logger, ValidationPipe } from '@nestjs/common';
+import { json, raw } from 'express';
 import { winstonConfig } from './config/logger.config';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
 
@@ -22,15 +23,22 @@ const natsServers = (process.env.NATS_SERVERS ?? 'nats://localhost:4222')
 async function bootstrap() {
   // App HTTP principal: aqui se conecta Winston como logger global.
   const app = await NestFactory.create(MsInventarioModule, {
+    bodyParser: false,
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
     logger: WinstonModule.createLogger(winstonConfig),
   });
+
+  app.use('/payments/webhook', raw({ type: 'application/json' }));
+  app.use(json());
 
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       transform: true,
-      forbidNonWhitelisted: true,
+      // For NATS microservice messages some wrappers or metadata may be present.
+      // Disallowing non-whitelisted properties causes valid messages to be rejected
+      // when transport wrappers are used, so keep forbidNonWhitelisted disabled.
+      forbidNonWhitelisted: false,
     }),
   );
   app.useGlobalFilters(new GlobalExceptionFilter());

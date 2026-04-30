@@ -37,6 +37,7 @@ coverage/
 !frontend/src/test/*.jsx
 !frontend/src/api/tickets.js
 !frontend/src/pages/tickets/ticketsUtils.js
+!frontend/src/api/*.js
 qodana.sarif.json
 
 

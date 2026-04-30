@@ -20,7 +20,7 @@ services:
       - ./backend/.env
     environment:
       API_GATEWAY_PORT: 3000
-      CORS_ORIGIN: http://localhost:5173
+      CORS_ORIGIN: "http://localhost:5173,http://localhost:5174"
       NATS_SERVERS: nats://nats:4222
     depends_on:
       - nats
@@ -42,13 +42,17 @@ services:
     build:
       context: ./backend
       dockerfile: apps/ms-inventory/Dockerfile
+    ports:
+      - "9090:9090"
     env_file:
       - ./backend/.env
     environment:
       TZ: America/Guatemala
       NATS_SERVERS: nats://nats:4222
+      DATABASE_URL_PAYMENTS: postgresql://payments_user:payments_password@postgres-payments:5432/payments
     depends_on:
       - nats
+      - postgres-payments
     restart: unless-stopped
 
   ms-planning:
@@ -100,6 +104,28 @@ services:
       - nats
     restart: unless-stopped
 
+  # ── Database: PostgreSQL para Pagos ────────────────────────────────────────────
+
+  postgres-payments:
+    image: postgres:16-alpine
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: payments_user
+      POSTGRES_PASSWORD: payments_password
+      POSTGRES_DB: payments
+    volumes:
+      - postgres_payments_data:/var/lib/postgresql/data
+      - ./DB/payments.sql:/docker-entrypoint-initdb.d/01-init.sql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments_user -d payments"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Payments Microservice ──────────────────────────────────────────────────────
+
   # ── Frontend ──────────────────────────────────────────────────────────────────
 
   frontend:
@@ -114,3 +140,7 @@ services:
     depends_on:
       - api-gateway
     restart: unless-stopped
+
+volumes:
+  postgres_payments_data:
+    driver: local
