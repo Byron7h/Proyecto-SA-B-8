@@ -81,6 +81,17 @@ Este documento centraliza los diagramas ERD de los microservicios del sistema PH
 | `carrito_items`         | `producto_id`       | `inventarios.id`            | N a 1            | Cada item referencia un producto del inventario. |
 | `catalogo_productos`    | `inventario_id`     | `inventarios.id`            | N a 1            | Cada producto del catálogo referencia al inventario. |
 
+
+
+### Tablas de Payments (Fase III)
+
+| Tabla Origen       | Columna      | Tabla Destino  | Tipo de Relación | Explicación                                      |
+| ------------------ | ------------ | -------------- | ---------------- | ------------------------------------------------ |
+| `payment_events`   | `payment_id` | `payments.id`  | N a 1            | Cada evento de pago pertenece a un pago.         |
+
+![ERD Paymets](./imgs/paymets.PNG)
+
+
 ## Nota de consistencia
 
 - Cada microservicio mantiene su base de datos aislada.
