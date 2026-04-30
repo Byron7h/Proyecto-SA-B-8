@@ -203,6 +203,17 @@ Al iniciar se debe ver:
 Esta seccion resume los cambios de logging estructurado y metricas que se agregaron para que
 Fluent Bit pueda capturar logs en Kubernetes y Prometheus pueda scrapear el microservicio.
 
+Estructura de implementacion (resumen):
+- `src/main.ts`: arranque hibrido NATS + HTTP 9090
+- `src/config/logger.config.ts`: Winston con JSON en stdout
+- `src/ms-inventory.module.ts`: Prometheus en `/metrics`
+- `src/exceptions/*` + `src/filters/global-exception.filter.ts`: manejo de errores por severidad
+- `src/ms-inventory.controller.ts`: wrapper NATS (recibida/exito/error)
+- `src/services/*.ts`: logs de operaciones exitosas
+
+Guia detallada:
+- [GUIA_IMPLEMENTACION_OBSERVABILIDAD.md](./GUIA_IMPLEMENTACION_OBSERVABILIDAD.md)
+
 ### 1. Arranque hibrido NATS + HTTP en puerto 9090
 
 - Archivo: src/main.ts

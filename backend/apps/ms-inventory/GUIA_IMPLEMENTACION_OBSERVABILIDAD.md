@@ -44,9 +44,11 @@ Resultado: cada log sale con estructura consistente para Kibana.
 Archivo: src/main.ts
 
 Antes:
+
 - solo createMicroservice(...) y listen() en NATS
 
 Ahora:
+
 - NestFactory.create(...) con WinstonModule.createLogger(...)
 - app.connectMicroservice(...) para NATS
 - app.startAllMicroservices()
@@ -55,6 +57,7 @@ Ahora:
 - GlobalExceptionFilter global
 
 Resultado:
+
 - no se rompe NATS
 - se habilita HTTP para /metrics
 
@@ -64,25 +67,30 @@ Archivo: src/ms-inventory.module.ts
 
 Se agrego:
 
+```ts
 PrometheusModule.register({
   path: '/metrics',
   defaultMetrics: { enabled: true },
 })
+```
 
 Resultado: Prometheus puede scrapear metricas base de Node/Nest.
 
 ### 2.4 Excepciones y filtro global
 
 Archivos:
+
 - src/exceptions/resource-not-found.exception.ts
 - src/exceptions/validation-failed.exception.ts
 - src/filters/global-exception.filter.ts
 
 Estrategia:
+
 - servicios lanzan excepciones tipadas
 - el filtro decide nivel de log y respuesta uniforme
 
 Resultado:
+
 - menos errores genericos
 - trazabilidad mas clara segun severidad
 
@@ -93,6 +101,7 @@ Archivo: src/ms-inventory.controller.ts
 Se creo un wrapper comun handleNatsRequest(...) para todos los patterns.
 
 Flujo:
+
 - info: Solicitud recibida
 - info: Solicitud completada exitosamente
 - error + debug: si falla
@@ -102,16 +111,43 @@ Resultado: patrones NATS con trazabilidad uniforme.
 ### 2.6 Logs en servicios
 
 Archivos principales:
+
 - src/services/inventario.service.ts
 - src/services/pedido.service.ts
 - src/services/carrito.service.ts
+- src/payments/payments.service.ts
 
 Se agregaron logs info en operaciones exitosas:
+
 - lote trasladado / inventariado
 - pedido creado / enviado / finalizado
 - carrito actualizado / checkout
+- payment session creada
+- webhook procesado
+- payment sincronizado/completado
 
 Resultado: se puede reconstruir el flujo funcional en Kibana sin depender solo de errores.
+
+### 2.7 Logs en payments
+
+Archivo: src/payments/payments.controller.ts
+
+Se aplico el mismo patron de trazabilidad usado en el controlador principal:
+
+- info al recibir la solicitud
+- info al completar exitosamente
+- error + debug si falla
+
+Archivo: src/payments/payments.service.ts
+
+Se agregaron logs info/warn en el flujo de Stripe:
+
+- creacion de payment session
+- procesamiento de webhooks
+- sincronizacion de pagos desde Stripe
+- advertencia si el evento no esta contemplado
+
+Resultado: payments queda integrado a la misma observabilidad del resto del microservicio.
 
 ---
 
@@ -138,6 +174,7 @@ Diferencia clave intencional:
 Se usa para operaciones exitosas.
 
 Ejemplos reales:
+
 - Lote trasladado a inventario
 - Pedido creado
 - Checkout completado
@@ -148,6 +185,7 @@ Ejemplos reales:
 Se usa para condiciones no criticas de negocio (4xx).
 
 Ejemplos:
+
 - recurso no encontrado (404)
 - validacion/regla fallida (400)
 
@@ -156,6 +194,7 @@ Ejemplos:
 Se usa para fallos inesperados (5xx) o fallas durante procesamiento.
 
 Ejemplos:
+
 - excepcion no controlada
 - error al procesar un pattern NATS
 
@@ -164,6 +203,7 @@ Ejemplos:
 Se usa para stack trace y detalle tecnico.
 
 Regla:
+
 - visible principalmente en desarrollo (LOG_LEVEL=debug)
 - en produccion normalmente queda oculto con level=info
 
@@ -175,15 +215,15 @@ Desde backend:
 
 1. Instalar dependencias (si no estan):
 
-npm install
+  npm install
 
-2. Ejecutar ms-inventory:
+1. Ejecutar ms-inventory:
 
-npm run start:dev:ms-inventory
+  npm run start:dev:ms-inventory
 
-3. Probar metricas:
+1. Probar metricas:
 
-http://localhost:9090/metrics
+  [http://localhost:9090/metrics](http://localhost:9090/metrics)
 
 ---
 
@@ -203,6 +243,7 @@ Incorrecto (texto plano sin estructura):
 ### 6.2 En /metrics
 
 - texto Prometheus con metricas tipo:
+
   - process_cpu_user_seconds_total
   - process_resident_memory_bytes
   - nodejs_eventloop_lag_seconds
