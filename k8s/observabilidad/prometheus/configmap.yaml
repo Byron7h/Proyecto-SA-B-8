@@ -87,5 +87,18 @@ data:
           - targets: ['kube-state-metrics.observability.svc.cluster.local:8080']
 
       - job_name: 'node-exporter'
-        static_configs:
-          - targets: ['node-exporter.observability.svc.cluster.local:9100']
+        kubernetes_sd_configs:
+          - role: endpoints
+            namespaces:
+              names:
+                - observability
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_label_app]
+            action: keep
+            regex: node-exporter
+          - source_labels: [__meta_kubernetes_endpoint_node_name]
+            target_label: node
+          - source_labels: [__meta_kubernetes_pod_host_ip]
+            target_label: instance
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
