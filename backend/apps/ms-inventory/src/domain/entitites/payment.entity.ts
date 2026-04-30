@@ -23,16 +23,16 @@ export class Payment {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
+  @Column({ name: 'order_id' })
   orderId: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'customer_id', nullable: true })
   customerId: string;
 
-  @Column()
+  @Column({ name: 'stripe_session_id' })
   stripeSessionId: string;
 
-  @Column('decimal', { precision: 10, scale: 2 })
+  @Column('decimal', { name: 'amount', precision: 10, scale: 2 })
   amount: number;
 
   @Column()
@@ -48,18 +48,18 @@ export class Payment {
   @Column({ type: 'jsonb', nullable: true })
   metadata: Record<string, unknown>;
 
-  @Column({ nullable: true })
+  @Column({ name: 'stripe_payment_intent_id', nullable: true })
   stripePaymentIntentId?: string;
 
-  @Column({ nullable: true })
+  @Column({ name: 'stripe_customer_id', nullable: true })
   stripeCustomerId: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 
-  @Column({ nullable: true })
+  @Column({ name: 'completed_at', nullable: true })
   completedAt: Date;
 }
