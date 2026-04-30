@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import paymentsApi from '../../api/payments.js';
+import paymentsApi from '/src/api/payments.js';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
