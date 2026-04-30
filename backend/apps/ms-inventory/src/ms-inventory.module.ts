@@ -22,6 +22,7 @@ import { ConfigModule } from '@nestjs/config';
 import { CatalogoService } from './services/catalogo.service';
 import { CarritoService } from './services/carrito.service';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { PrometheusModule } from '@willsoto/nestjs-prometheus';
       },
     ]),
     DatabaseModule,
+    PaymentsModule,
     TypeOrmModule.forFeature([
       Inventario,
       PedidoDistribucion,
