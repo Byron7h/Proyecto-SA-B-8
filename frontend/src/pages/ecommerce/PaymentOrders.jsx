@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import paymentsApi from '/src/api/payments.js';
+import paymentsApi from '@src/api/payments.js';
 import Alert from '../../components/ui/Alert';
 import Button from '../../components/ui/Button';
 import DataTable from '../../components/ui/DataTable';
