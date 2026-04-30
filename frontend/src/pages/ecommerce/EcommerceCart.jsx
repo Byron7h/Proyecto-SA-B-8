@@ -78,18 +78,34 @@ export default function EcommerceCart() {
       return;
     }
 
+    if (!carrito || !carrito.items || carrito.items.length === 0) {
+      setError('El carrito está vacío');
+      return;
+    }
+
     setError(null);
     setSuccess(null);
     setProcessing(true);
 
     try {
-      const { data } = await inventarioApi.checkoutCarrito(checkoutForm);
-      setSuccess(data?.mensaje || 'Compra completada y pedido generado');
-      await cargarCarrito();
-      await refreshCart();
-      navigate('/dashboard');
+      // Preparar datos del carrito para el pago
+      const paymentCartData = {
+        items: carrito.items,
+        resumen: carrito.resumen,
+        nombre_cliente: checkoutForm.nombre_cliente,
+        nit_cliente: checkoutForm.nit_cliente,
+        direccion_entrega: checkoutForm.direccion_entrega,
+        cliente_email: localStorage.getItem('user_email') || '',
+        pedido_id: `ORDER-${Date.now()}`,
+      };
+
+      // Guardar datos en sessionStorage para la página de pago
+      sessionStorage.setItem('paymentCartData', JSON.stringify(paymentCartData));
+
+      // Redirigir a la página de pago
+      navigate('/payment');
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo finalizar el checkout');
+      setError(err.response?.data?.message || 'No se pudo procesar el pedido');
     } finally {
       setProcessing(false);
     }
@@ -170,7 +186,7 @@ export default function EcommerceCart() {
             </div>
 
             <Button onClick={checkout} disabled={processing}>
-              {processing ? 'Procesando...' : 'Finalizar compra'}
+              {processing ? 'Procesando...' : 'Ir a Pagar'}
             </Button>
           </aside>
         </div>
