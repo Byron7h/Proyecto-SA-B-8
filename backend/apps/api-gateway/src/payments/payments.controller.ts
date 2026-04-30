@@ -4,18 +4,14 @@ import {
   Body,
   Get,
   Param,
-  UseGuards,
   Logger,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import type { PaymentSessionRequest } from './payments.service';
-import { AuthGuard } from '../auth/guards/auth.guard';
-import { User } from '../auth/decorators/user.decorator';
 
 @Controller('payments')
-@UseGuards(AuthGuard)
 export class PaymentsController {
   private readonly logger = new Logger('PaymentsController');
 
@@ -25,10 +21,9 @@ export class PaymentsController {
   @HttpCode(HttpStatus.CREATED)
   async createPaymentSession(
     @Body() paymentSessionRequest: PaymentSessionRequest,
-    @User('id') userId: string,
   ) {
     this.logger.log(
-      `User ${userId} creating payment session for order ${paymentSessionRequest.orderId}`,
+      `Creating payment session for order ${paymentSessionRequest.orderId}`,
     );
 
     return await this.paymentsService.createPaymentSession(
@@ -39,12 +34,16 @@ export class PaymentsController {
   @Get('status/:orderId')
   async getPaymentStatus(
     @Param('orderId') orderId: string,
-    @User('id') userId: string,
   ) {
-    this.logger.log(
-      `User ${userId} checking payment status for order ${orderId}`,
-    );
+    this.logger.log(`Checking payment status for order ${orderId}`);
 
     return await this.paymentsService.getPaymentStatus(orderId);
+  }
+
+  @Get('session/:sessionId')
+  async getPaymentBySession(@Param('sessionId') sessionId: string) {
+    this.logger.log(`Checking payment session ${sessionId}`);
+
+    return await this.paymentsService.getPaymentBySession(sessionId);
   }
 }

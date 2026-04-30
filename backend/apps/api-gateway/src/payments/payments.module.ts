@@ -1,20 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ClientsModule, Transport } from '@nestjs/microservices';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
+import { NatsModule } from '../transports/nats/nats.module';
 
 @Module({
-  imports: [
-    ClientsModule.register([
-      {
-        name: 'PAYMENTS_SERVICE',
-        transport: Transport.NATS,
-        options: {
-          servers: [process.env.NATS_SERVERS ?? 'nats://localhost:4222'],
-        },
-      },
-    ]),
-  ],
+  imports: [NatsModule],
   controllers: [PaymentsController],
   providers: [PaymentsService],
 })
