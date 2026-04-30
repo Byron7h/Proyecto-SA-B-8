@@ -33,7 +33,9 @@ const parsed: any = parseDatabaseUrl(paymentsUrl) || {};
       database: parsed.database ?? 'payments',
       autoLoadEntities: true,
       synchronize: false,
-      ssl: false,
+      ssl: {
+        rejectUnauthorized: false,
+      },
       extra: {
         options: '-c timezone=America/Guatemala',
       },
