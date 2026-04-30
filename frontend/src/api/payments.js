@@ -44,6 +44,11 @@ export const paymentsApi = {
       ?? 0,
     );
 
+    // Validar que el total sea positivo
+    if (totalGtq <= 0) {
+      throw new Error('El total del carrito debe ser mayor a 0');
+    }
+
     const totalUsd = gtqToUsd(totalGtq);
     const orderName = cartData.pedido_id || `ORDER-${Date.now()}`;
 
@@ -57,8 +62,12 @@ export const paymentsApi = {
       items,
       currency: 'USD',
       orderId: orderName,
-      customerId: cartData.cliente_email || undefined,
     };
+
+    // Añadir customerId solo si existe y es válido
+    if (cartData.cliente_email && typeof cartData.cliente_email === 'string') {
+      paymentData.customerId = cartData.cliente_email;
+    }
 
     return api.post(`${PAYMENTS_BASE_URL}/create-session`, paymentData);
   },
