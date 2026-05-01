@@ -1,5 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { firstValueFrom } from 'rxjs';
 import { Repository } from 'typeorm';
@@ -30,13 +35,19 @@ import { TicketHistoryEntity } from './entities/ticket-history.entity';
 import { TicketIncidentEntity } from './entities/ticket-incident.entity';
 import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity';
 import { TicketEntity } from './entities/ticket.entity';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
+import { TicketsMetricsService } from '../observability/tickets-metrics.service';
 
 @Injectable()
 /**
  * Servicio de dominio para gestión de tickets.
  * Centraliza reglas de negocio, auditoría y notificaciones del módulo.
+ * Mantiene logs INFO para eventos exitosos y delega errores al filtro global.
  */
 export class TicketsService {
+  private readonly logger = new Logger(TicketsService.name);
+
   constructor(
     @InjectRepository(TicketEntity)
     private readonly ticketRepository: Repository<TicketEntity>,
@@ -52,6 +63,7 @@ export class TicketsService {
     private readonly userRepository: Repository<UserEntity>,
     private readonly logsService: LogsService,
     private readonly notificationsClient: NotificationsClient,
+    private readonly ticketsMetricsService: TicketsMetricsService,
     @Inject('MS_NOTIFICATIONS_CLIENT')
     private readonly notificationsMailClient: ClientProxy,
   ) {}
@@ -59,99 +71,110 @@ export class TicketsService {
   async createTicket(
     payload: TicketsCreateDto,
   ): Promise<Record<string, unknown>> {
-    // Valida actor y resuelve incidente/tipo para fijar prioridad desde catálogo.
-    const creator = await this.getUserWithRoleOrFail(payload.currentUser.id);
-    this.ensureUserIsActive(creator);
-    this.ensureCanCreateTicket(creator);
-    const typeCode = String(payload.type).trim();
-    const incidentCode = String(payload.incident).trim();
+    const finishMetric = this.ticketsMetricsService.startOperation('create');
+    try {
+      // Valida actor y resuelve incidente/tipo para fijar prioridad desde catálogo.
+      const creator = await this.getUserWithRoleOrFail(payload.currentUser.id);
+      this.ensureUserIsActive(creator);
+      this.ensureCanCreateTicket(creator);
+      const typeCode = String(payload.type).trim();
+      const incidentCode = String(payload.incident).trim();
 
-    const incident = await this.resolveIncidentForTypeOrFail(
-      typeCode,
-      incidentCode,
-    );
+      const incident = await this.resolveIncidentForTypeOrFail(
+        typeCode,
+        incidentCode,
+      );
 
-    const ticketToCreate: TicketEntity = this.ticketRepository.create({
-      title: payload.title.trim(),
-      description: payload.description.trim(),
-      type: typeCode,
-      incident: incident.code,
-      priority: incident.priority as TicketEntity['priority'],
-      status: TICKET_STATUS.OPEN,
-      createdByUser: creator,
-      assignedToUser: null,
-      closedAt: null,
-    });
+      const ticketToCreate: TicketEntity = this.ticketRepository.create({
+        title: payload.title.trim(),
+        description: payload.description.trim(),
+        type: typeCode,
+        incident: incident.code,
+        priority: incident.priority as TicketEntity['priority'],
+        status: TICKET_STATUS.OPEN,
+        createdByUser: creator,
+        assignedToUser: null,
+        closedAt: null,
+      });
 
-    const ticket: TicketEntity =
-      await this.ticketRepository.save(ticketToCreate);
+      const ticket: TicketEntity =
+        await this.ticketRepository.save(ticketToCreate);
 
-    ticket.ticketNumber = this.generateTicketNumber(
-      ticket.id,
-      ticket.createdAt,
-    );
-    await this.ticketRepository.save(ticket);
+      ticket.ticketNumber = this.generateTicketNumber(
+        ticket.id,
+        ticket.createdAt,
+      );
+      await this.ticketRepository.save(ticket);
 
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.CREATED,
-      creator,
-      null,
-      TICKET_STATUS.OPEN,
-      {
-        type: ticket.type,
-        incident: ticket.incident,
-        priority: ticket.priority,
-      },
-    );
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.CREATED,
+        creator,
+        null,
+        TICKET_STATUS.OPEN,
+        {
+          type: ticket.type,
+          incident: ticket.incident,
+          priority: ticket.priority,
+        },
+      );
 
-    await this.logsService.createLog({
-      userId: creator.id,
-      action: 'TICKET_CREATED',
-      entity: 'TICKET',
-      entityId: String(ticket.id),
-      details: {
-        ticketNumber: ticket.ticketNumber,
-        type: ticket.type,
-        incident: ticket.incident,
-        priority: ticket.priority,
-      },
-      ...this.getLogMeta(payload),
-    });
+      await this.logsService.createLog({
+        userId: creator.id,
+        action: 'TICKET_CREATED',
+        entity: 'TICKET',
+        entityId: String(ticket.id),
+        details: {
+          ticketNumber: ticket.ticketNumber,
+          type: ticket.type,
+          incident: ticket.incident,
+          priority: ticket.priority,
+        },
+        ...this.getLogMeta(payload),
+      });
 
-    // Notifica a admins activos y al usuario creador sin bloquear la respuesta del endpoint.
-    const adminUsers = await this.getActiveAdminUsers();
+      // Notifica a admins activos y al usuario creador sin bloquear la respuesta del endpoint.
+      const adminUsers = await this.getActiveAdminUsers();
 
-    for (const adminUser of adminUsers) {
+      for (const adminUser of adminUsers) {
+        this.emitMailNotification({
+          to: adminUser.email,
+          templateKey: 'tickets.created-admin',
+          variables: {
+            username: adminUser.username,
+            ticketNumber: ticket.ticketNumber,
+            title: ticket.title,
+            creatorName: creator.username,
+            priority: this.toSpanishPriority(ticket.priority),
+          },
+        });
+      }
+
       this.emitMailNotification({
-        to: adminUser.email,
-        templateKey: 'tickets.created-admin',
+        to: creator.email,
+        templateKey: 'tickets.created-requester',
         variables: {
-          username: adminUser.username,
+          username: creator.username,
           ticketNumber: ticket.ticketNumber,
           title: ticket.title,
-          creatorName: creator.username,
           priority: this.toSpanishPriority(ticket.priority),
         },
       });
+
+      const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+
+      this.logger.log({
+        message: `Ticket ${freshTicket.ticketNumber} creado exitosamente`,
+        service: 'ms-users',
+        traceId: null,
+      });
+
+      return this.success(201, 'Ticket creado correctamente', {
+        ticket: this.buildTicketResponse(freshTicket),
+      });
+    } finally {
+      finishMetric();
     }
-
-    this.emitMailNotification({
-      to: creator.email,
-      templateKey: 'tickets.created-requester',
-      variables: {
-        username: creator.username,
-        ticketNumber: ticket.ticketNumber,
-        title: ticket.title,
-        priority: this.toSpanishPriority(ticket.priority),
-      },
-    });
-
-    const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
-
-    return this.success(201, 'Ticket creado correctamente', {
-      ticket: this.buildTicketResponse(freshTicket),
-    });
   }
 
   async listMine(
@@ -354,143 +377,144 @@ export class TicketsService {
   }
 
   async assign(payload: TicketsAssignDto): Promise<Record<string, unknown>> {
-    const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
-    this.ensureUserIsActive(actor);
-    this.ensureAdmin(actor);
+    const finishMetric = this.ticketsMetricsService.startOperation('assign');
+    try {
+      const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
+      this.ensureUserIsActive(actor);
+      this.ensureAdmin(actor);
 
-    const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
+      const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
 
-    if (ticket.assignedToUser) {
-      this.rpcError(409, 'El ticket ya tiene un responsable asignado');
-    }
+      if (ticket.assignedToUser) {
+        this.rpcError(409, 'El ticket ya tiene un responsable asignado');
+      }
 
-    if (ticket.status !== TICKET_STATUS.OPEN) {
-      this.rpcError(400, 'Solo se pueden asignar tickets en estado Abierto');
-    }
+      if (ticket.status !== TICKET_STATUS.OPEN) {
+        this.rpcError(400, 'Solo se pueden asignar tickets en estado Abierto');
+      }
 
-    const assignee = await this.getUserWithRoleOrFail(payload.assigneeUserId);
-    this.ensureUserIsActive(assignee);
+      const assignee = await this.getUserWithRoleOrFail(payload.assigneeUserId);
+      this.ensureUserIsActive(assignee);
 
-    if (!this.hasRole(assignee, ROLE_NAME.SERVICE_DESK)) {
-      this.rpcError(400, 'El responsable debe tener rol SERVICE_DESK');
-    }
+      if (!this.hasRole(assignee, ROLE_NAME.SERVICE_DESK)) {
+        this.rpcError(400, 'El responsable debe tener rol SERVICE_DESK');
+      }
 
-    ticket.assignedToUser = assignee;
-    ticket.status = TICKET_STATUS.IN_PROGRESS;
+      ticket.assignedToUser = assignee;
+      ticket.status = TICKET_STATUS.IN_PROGRESS;
 
-    await this.ticketRepository.save(ticket);
+      await this.ticketRepository.save(ticket);
 
-    await this.createComment(ticket, actor, payload.comment);
+      await this.createComment(ticket, actor, payload.comment);
 
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.ASSIGNED,
-      actor,
-      null,
-      null,
-      {
-        assignedToUserId: assignee.id,
-      },
-    );
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.ASSIGNED,
+        actor,
+        null,
+        null,
+        {
+          assignedToUserId: assignee.id,
+        },
+      );
 
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.STATUS_CHANGED,
-      actor,
-      TICKET_STATUS.OPEN,
-      TICKET_STATUS.IN_PROGRESS,
-      {
-        comment: payload.comment,
-      },
-    );
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.STATUS_CHANGED,
+        actor,
+        TICKET_STATUS.OPEN,
+        TICKET_STATUS.IN_PROGRESS,
+        {
+          comment: payload.comment,
+        },
+      );
 
-    await this.logsService.createLog({
-      userId: actor.id,
-      action: 'TICKET_ASSIGNED',
-      entity: 'TICKET',
-      entityId: String(ticket.id),
-      details: {
+      await this.logsService.createLog({
+        userId: actor.id,
+        action: 'TICKET_ASSIGNED',
+        entity: 'TICKET',
+        entityId: String(ticket.id),
+        details: {
+          ticketNumber: ticket.ticketNumber,
+          assignedToUserId: assignee.id,
+        },
+        ...this.getLogMeta(payload),
+      });
+
+      await this.notificationsClient.sendTicketAssignedEmail({
+        to: assignee.email,
+        username: assignee.username,
         ticketNumber: ticket.ticketNumber,
-        assignedToUserId: assignee.id,
-      },
-      ...this.getLogMeta(payload),
-    });
+        status: this.toSpanishStatus(ticket.status),
+        title: ticket.title,
+      });
 
-    await this.notificationsClient.sendTicketAssignedEmail({
-      to: assignee.email,
-      username: assignee.username,
-      ticketNumber: ticket.ticketNumber,
-      status: this.toSpanishStatus(ticket.status),
-      title: ticket.title,
-    });
+      await this.notificationsClient.sendTicketStatusChangedEmail({
+        to: ticket.createdByUser.email,
+        username: ticket.createdByUser.username,
+        ticketNumber: ticket.ticketNumber,
+        oldStatus: this.toSpanishStatus(TICKET_STATUS.OPEN),
+        newStatus: this.toSpanishStatus(TICKET_STATUS.IN_PROGRESS),
+        title: ticket.title,
+      });
 
-    await this.notificationsClient.sendTicketStatusChangedEmail({
-      to: ticket.createdByUser.email,
-      username: ticket.createdByUser.username,
-      ticketNumber: ticket.ticketNumber,
-      oldStatus: this.toSpanishStatus(TICKET_STATUS.OPEN),
-      newStatus: this.toSpanishStatus(TICKET_STATUS.IN_PROGRESS),
-      title: ticket.title,
-    });
+      const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
 
-    const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+      this.logger.log({
+        message: `Ticket ${freshTicket.ticketNumber} asignado exitosamente`,
+        service: 'ms-users',
+        traceId: null,
+      });
 
-    return this.success(200, 'Ticket asignado correctamente', {
-      ticket: this.buildTicketResponse(freshTicket),
-    });
+      return this.success(200, 'Ticket asignado correctamente', {
+        ticket: this.buildTicketResponse(freshTicket),
+      });
+    } finally {
+      finishMetric();
+    }
   }
 
   async changeStatus(
     payload: TicketsChangeStatusDto,
   ): Promise<Record<string, unknown>> {
-    // Aplica transición de estado validada y registra comentario + historial.
-    const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
-    this.ensureUserIsActive(actor);
+    const finishMetric = this.ticketsMetricsService.startOperation('changeStatus');
+    try {
+      // Aplica transición de estado validada y registra comentario + historial.
+      const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
+      this.ensureUserIsActive(actor);
 
-    const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
+      const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
 
-    this.ensureCanUpdateStatus(actor, ticket);
+      this.ensureCanUpdateStatus(actor, ticket);
 
-    const newStatus = payload.newStatus;
+      const newStatus = payload.newStatus;
 
-    if (ticket.status === TICKET_STATUS.CLOSED) {
-      this.rpcError(409, 'Un ticket cerrado no puede modificarse');
-    }
+      if (ticket.status === TICKET_STATUS.CLOSED) {
+        this.rpcError(409, 'Un ticket cerrado no puede modificarse');
+      }
 
-    if (ticket.status === newStatus) {
-      this.rpcError(400, 'El ticket ya se encuentra en ese estado');
-    }
+      if (ticket.status === newStatus) {
+        this.rpcError(400, 'El ticket ya se encuentra en ese estado');
+      }
 
-    if (!this.isAllowedTransition(ticket.status, newStatus)) {
-      this.rpcError(400, 'Transición de estado no permitida');
-    }
+      if (!this.isAllowedTransition(ticket.status, newStatus)) {
+        this.rpcError(400, 'Transición de estado no permitida');
+      }
 
-    const previousStatus = ticket.status;
-    ticket.status = newStatus;
+      const previousStatus = ticket.status;
+      ticket.status = newStatus;
 
-    if (newStatus === TICKET_STATUS.CLOSED) {
-      ticket.closedAt = new Date();
-    }
+      if (newStatus === TICKET_STATUS.CLOSED) {
+        ticket.closedAt = new Date();
+      }
 
-    await this.ticketRepository.save(ticket);
+      await this.ticketRepository.save(ticket);
 
-    await this.createComment(ticket, actor, payload.comment);
+      await this.createComment(ticket, actor, payload.comment);
 
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.STATUS_CHANGED,
-      actor,
-      previousStatus,
-      newStatus,
-      {
-        comment: payload.comment,
-      },
-    );
-
-    if (newStatus === TICKET_STATUS.CLOSED) {
       await this.createHistory(
         ticket,
-        TICKET_HISTORY_EVENT.CLOSED,
+        TICKET_HISTORY_EVENT.STATUS_CHANGED,
         actor,
         previousStatus,
         newStatus,
@@ -498,170 +522,207 @@ export class TicketsService {
           comment: payload.comment,
         },
       );
+
+      if (newStatus === TICKET_STATUS.CLOSED) {
+        await this.createHistory(
+          ticket,
+          TICKET_HISTORY_EVENT.CLOSED,
+          actor,
+          previousStatus,
+          newStatus,
+          {
+            comment: payload.comment,
+          },
+        );
+      }
+
+      await this.logsService.createLog({
+        userId: actor.id,
+        action:
+          newStatus === TICKET_STATUS.CLOSED
+            ? 'TICKET_CLOSED'
+            : 'TICKET_STATUS_CHANGED',
+        entity: 'TICKET',
+        entityId: String(ticket.id),
+        details: {
+          ticketNumber: ticket.ticketNumber,
+          fromStatus: previousStatus,
+          toStatus: newStatus,
+        },
+        ...this.getLogMeta(payload),
+      });
+
+      if (newStatus === TICKET_STATUS.CLOSED) {
+        await this.notificationsClient.sendTicketClosedEmail({
+          to: ticket.createdByUser.email,
+          username: ticket.createdByUser.username,
+          ticketNumber: ticket.ticketNumber,
+          title: ticket.title,
+        });
+      } else {
+        await this.notificationsClient.sendTicketStatusChangedEmail({
+          to: ticket.createdByUser.email,
+          username: ticket.createdByUser.username,
+          ticketNumber: ticket.ticketNumber,
+          oldStatus: this.toSpanishStatus(previousStatus),
+          newStatus: this.toSpanishStatus(newStatus),
+          title: ticket.title,
+        });
+      }
+
+      const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+
+      this.logger.log({
+        message: `Estado de ticket ${freshTicket.ticketNumber} actualizado a ${freshTicket.status}`,
+        service: 'ms-users',
+        traceId: null,
+      });
+
+      return this.success(200, 'Estado actualizado correctamente', {
+        ticket: this.buildTicketResponse(freshTicket),
+      });
+    } finally {
+      finishMetric();
     }
+  }
 
-    await this.logsService.createLog({
-      userId: actor.id,
-      action:
-        newStatus === TICKET_STATUS.CLOSED
-          ? 'TICKET_CLOSED'
-          : 'TICKET_STATUS_CHANGED',
-      entity: 'TICKET',
-      entityId: String(ticket.id),
-      details: {
-        ticketNumber: ticket.ticketNumber,
-        fromStatus: previousStatus,
-        toStatus: newStatus,
-      },
-      ...this.getLogMeta(payload),
-    });
+  async close(payload: TicketsCloseDto): Promise<Record<string, unknown>> {
+    const finishMetric = this.ticketsMetricsService.startOperation('close');
+    try {
+      // Cierre explícito de ticket, sujeto a permisos y transición permitida.
+      const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
+      this.ensureUserIsActive(actor);
 
-    if (newStatus === TICKET_STATUS.CLOSED) {
+      const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
+
+      if (ticket.status === TICKET_STATUS.CLOSED) {
+        this.rpcError(409, 'El ticket ya está cerrado');
+      }
+
+      if (!this.isAllowedTransition(ticket.status, TICKET_STATUS.CLOSED)) {
+        this.rpcError(
+          400,
+          'No es posible cerrar el ticket desde su estado actual',
+        );
+      }
+
+      const isAdmin = this.hasRole(actor, ROLE_NAME.ADMIN);
+      const isAssignee = ticket.assignedToUser?.id === actor.id;
+
+      if (!isAdmin && !isAssignee) {
+        this.rpcError(403, 'Solo ADMIN o el responsable asignado puede cerrar');
+      }
+
+      const previousStatus = ticket.status;
+      ticket.status = TICKET_STATUS.CLOSED;
+      ticket.closedAt = new Date();
+
+      await this.ticketRepository.save(ticket);
+
+      await this.createComment(ticket, actor, payload.comment);
+
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.STATUS_CHANGED,
+        actor,
+        previousStatus,
+        TICKET_STATUS.CLOSED,
+        {
+          comment: payload.comment,
+        },
+      );
+
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.CLOSED,
+        actor,
+        previousStatus,
+        TICKET_STATUS.CLOSED,
+        {
+          comment: payload.comment,
+        },
+      );
+
+      await this.logsService.createLog({
+        userId: actor.id,
+        action: 'TICKET_CLOSED',
+        entity: 'TICKET',
+        entityId: String(ticket.id),
+        details: {
+          ticketNumber: ticket.ticketNumber,
+        },
+        ...this.getLogMeta(payload),
+      });
+
       await this.notificationsClient.sendTicketClosedEmail({
         to: ticket.createdByUser.email,
         username: ticket.createdByUser.username,
         ticketNumber: ticket.ticketNumber,
         title: ticket.title,
       });
-    } else {
-      await this.notificationsClient.sendTicketStatusChangedEmail({
-        to: ticket.createdByUser.email,
-        username: ticket.createdByUser.username,
-        ticketNumber: ticket.ticketNumber,
-        oldStatus: this.toSpanishStatus(previousStatus),
-        newStatus: this.toSpanishStatus(newStatus),
-        title: ticket.title,
+
+      const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
+
+      this.logger.log({
+        message: `Ticket ${freshTicket.ticketNumber} cerrado exitosamente`,
+        service: 'ms-users',
+        traceId: null,
       });
+
+      return this.success(200, 'Ticket cerrado correctamente', {
+        ticket: this.buildTicketResponse(freshTicket),
+      });
+    } finally {
+      finishMetric();
     }
-
-    const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
-
-    return this.success(200, 'Estado actualizado correctamente', {
-      ticket: this.buildTicketResponse(freshTicket),
-    });
-  }
-
-  async close(payload: TicketsCloseDto): Promise<Record<string, unknown>> {
-    // Cierre explícito de ticket, sujeto a permisos y transición permitida.
-    const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
-    this.ensureUserIsActive(actor);
-
-    const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
-
-    if (ticket.status === TICKET_STATUS.CLOSED) {
-      this.rpcError(409, 'El ticket ya está cerrado');
-    }
-
-    if (!this.isAllowedTransition(ticket.status, TICKET_STATUS.CLOSED)) {
-      this.rpcError(
-        400,
-        'No es posible cerrar el ticket desde su estado actual',
-      );
-    }
-
-    const isAdmin = this.hasRole(actor, ROLE_NAME.ADMIN);
-    const isAssignee = ticket.assignedToUser?.id === actor.id;
-
-    if (!isAdmin && !isAssignee) {
-      this.rpcError(403, 'Solo ADMIN o el responsable asignado puede cerrar');
-    }
-
-    const previousStatus = ticket.status;
-    ticket.status = TICKET_STATUS.CLOSED;
-    ticket.closedAt = new Date();
-
-    await this.ticketRepository.save(ticket);
-
-    await this.createComment(ticket, actor, payload.comment);
-
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.STATUS_CHANGED,
-      actor,
-      previousStatus,
-      TICKET_STATUS.CLOSED,
-      {
-        comment: payload.comment,
-      },
-    );
-
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.CLOSED,
-      actor,
-      previousStatus,
-      TICKET_STATUS.CLOSED,
-      {
-        comment: payload.comment,
-      },
-    );
-
-    await this.logsService.createLog({
-      userId: actor.id,
-      action: 'TICKET_CLOSED',
-      entity: 'TICKET',
-      entityId: String(ticket.id),
-      details: {
-        ticketNumber: ticket.ticketNumber,
-      },
-      ...this.getLogMeta(payload),
-    });
-
-    await this.notificationsClient.sendTicketClosedEmail({
-      to: ticket.createdByUser.email,
-      username: ticket.createdByUser.username,
-      ticketNumber: ticket.ticketNumber,
-      title: ticket.title,
-    });
-
-    const freshTicket = await this.getTicketWithUsersOrFail(ticket.id);
-
-    return this.success(200, 'Ticket cerrado correctamente', {
-      ticket: this.buildTicketResponse(freshTicket),
-    });
   }
 
   async addComment(
     payload: TicketsAddCommentDto,
   ): Promise<Record<string, unknown>> {
-    const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
-    this.ensureUserIsActive(actor);
+    const finishMetric = this.ticketsMetricsService.startOperation('addComment');
+    try {
+      const actor = await this.getUserWithRoleOrFail(payload.currentUser.id);
+      this.ensureUserIsActive(actor);
 
-    const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
-    this.ensureCanReadTicket(actor, ticket);
+      const ticket = await this.getTicketWithUsersOrFail(payload.ticketId);
+      this.ensureCanReadTicket(actor, ticket);
 
-    if (ticket.status === TICKET_STATUS.CLOSED) {
-      this.rpcError(409, 'No se puede comentar un ticket cerrado');
+      if (ticket.status === TICKET_STATUS.CLOSED) {
+        this.rpcError(409, 'No se puede comentar un ticket cerrado');
+      }
+
+      const comment = await this.createComment(ticket, actor, payload.comment);
+
+      await this.createHistory(
+        ticket,
+        TICKET_HISTORY_EVENT.COMMENT_ADDED,
+        actor,
+        null,
+        null,
+        {
+          commentId: comment.id,
+        },
+      );
+
+      await this.logsService.createLog({
+        userId: actor.id,
+        action: 'TICKET_COMMENT_ADDED',
+        entity: 'TICKET',
+        entityId: String(ticket.id),
+        details: {
+          ticketNumber: ticket.ticketNumber,
+          commentId: comment.id,
+        },
+        ...this.getLogMeta(payload),
+      });
+
+      return this.success(201, 'Comentario agregado correctamente', {
+        comment: this.buildCommentResponse(comment),
+      });
+    } finally {
+      finishMetric();
     }
-
-    const comment = await this.createComment(ticket, actor, payload.comment);
-
-    await this.createHistory(
-      ticket,
-      TICKET_HISTORY_EVENT.COMMENT_ADDED,
-      actor,
-      null,
-      null,
-      {
-        commentId: comment.id,
-      },
-    );
-
-    await this.logsService.createLog({
-      userId: actor.id,
-      action: 'TICKET_COMMENT_ADDED',
-      entity: 'TICKET',
-      entityId: String(ticket.id),
-      details: {
-        ticketNumber: ticket.ticketNumber,
-        commentId: comment.id,
-      },
-      ...this.getLogMeta(payload),
-    });
-
-    return this.success(201, 'Comentario agregado correctamente', {
-      comment: this.buildCommentResponse(comment),
-    });
   }
 
   async listComments(
@@ -1026,9 +1087,17 @@ export class TicketsService {
   }
 
   private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
+    if (statusCode === 404) {
+      throw new ResourceNotFoundException(message, { statusCode });
+    }
+
+    if (statusCode >= 400 && statusCode < 500) {
+      throw new ValidationFailedException(message, { statusCode });
+    }
+
+    throw new InternalServerErrorException({
       message,
+      statusCode,
     });
   }
 }

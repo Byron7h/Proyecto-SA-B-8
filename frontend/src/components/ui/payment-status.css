@@ -1,0 +1,161 @@
+/* Payment Status Component Styles */
+
+.payment-status-card {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border-left: 4px solid #5469d4;
+  margin-bottom: 1.5rem;
+}
+
+.status-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.status-icon {
+  font-size: 2rem;
+  min-width: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  background: rgba(84, 105, 212, 0.1);
+  border-radius: 50%;
+}
+
+.status-title h3 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 1.25rem;
+}
+
+.status-title p {
+  margin: 0.25rem 0 0;
+  color: #7f8c8d;
+  font-size: 0.85rem;
+}
+
+.status-date {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.status-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-label {
+  font-weight: 600;
+  color: #2c3e50;
+  font-size: 0.9rem;
+}
+
+.detail-value {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.detail-value.amount {
+  font-weight: 600;
+  color: #27ae60;
+  font-size: 1rem;
+}
+
+/* Payment Status Badges */
+
+.status-badge {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.status-badge.badge-pending,
+.status-badge.badge-warning {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeaa7;
+}
+
+.status-badge.badge-completed,
+.status-badge.badge-success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.status-badge.badge-failed,
+.status-badge.badge-danger {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.status-badge.badge-cancelled,
+.status-badge.badge-secondary {
+  background: #e2e3e5;
+  color: #383d41;
+  border: 1px solid #d6d8db;
+}
+
+.status-badge.badge-refunded,
+.status-badge.badge-info {
+  background: #d1ecf1;
+  color: #0c5460;
+  border: 1px solid #bee5eb;
+}
+
+/* Compact Version */
+
+.payment-status-compact {
+  display: inline-block;
+}
+
+.payment-status-compact .status-badge {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .payment-status-card {
+    padding: 1rem;
+  }
+
+  .status-header {
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .status-icon {
+    font-size: 1.5rem;
+    min-width: 2.5rem;
+  }
+
+  .status-title h3 {
+    font-size: 1.1rem;
+  }
+
+  .detail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}

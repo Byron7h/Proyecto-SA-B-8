@@ -1,5 +1,4 @@
 import { randomBytes } from 'crypto';
-import { RpcException } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -18,11 +17,21 @@ import { UserRoleEntity } from './entities/user-role.entity';
 import { UserEntity } from './entities/user.entity';
 import { UsersUpdateProfileDto } from './dto/update-profile.dto';
 import { OptionDto } from './dto/option.dto';
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class UsersService {
+  // INFO para operaciones exitosas de gestion de usuarios.
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
@@ -80,6 +89,13 @@ export class UsersService {
       ...this.getLogMeta(payload),
     });
 
+    // Log funcional para trazabilidad de alta de empleados.
+    this.logger.log({
+      message: `Empleado creado exitosamente: ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(
       201,
       'Empleado creado exitosamente. Debe verificar su correo y definir su contraseña para activar la cuenta',
@@ -132,6 +148,12 @@ export class UsersService {
       entityId: String(user.id),
       details: { rol: role.name, nit: payload.nit },
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Cliente creado exitosamente: ${user.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(
@@ -208,6 +230,12 @@ export class UsersService {
         user_type: updatedUser.userType,
       },
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Perfil actualizado para usuario ${updatedUser.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(
@@ -361,6 +389,12 @@ export class UsersService {
       ...this.getLogMeta(payload),
     });
 
+    this.logger.log({
+      message: `Usuario desactivado: ${updatedUser.username}`,
+      service: 'ms-users',
+      traceId: null,
+    });
+
     return this.success(
       200,
       'Usuario desactivado correctamente',
@@ -393,6 +427,12 @@ export class UsersService {
         targetUserId: updatedUser.id,
       },
       ...this.getLogMeta(payload),
+    });
+
+    this.logger.log({
+      message: `Usuario reactivado: ${updatedUser.username}`,
+      service: 'ms-users',
+      traceId: null,
     });
 
     return this.success(
@@ -691,11 +731,19 @@ export class UsersService {
     };
   }
 
-  /** Lanza errores RPC con formato uniforme para el gateway. */
+  /** Lanza excepciones de dominio para que el filtro global normalice la respuesta RPC. */
   private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
+    if (statusCode === 404) {
+      throw new ResourceNotFoundException(message, { statusCode });
+    }
+
+    if (statusCode >= 400 && statusCode < 500) {
+      throw new ValidationFailedException(message, { statusCode });
+    }
+
+    throw new InternalServerErrorException({
       message,
+      statusCode,
     });
   }
 }

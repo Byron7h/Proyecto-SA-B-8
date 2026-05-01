@@ -21,6 +21,12 @@ import { DatabaseModule } from './database/database.module';
 import { ConfigModule } from '@nestjs/config';
 import { CatalogoService } from './services/catalogo.service';
 import { CarritoService } from './services/carrito.service';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { PaymentsModule } from './payments/payments.module';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { ObservabilityMetricsService } from './observability/observability-metrics.service';
+import { ObservabilityInterceptor } from './observability/observability.interceptor';
+import { EcommerceMetricsService } from './observability/ecommerce-metrics.service';
 
 @Module({
   imports: [
@@ -30,6 +36,11 @@ import { CarritoService } from './services/carrito.service';
     }),
 
     ScheduleModule.forRoot(),
+    // Expone metricas base de Node/Nest en /metrics para Prometheus.
+    PrometheusModule.register({
+      path: '/metrics',
+      defaultMetrics: { enabled: true },
+    }),
     ClientsModule.register([
       {
         name: 'NOTIFICATIONS_SERVICE',
@@ -40,6 +51,7 @@ import { CarritoService } from './services/carrito.service';
       },
     ]),
     DatabaseModule,
+    PaymentsModule,
     TypeOrmModule.forFeature([
       Inventario,
       PedidoDistribucion,
@@ -61,6 +73,12 @@ import { CarritoService } from './services/carrito.service';
     InventarioCronService,
     CatalogoService,
     CarritoService,
+    ObservabilityMetricsService,
+    EcommerceMetricsService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ObservabilityInterceptor,
+    },
   ],
 })
 export class MsInventarioModule {}

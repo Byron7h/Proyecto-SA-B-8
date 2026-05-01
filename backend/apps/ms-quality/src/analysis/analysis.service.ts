@@ -1,5 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
 import { InjectRepository } from '@nestjs/typeorm';
 import { firstValueFrom } from 'rxjs';
 import { Repository } from 'typeorm';
@@ -12,9 +12,14 @@ import { QualityAnalysisEntity } from '../entities/quality-analysis.entity';
 import { LogsService } from '../log/logs.service';
 import { AnalyzeBatchDto } from './dto/analyze-batch.dto';
 import { ReleaseBatchDto } from './dto/release-batch.dto';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class AnalysisService {
+  // Logs de operaciones exitosas; los errores se centralizan en el filtro global.
+  private readonly logger = new Logger(AnalysisService.name);
+
   constructor(
     @InjectRepository(BatchReferenceEntity)
     private readonly batchReferenceRepository: Repository<BatchReferenceEntity>,
@@ -37,8 +42,8 @@ export class AnalysisService {
     );
 
     if (batchReference.status !== QualityStatus.ANALYZING) {
-      this.rpcError(
-        400,
+      // Excepcion tipada para que el filtro global registre como warn (4xx).
+      throw new ValidationFailedException(
         'El lote debe estar en estado ANALYZING para analizarlo',
       );
     }
@@ -48,7 +53,9 @@ export class AnalysisService {
       batchReference.assignedTo !== payload.analystId &&
       !payload.skipAssignmentCheck
     ) {
-      this.rpcError(403, 'El analista no está asignado a este lote');
+      throw new ValidationFailedException(
+        'El analista no esta asignado a este lote',
+      );
     }
 
     const nextStatus =
@@ -105,6 +112,13 @@ export class AnalysisService {
       );
     }
 
+    this.logger.log({
+      // INFO: evento exitoso de negocio.
+      message: `Analisis registrado para lote ${updatedBatchReference.batchNumber} con decision ${payload.decision}`,
+      service: 'ms-quality',
+      traceId: null,
+    });
+
     return this.success(200, 'Análisis registrado correctamente', {
       batchReference: this.mapBatchReference(updatedBatchReference),
     });
@@ -121,7 +135,9 @@ export class AnalysisService {
     );
 
     if (batchReference.status !== QualityStatus.APPROVED) {
-      this.rpcError(400, 'Solo se pueden liberar lotes aprobados');
+      throw new ValidationFailedException(
+        'Solo se pueden liberar lotes aprobados',
+      );
     }
 
     const releaseInstant = new Date();
@@ -137,7 +153,9 @@ export class AnalysisService {
       .execute();
 
     if (!releaseResult.affected) {
-      this.rpcError(409, 'El lote ya fue liberado por otra operación');
+      throw new ValidationFailedException(
+        'El lote ya fue liberado por otra operacion',
+      );
     }
 
     const updatedBatchReference = await this.getBatchReferenceOrFail(
@@ -165,6 +183,12 @@ export class AnalysisService {
       .execute();
 
     if (!notificationMarkResult.affected) {
+      this.logger.log({
+        message: `Lote ${updatedBatchReference.batchNumber} ya estaba marcado como notificado a inventario`,
+        service: 'ms-quality',
+        traceId: null,
+      });
+
       return this.success(
         200,
         'Lote liberado (evento a inventario ya enviado previamente)',
@@ -188,6 +212,12 @@ export class AnalysisService {
       }),
     );
 
+    this.logger.log({
+      message: `Lote ${updatedBatchReference.batchNumber} liberado y notificado a inventario`,
+      service: 'ms-quality',
+      traceId: null,
+    });
+
     return this.success(200, 'Lote liberado y enviado a inventario', {
       batchReference: this.mapBatchReference(updatedBatchReference),
     });
@@ -204,7 +234,7 @@ export class AnalysisService {
     });
 
     if (!batchReference) {
-      this.rpcError(404, 'Lote no encontrado en Quality');
+      throw new ResourceNotFoundException('Lote', 'id', batchReferenceId);
     }
 
     return batchReference;
@@ -250,13 +280,4 @@ export class AnalysisService {
     };
   }
 
-  /**
-   * Lanza una excepción RPC con formato estándar para el gateway.
-   */
-  private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
-      message,
-    });
-  }
 }

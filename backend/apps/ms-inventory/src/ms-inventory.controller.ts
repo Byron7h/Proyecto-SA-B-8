@@ -1,4 +1,4 @@
-import { Controller } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { MessagePattern, EventPattern, Payload } from '@nestjs/microservices';
 import { InventarioService } from './services/inventario.service';
 import { PedidosService } from './services/pedido.service';
@@ -14,6 +14,9 @@ import {
 
 @Controller()
 export class MsInventarioController {
+  private readonly logger = new Logger(MsInventarioController.name);
+  private readonly serviceName = 'ms-inventory';
+
   constructor(
     private readonly inventarioService: InventarioService,
     private readonly pedidosService: PedidosService,
@@ -21,6 +24,65 @@ export class MsInventarioController {
     private readonly catalogoService: CatalogoService,
     private readonly carritoService: CarritoService,
   ) {}
+
+  private extractTraceId(payload: unknown): string | null {
+    // El traceId es opcional en payloads actuales, pero siempre normalizamos el campo.
+    if (!payload || typeof payload !== 'object') {
+      return null;
+    }
+
+    if (!('traceId' in payload)) {
+      return null;
+    }
+
+    const traceId = (payload as { traceId?: unknown }).traceId;
+    return typeof traceId === 'string' && traceId.length > 0 ? traceId : null;
+  }
+
+  private async handleNatsRequest<T>(
+    pattern: string,
+    payload: unknown,
+    handler: () => Promise<T> | T,
+  ): Promise<T> {
+    // Unifica trazabilidad para todos los handlers NATS con el mismo formato.
+    // Flujo estandar: recibida(info) -> completada(info) | fallida(error + debug).
+    const traceId = this.extractTraceId(payload);
+
+    this.logger.log({
+      message: `Solicitud recibida: ${pattern}`,
+      service: this.serviceName,
+      traceId,
+    });
+
+    try {
+      const result = await handler();
+
+      this.logger.log({
+        message: `Solicitud completada exitosamente: ${pattern}`,
+        service: this.serviceName,
+        traceId,
+      });
+
+      return result;
+    } catch (error) {
+      // El error se vuelve a lanzar para que el filtro global construya la respuesta final.
+      this.logger.error({
+        message: `Error al procesar solicitud: ${pattern}`,
+        service: this.serviceName,
+        traceId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      this.logger.debug({
+        message: `Stack trace para ${pattern}`,
+        service: this.serviceName,
+        traceId,
+        stack: error instanceof Error ? error.stack : String(error),
+      });
+
+      throw error;
+    }
+  }
 
   // Recibe lote liberado — conectará con ms-calidad (via NATS)
   @MessagePattern('inventario.trasladar')
@@ -36,7 +98,9 @@ export class MsInventarioController {
       usuarioId: number;
     },
   ) {
-    return this.inventarioService.trasladar(payload);
+    return this.handleNatsRequest('inventario.trasladar', payload, () =>
+      this.inventarioService.trasladar(payload),
+    );
   }
 
   // =====================================================
@@ -60,31 +124,46 @@ export class MsInventarioController {
       usuarioId: number; // creado_por
     },
   ) {
-    return this.inventarioService.trasladar(data);
+    return this.handleNatsRequest('inventory.batches.receive', data, () =>
+      this.inventarioService.trasladar(data),
+    );
   }
 
   @MessagePattern('inventario.obtenerStock')
   obtenerStock() {
-    return this.inventarioService.obtenerStock();
+    return this.handleNatsRequest('inventario.obtenerStock', null, () =>
+      this.inventarioService.obtenerStock(),
+    );
   }
 
   @MessagePattern('inventario.obtenerLotes')
   obtenerLotes() {
-    return this.inventarioService.obtenerLotes();
+    return this.handleNatsRequest('inventario.obtenerLotes', null, () =>
+      this.inventarioService.obtenerLotes(),
+    );
   }
 
   @MessagePattern('inventario.trasladarAInventario')
-  trasladarAInventario(@Payload() payload: { id: number; precio_base: number; usuarioId: number }) {
-    return this.inventarioService.trasladarAInventario(
-      payload.id,
-      payload.precio_base,
-      payload.usuarioId,
+  trasladarAInventario(
+    @Payload() payload: { id: number; precio_base: number; usuarioId: number },
+  ) {
+    return this.handleNatsRequest(
+      'inventario.trasladarAInventario',
+      payload,
+      () =>
+        this.inventarioService.trasladarAInventario(
+          payload.id,
+          payload.precio_base,
+          payload.usuarioId,
+        ),
     );
   }
 
   @MessagePattern('inventario.bajoStock')
   obtenerBajoStock() {
-    return this.inventarioService.obtenerBajoStock();
+    return this.handleNatsRequest('inventario.bajoStock', null, () =>
+      this.inventarioService.obtenerBajoStock(),
+    );
   }
 
   // Obtiene correo del jefe de planificacion — conectará con ms-autenticacion (via NATS)
@@ -97,36 +176,48 @@ export class MsInventarioController {
       email?: string;
     },
   ) {
-    return this.inventarioService.notificarStock(
-      payload.inventarioId,
-      payload.usuarioId,
-      payload.email,
+    return this.handleNatsRequest('inventario.notificarStock', payload, () =>
+      this.inventarioService.notificarStock(
+        payload.inventarioId,
+        payload.usuarioId,
+        payload.email,
+      ),
     );
   }
 
   @MessagePattern('inventario.crearPedido')
   crearPedido(@Payload() payload: { dto: CreatePedidoDto; usuarioId: number }) {
-    return this.pedidosService.crear(payload.dto, payload.usuarioId);
+    return this.handleNatsRequest('inventario.crearPedido', payload, () =>
+      this.pedidosService.crear(payload.dto, payload.usuarioId),
+    );
   }
 
   @MessagePattern('inventario.obtenerPedidos')
   obtenerPedidos() {
-    return this.pedidosService.obtenerTodos();
+    return this.handleNatsRequest('inventario.obtenerPedidos', null, () =>
+      this.pedidosService.obtenerTodos(),
+    );
   }
 
   @MessagePattern('inventario.obtenerPedido')
   obtenerPedido(@Payload() payload: { id: number }) {
-    return this.pedidosService.obtenerPorId(payload.id);
+    return this.handleNatsRequest('inventario.obtenerPedido', payload, () =>
+      this.pedidosService.obtenerPorId(payload.id),
+    );
   }
 
   @MessagePattern('inventario.enviarPedido')
   enviarPedido(@Payload() payload: { id: number; usuarioId: number }) {
-    return this.pedidosService.enviar(payload.id, payload.usuarioId);
+    return this.handleNatsRequest('inventario.enviarPedido', payload, () =>
+      this.pedidosService.enviar(payload.id, payload.usuarioId),
+    );
   }
 
   @MessagePattern('inventario.finalizarPedido')
   finalizarPedido(@Payload() payload: { id: number; usuarioId: number }) {
-    return this.pedidosService.finalizar(payload.id, payload.usuarioId);
+    return this.handleNatsRequest('inventario.finalizarPedido', payload, () =>
+      this.pedidosService.finalizar(payload.id, payload.usuarioId),
+    );
   }
 
   @MessagePattern('inventario.logs')
@@ -139,24 +230,30 @@ export class MsInventarioController {
       accion?: string;
     },
   ) {
-    return this.logsService.obtenerLogs(payload);
+    return this.handleNatsRequest('inventario.logs', payload, () =>
+      this.logsService.obtenerLogs(payload),
+    );
   }
 
   @MessagePattern('inventario.catalogo')
-  obtenerCatalogo(
-    @Payload() payload: { tipo?: string; q?: string },
-  ) {
-    return this.catalogoService.obtenerCatalogo(payload ?? {});
+  obtenerCatalogo(@Payload() payload: { tipo?: string; q?: string }) {
+    return this.handleNatsRequest('inventario.catalogo', payload, () =>
+      this.catalogoService.obtenerCatalogo(payload ?? {}),
+    );
   }
 
   @MessagePattern('inventario.catalogo.tipos')
   obtenerTiposCatalogo() {
-    return this.catalogoService.obtenerTiposProducto();
+    return this.handleNatsRequest('inventario.catalogo.tipos', null, () =>
+      this.catalogoService.obtenerTiposProducto(),
+    );
   }
 
   @MessagePattern('inventario.carrito.obtener')
   obtenerCarrito(@Payload() payload: { clienteId: number }) {
-    return this.carritoService.obtenerCarrito(payload.clienteId);
+    return this.handleNatsRequest('inventario.carrito.obtener', payload, () =>
+      this.carritoService.obtenerCarrito(payload.clienteId),
+    );
   }
 
   @MessagePattern('inventario.carrito.agregarItem')
@@ -168,10 +265,15 @@ export class MsInventarioController {
       dto: AddCarritoItemDto;
     },
   ) {
-    return this.carritoService.agregarItem(
-      payload.clienteId,
-      payload.usuarioId,
-      payload.dto,
+    return this.handleNatsRequest(
+      'inventario.carrito.agregarItem',
+      payload,
+      () =>
+        this.carritoService.agregarItem(
+          payload.clienteId,
+          payload.usuarioId,
+          payload.dto,
+        ),
     );
   }
 
@@ -185,11 +287,16 @@ export class MsInventarioController {
       dto: UpdateCarritoItemDto;
     },
   ) {
-    return this.carritoService.actualizarItem(
-      payload.clienteId,
-      payload.usuarioId,
-      payload.itemId,
-      payload.dto,
+    return this.handleNatsRequest(
+      'inventario.carrito.actualizarItem',
+      payload,
+      () =>
+        this.carritoService.actualizarItem(
+          payload.clienteId,
+          payload.usuarioId,
+          payload.itemId,
+          payload.dto,
+        ),
     );
   }
 
@@ -202,10 +309,15 @@ export class MsInventarioController {
       itemId: number;
     },
   ) {
-    return this.carritoService.eliminarItem(
-      payload.clienteId,
-      payload.usuarioId,
-      payload.itemId,
+    return this.handleNatsRequest(
+      'inventario.carrito.eliminarItem',
+      payload,
+      () =>
+        this.carritoService.eliminarItem(
+          payload.clienteId,
+          payload.usuarioId,
+          payload.itemId,
+        ),
     );
   }
 
@@ -217,9 +329,8 @@ export class MsInventarioController {
       usuarioId: number;
     },
   ) {
-    return this.carritoService.olvidarCarrito(
-      payload.clienteId,
-      payload.usuarioId,
+    return this.handleNatsRequest('inventario.carrito.olvidar', payload, () =>
+      this.carritoService.olvidarCarrito(payload.clienteId, payload.usuarioId),
     );
   }
 
@@ -232,10 +343,12 @@ export class MsInventarioController {
       dto: CheckoutCarritoDto;
     },
   ) {
-    return this.carritoService.checkout(
-      payload.clienteId,
-      payload.usuarioId,
-      payload.dto,
+    return this.handleNatsRequest('inventario.carrito.checkout', payload, () =>
+      this.carritoService.checkout(
+        payload.clienteId,
+        payload.usuarioId,
+        payload.dto,
+      ),
     );
   }
 }

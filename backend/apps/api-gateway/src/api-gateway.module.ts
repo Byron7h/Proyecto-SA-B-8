@@ -8,6 +8,7 @@ import { PlanningModule } from './planning/planning.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { QualityModule } from './quality/quality.module';
 import { TicketsModule } from './tickets/tickets.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TicketsModule } from './tickets/tickets.module';
     InventoryModule,
     QualityModule,
     TicketsModule,
+    PaymentsModule,
   ],
   controllers: [ApiGatewayController],
   providers: [ApiGatewayService],

@@ -10,6 +10,7 @@ import { TicketIncidentTypeEntity } from './entities/ticket-incident-type.entity
 import { TicketEntity } from './entities/ticket.entity';
 import { TicketsController } from './tickets.controller';
 import { TicketsService } from './tickets.service';
+import { TicketsMetricsService } from '../observability/tickets-metrics.service';
 
 @Module({
   imports: [
@@ -25,6 +26,6 @@ import { TicketsService } from './tickets.service';
     NotificationsModule,
   ],
   controllers: [TicketsController],
-  providers: [TicketsService],
+  providers: [TicketsService, TicketsMetricsService],
 })
 export class TicketsModule {}

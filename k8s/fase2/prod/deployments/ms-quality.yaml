@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ms-quality
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: ms-quality
@@ -17,8 +17,11 @@ spec:
     spec:
       containers:
       - name: ms-quality
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-quality:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-quality:v3.1.0
         imagePullPolicy: Always
+        ports:
+        - containerPort: 9090
+          name: metrics
         env:
         - name: DATABASE_URL_QUALITY
           valueFrom:
@@ -33,7 +36,7 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 160Mi
           limits:
             cpu: 300m
             memory: 256Mi

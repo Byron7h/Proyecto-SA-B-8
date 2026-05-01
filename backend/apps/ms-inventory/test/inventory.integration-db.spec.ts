@@ -18,6 +18,7 @@ import { DetallePedido } from '../src/domain/entitites/detallePedido.entity';
 import { EstadoPedido } from '../src/domain/entitites/estadoPedido.entity';
 import { CarritoEcommerce } from '../src/domain/entitites/carritoEcommerce.entity';
 import { CarritoItem } from '../src/domain/entitites/carritoItem.entity';
+import { EcommerceMetricsService } from '../src/observability/ecommerce-metrics.service';
 
 /**
  * MS Inventario - Integración con Base de Datos Real (pg-mem)
@@ -43,6 +44,11 @@ describe('Inventory integration DB', () => {
   const notificationsClientMock = {
     send: jest.fn(),
     emit: jest.fn(),
+  };
+
+  const ecommerceMetricsServiceMock = {
+    recordStockUpdate: jest.fn(),
+    recordAvailabilityCheckDuration: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -155,11 +161,17 @@ describe('Inventory integration DB', () => {
           provide: 'NOTIFICATIONS_SERVICE',
           useValue: notificationsClientMock,
         },
+        {
+          provide: EcommerceMetricsService,
+          useValue: ecommerceMetricsServiceMock,
+        },
       ],
     }).compile();
 
     controller = moduleRef.get<MsInventarioController>(MsInventarioController);
     logsServiceMock.registrar.mockReset();
+    ecommerceMetricsServiceMock.recordStockUpdate.mockReset();
+    ecommerceMetricsServiceMock.recordAvailabilityCheckDuration.mockReset();
   });
 
   afterEach(async () => {

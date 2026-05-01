@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: fluent-bit-config
+    namespace: observability
+
+data:
+    fluent-bit.conf: |
+        [SERVICE]
+            Flush         1
+            Log_Level     info
+            Daemon        off
+            Parsers_File  parsers.conf
+
+        [INPUT]
+            Name              tail
+            Tag               kube.*
+            Path              /var/log/containers/ms-users*_pharmapp-dev_*.log,/var/log/containers/ms-inventory*_pharmapp-dev_*.log,/var/log/containers/ms-quality*_pharmapp-dev_*.log
+            Parser            docker
+            DB                /var/log/flb_kube3.db
+            Mem_Buf_Limit     50MB
+            Skip_Long_Lines   On
+            Refresh_Interval  5
+
+        [FILTER]
+            Name                kubernetes
+            Match               kube.*
+            Kube_URL            https://kubernetes.default.svc:443
+            Kube_CA_File        /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+            Kube_Token_File     /var/run/secrets/kubernetes.io/serviceaccount/token
+            Merge_Log           On
+            Keep_Log            On
+            K8S-Logging.Parser  On
+            K8S-Logging.Exclude Off
+
+        # Extrae prefijo container runtime y deja solo JSON en log
+        [FILTER]
+            Name         parser
+            Match        kube.*
+            Key_Name     log
+            Parser       extract_json
+            Reserve_Data On
+            Preserve_Key Off
+
+        # Convierte JSON string a campos estructurados
+        [FILTER]
+            Name         parser
+            Match        kube.*
+            Key_Name     log
+            Parser       json_parser
+            Reserve_Data On
+            Preserve_Key Off
+
+        [OUTPUT]
+            Name                es
+            Match               kube.*
+            Host                elasticsearch.observability.svc.cluster.local
+            Port                9200
+            Logstash_Format     On
+            Logstash_Prefix     pharm-logs
+            Suppress_Type_Name  On
+            Retry_Limit         False
+            tls                 Off
+            tls.verify          Off
+
+    parsers.conf: |
+        [PARSER]
+            Name        docker
+            Format      json
+            Time_Key    time
+            Time_Format %Y-%m-%dT%H:%M:%S.%L
+            Time_Keep   On
+
+        # Extrae:
+        # 2026-04-26T23:10:00.926203524Z stdout F {...json...}
+        [PARSER]
+            Name        extract_json
+            Format      regex
+            Regex       ^(?<time>[^ ]+)\s+(stdout|stderr)\s+[FP]\s+(?<log>\{.*\})$
+            Time_Key    time
+            Time_Format %Y-%m-%dT%H:%M:%S.%L
+            Time_Keep   On
+
+        # Parsea el JSON interno
+        [PARSER]
+            Name        json_parser
+            Format      json
+            Time_Key    timestamp
+            Time_Format %Y-%m-%dT%H:%M:%S.%LZ
+            Time_Keep   On

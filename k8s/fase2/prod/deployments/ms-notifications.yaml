@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ms-notifications
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: ms-notifications
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: ms-notifications
-        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-notifications:DEPLOY_VERSION
+        image: us-central1-docker.pkg.dev/sa-g8-490906/pharm-g8/ms-notifications:v3.1.0
         imagePullPolicy: Always
         envFrom:
         - secretRef:
@@ -28,7 +28,7 @@ spec:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 160Mi
           limits:
             cpu: 300m
             memory: 256Mi

@@ -195,3 +195,94 @@ Al iniciar se debe ver:
 ```
 [Nest] LOG [NestMicroservice] Nest microservice successfully started
 ```
+
+---
+
+## Observabilidad Fase III
+
+Esta seccion resume los cambios de logging estructurado y metricas que se agregaron para que
+Fluent Bit pueda capturar logs en Kubernetes y Prometheus pueda scrapear el microservicio.
+
+Estructura de implementacion (resumen):
+- `src/main.ts`: arranque hibrido NATS + HTTP 9090
+- `src/config/logger.config.ts`: Winston con JSON en stdout
+- `src/ms-inventory.module.ts`: Prometheus en `/metrics`
+- `src/exceptions/*` + `src/filters/global-exception.filter.ts`: manejo de errores por severidad
+- `src/ms-inventory.controller.ts`: wrapper NATS (recibida/exito/error)
+- `src/services/*.ts`: logs de operaciones exitosas
+
+Guia detallada:
+- [GUIA_IMPLEMENTACION_OBSERVABILIDAD.md](./GUIA_IMPLEMENTACION_OBSERVABILIDAD.md)
+
+### 1. Arranque hibrido NATS + HTTP en puerto 9090
+
+- Archivo: src/main.ts
+- Antes: solo Nest microservice por NATS
+- Ahora:
+  - Nest app principal con Winston global
+  - conexion NATS con app.connectMicroservice(...)
+  - app.startAllMicroservices() + app.listen(9090)
+
+Esto mantiene la mensajeria NATS y habilita HTTP para /metrics.
+
+### 2. Logger separado en src/config/logger.config.ts
+
+- Nivel minimo: process.env.LOG_LEVEL || 'info'
+- Console transport: timestamp + json (JSON puro para stdout)
+- File transport: formato legible en logs/app.log (uso local)
+
+Campo service fijo en ms-inventory y traceId presente (puede ser null).
+
+### 3. PrometheusModule en el modulo raiz
+
+- Archivo: src/ms-inventory.module.ts
+- Configuracion:
+
+```ts
+PrometheusModule.register({
+  path: '/metrics',
+  defaultMetrics: { enabled: true },
+})
+```
+
+### 4. Excepciones personalizadas + filtro global
+
+- src/exceptions/resource-not-found.exception.ts (404)
+- src/exceptions/validation-failed.exception.ts (400)
+- src/filters/global-exception.filter.ts
+
+El filtro aplica criterios:
+- warn para 404 y 400
+- error para 500
+- debug para stack trace (solo visible si LOG_LEVEL=debug)
+
+### 5. Logs en handlers NATS
+
+En src/ms-inventory.controller.ts se agrego un wrapper comun para cada pattern:
+- info al recibir solicitud
+- info al completar exitosamente
+- error al fallar
+
+### 6. Logs en servicios
+
+En servicios de inventario, pedidos y carrito se agregaron logs info en operaciones exitosas
+y se reemplazaron errores genericos por excepciones personalizadas para que el filtro global
+registre el nivel correcto.
+
+### 7. Verificacion rapida local
+
+1. Ejecutar:
+
+```bash
+npm run start:dev:ms-inventory
+```
+
+2. Confirmar logs JSON en consola (sin formato [Nest] plano).
+
+3. Abrir:
+
+```text
+http://localhost:9090/metrics
+```
+
+4. Debe responder texto en formato Prometheus.

@@ -97,9 +97,9 @@ Responsabilidades principales:
 
 ---
 
-### 6) MS Inventory - E-commerce (`backend/apps/ms-inventory`)
+### 6) MS Inventory - E-commerce - Paymets (`backend/apps/ms-inventory`)
 
-Gestiona inventario de productos, pedidos de distribución y módulo de e-commerce.
+Gestiona inventario de productos, pedidos de distribución, módulo de e-commerce y la pasarela de pagos.
 
 Responsabilidades principales:
 
@@ -115,6 +115,12 @@ Responsabilidades principales:
   - Integración automática con sistema de distribución.
   - Actualización de stock en tiempo real.
   - Notificaciones de cambios de estado de pedido.
+- **Modulo de pagos** (Fase III):
+  - Procesa pagos con Stripe (pasarela de pagos).
+  - Crea sesiones de pago para el carrito de compras.
+  - Registra el estado de cada transacción (pagado, pendiente, cancelado, reembolsado).
+  - Recibe confirmaciones de Stripe para actualizar estados automáticamente.
+  - Guarda historial de transacciones en base de datos independiente.
 
 ---
 

@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { RpcException } from '@nestjs/microservices';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { of } from 'rxjs';
 import { AnalysisController } from '../src/analysis/analysis.controller';
@@ -7,6 +6,7 @@ import { AnalysisService } from '../src/analysis/analysis.service';
 import { BatchReferenceEntity } from '../src/entities/batch-reference.entity';
 import { QualityAnalysisEntity } from '../src/entities/quality-analysis.entity';
 import { LogsService } from '../src/log/logs.service';
+import { ValidationFailedException } from '../src/exceptions/validation-failed.exception';
 import {
   QualityDecision,
   QualityStatus,
@@ -111,7 +111,7 @@ describe('AnalysisController integration', () => {
   });
 
   // Valida validación de estado previo antes de analizar
-  it('analyzeBatch throws RpcException when status is not ANALYZING', async () => {
+  it('analyzeBatch throws ValidationFailedException when status is not ANALYZING', async () => {
     batchReferenceRepoMock.findOne.mockResolvedValue({
       id: 2,
       status: QualityStatus.PENDING,
@@ -123,6 +123,6 @@ describe('AnalysisController integration', () => {
         analystId: 8,
         decision: QualityDecision.APPROVED,
       } as any),
-    ).rejects.toBeInstanceOf(RpcException);
+    ).rejects.toBeInstanceOf(ValidationFailedException);
   });
 });

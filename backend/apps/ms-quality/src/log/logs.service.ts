@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { QualityStatus } from '../constants/quality-status.constants';
@@ -9,6 +9,9 @@ import { ListQualityLogsDto } from './dto/list-quality-logs.dto';
 
 @Injectable()
 export class LogsService {
+  // Logs de auditoria del propio modulo quality.
+  private readonly logger = new Logger(LogsService.name);
+
   constructor(
     @InjectRepository(QualityActivityLogEntity)
     private readonly qualityLogRepository: Repository<QualityActivityLogEntity>,
@@ -31,6 +34,13 @@ export class LogsService {
     });
 
     await this.qualityLogRepository.save(log);
+
+    // INFO para confirmar persistencia de eventos de auditoria.
+    this.logger.log({
+      message: `Log de calidad persistido: accion=${payload.action}`,
+      service: 'ms-quality',
+      traceId: null,
+    });
   }
 
   /**
@@ -79,6 +89,12 @@ export class LogsService {
     }
 
     const [logs, total] = await query.getManyAndCount();
+
+    this.logger.log({
+      message: `Consulta de logs de calidad completada. Total registros: ${total}`,
+      service: 'ms-quality',
+      traceId: null,
+    });
 
     return this.success(200, 'Logs de Quality obtenidos correctamente', {
       logs: logs.map((log) => ({

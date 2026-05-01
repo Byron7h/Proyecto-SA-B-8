@@ -6,7 +6,7 @@ metadata:
   labels:
     app: nats
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: nats
@@ -38,7 +38,7 @@ spec:
         resources:
           requests:
             cpu: 50m
-            memory: 64Mi
+            memory: 80Mi
           limits:
             cpu: 200m
             memory: 128Mi

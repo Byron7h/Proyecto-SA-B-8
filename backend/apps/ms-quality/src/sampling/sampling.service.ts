@@ -1,5 +1,4 @@
-import { Injectable } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { QualityStatus } from '../constants/quality-status.constants';
@@ -8,9 +7,14 @@ import { LogsService } from '../log/logs.service';
 import { AssignBatchDto } from './dto/assign-batch.dto';
 import { ListBatchesDto } from './dto/list-batches.dto';
 import { NotifyBatchDto } from './dto/notify-batch.dto';
+import { ResourceNotFoundException } from '../exceptions/resource-not-found.exception';
+import { ValidationFailedException } from '../exceptions/validation-failed.exception';
 
 @Injectable()
 export class SamplingService {
+  // INFO para operaciones exitosas de recepcion, listado y asignacion.
+  private readonly logger = new Logger(SamplingService.name);
+
   constructor(
     @InjectRepository(BatchReferenceEntity)
     private readonly batchReferenceRepository: Repository<BatchReferenceEntity>,
@@ -30,6 +34,12 @@ export class SamplingService {
     });
 
     if (existing) {
+      this.logger.log({
+        message: `Lote ${existing.batchNumber} ya habia sido recibido en calidad`,
+        service: 'ms-quality',
+        traceId: null,
+      });
+
       return this.success(200, 'El lote ya fue recibido por Quality', {
         batchReference: this.mapBatchReference(existing),
       });
@@ -62,6 +72,12 @@ export class SamplingService {
       },
     });
 
+    this.logger.log({
+      message: `Lote ${batchReference.batchNumber} recibido en calidad`,
+      service: 'ms-quality',
+      traceId: null,
+    });
+
     return this.success(201, 'Lote recibido en Quality correctamente', {
       batchReference: this.mapBatchReference(batchReference),
     });
@@ -89,6 +105,12 @@ export class SamplingService {
 
     const batches = await query.getMany();
 
+    this.logger.log({
+      message: `Listado de lotes consultado. Total: ${batches.length}`,
+      service: 'ms-quality',
+      traceId: null,
+    });
+
     return this.success(200, 'Lotes obtenidos correctamente', {
       batches: batches.map((batch) => this.mapBatchReference(batch)),
     });
@@ -103,7 +125,10 @@ export class SamplingService {
     );
 
     if (batchReference.status !== QualityStatus.PENDING) {
-      this.rpcError(400, 'Solo se pueden asignar lotes en estado PENDING');
+      // Error de regla de negocio: el filtro global lo tratara como warn.
+      throw new ValidationFailedException(
+        'Solo se pueden asignar lotes en estado PENDING',
+      );
     }
 
     const previousStatus = batchReference.status;
@@ -127,6 +152,12 @@ export class SamplingService {
       },
     });
 
+    this.logger.log({
+      message: `Lote ${updatedBatchReference.batchNumber} asignado al operador ${payload.operatorId}`,
+      service: 'ms-quality',
+      traceId: null,
+    });
+
     return this.success(200, 'Lote asignado correctamente', {
       batchReference: this.mapBatchReference(updatedBatchReference),
     });
@@ -143,7 +174,7 @@ export class SamplingService {
     });
 
     if (!batchReference) {
-      this.rpcError(404, 'Lote no encontrado en Quality');
+      throw new ResourceNotFoundException('Lote', 'id', batchReferenceId);
     }
 
     return batchReference;
@@ -188,13 +219,4 @@ export class SamplingService {
     };
   }
 
-  /**
-   * Lanza una excepción RPC con formato estándar para el gateway.
-   */
-  private rpcError(statusCode: number, message: string): never {
-    throw new RpcException({
-      statusCode,
-      message,
-    });
-  }
 }
