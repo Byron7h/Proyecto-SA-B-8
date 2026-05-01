@@ -1,0 +1,176 @@
+g201906588byronsolis@cloudshell:~ (sa-g8-490906)$ kubectl logs ms-inventory-67c654c65c-gbh4c -n pharmapp-dev
+{"context":"NestFactory","level":"info","message":"Starting Nest application...","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.228Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"ClientsModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.438Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"DatabaseModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.457Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"TypeOrmModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.458Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"ConfigHostModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.460Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"DiscoveryModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.462Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"PrometheusModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.462Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"ConfigModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.464Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"ConfigModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.466Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"ScheduleModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:38.467Z","traceId":null}
+(node:1) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"context":"InstanceLoader","level":"info","message":"TypeOrmCoreModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:39.434Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"TypeOrmModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:39.435Z","traceId":null}
+{"context":"InstanceLoader","level":"info","message":"MsInventarioModule dependencies initialized","service":"ms-inventory","timestamp":"2026-04-22T22:03:39.437Z","traceId":null}
+{"context":"NestMicroservice","level":"info","message":"Nest microservice successfully started","service":"ms-inventory","timestamp":"2026-04-22T22:03:40.927Z","traceId":null}
+{"context":"RoutesResolver","level":"info","message":"MsInventarioController {/}:","service":"ms-inventory","timestamp":"2026-04-22T22:03:40.936Z","traceId":null}
+{"context":"RoutesResolver","level":"info","message":"PrometheusController {/metrics}:","service":"ms-inventory","timestamp":"2026-04-22T22:03:40.937Z","traceId":null}
+{"context":"RouterExplorer","level":"info","message":"Mapped {/metrics, GET} route","service":"ms-inventory","timestamp":"2026-04-22T22:03:40.942Z","traceId":null}
+{"context":"NestApplication","level":"info","message":"Nest application successfully started","service":"ms-inventory","timestamp":"2026-04-22T22:03:41.148Z","traceId":null}
+{"context":"Bootstrap","level":"info","message":"ms-inventory iniciado en modo hibrido (NATS + HTTP 9090)","service":"ms-inventory","timestamp":"2026-04-22T22:03:41.155Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Ejecutando cron: verificando carritos abandonados...","service":"ms-inventory","timestamp":"2026-04-22T22:10:00.012Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Cron completado: no hay carritos abandonados nuevos","service":"ms-inventory","timestamp":"2026-04-22T22:10:01.417Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:20.367Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado sin resultados para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:19:21.407Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:21.409Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.catalogo","service":"ms-inventory","timestamp":"2026-04-22T22:19:25.219Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.catalogo.tipos","service":"ms-inventory","timestamp":"2026-04-22T22:19:25.274Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.catalogo","service":"ms-inventory","timestamp":"2026-04-22T22:19:25.305Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.catalogo.tipos","service":"ms-inventory","timestamp":"2026-04-22T22:19:25.505Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.agregarItem","service":"ms-inventory","timestamp":"2026-04-22T22:19:27.366Z","traceId":null}
+{"context":"MsInventarioController","error":"null value in column \"carrito_id\" of relation \"carrito_items\" violates not-null constraint","level":"error","message":"Error al procesar solicitud: inventario.carrito.agregarItem","service":"ms-inventory","stack":[null],"timestamp":"2026-04-22T22:19:28.037Z","traceId":null}
+{"context":"GlobalExceptionFilter","level":"error","message":"Error inesperado: uri=inventario.carrito.agregarItem, Message: null value in column \"carrito_id\" of relation \"carrito_items\" violates not-null constraint","service":"ms-inventory","stack":[null],"timestamp":"2026-04-22T22:19:28.041Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:28.252Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:19:28.430Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:28.435Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:31.894Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:19:32.021Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:19:32.023Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Ejecutando cron: verificando carritos abandonados...","service":"ms-inventory","timestamp":"2026-04-22T22:20:00.014Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Cron completado: no hay carritos abandonados nuevos","service":"ms-inventory","timestamp":"2026-04-22T22:20:00.272Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:12.033Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:12.821Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:12.949Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:12.949Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.185Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.299Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.311Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.312Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.481Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.606Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.612Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.613Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.775Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:13.911Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.092Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.357Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.359Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.486Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.512Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.538Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.628Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.629Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.661Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.663Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.758Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.865Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:14.996Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.000Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.024Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.122Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.123Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.220Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.246Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.325Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.527Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.528Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.561Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.562Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.626Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.684Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.752Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.832Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.836Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.924Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:15.925Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.017Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.093Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.121Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.145Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.145Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.220Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.221Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.269Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.385Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.396Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.399Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.484Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.512Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.513Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.670Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.705Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.795Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.796Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.829Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.829Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:16.957Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.125Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.126Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Item 58 actualizado en carrito de cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.128Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.253Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.actualizarItem","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.254Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.289Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.418Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.419Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.583Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.708Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.709Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.872Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.999Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:17.999Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.159Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.284Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.285Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.442Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.572Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.573Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.736Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.888Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:18.888Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.124Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.249Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.251Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.529Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.658Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.658Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:19.937Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.062Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.063Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.258Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.383Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.384Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.666Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.857Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:20.858Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.020Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.149Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.149Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.325Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.455Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:21.456Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.checkout","service":"ms-inventory","timestamp":"2026-04-22T22:20:28.159Z","traceId":null}
+{"context":"InventarioService","level":"info","message":"Stock descontado para inventario 18. Cantidad actual: 3","service":"ms-inventory","timestamp":"2026-04-22T22:20:28.705Z","traceId":null}
+{"context":"PedidosService","level":"info","message":"Pedido VTN-16-2026 creado exitosamente","service":"ms-inventory","timestamp":"2026-04-22T22:20:28.896Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Checkout completado para cliente 27 con pedido VTN-16-2026","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.220Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.checkout","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.220Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.477Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado sin resultados para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.509Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.510Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud recibida: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.789Z","traceId":null}
+{"context":"CarritoService","level":"info","message":"Carrito consultado sin resultados para cliente 27","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.822Z","traceId":null}
+{"context":"MsInventarioController","level":"info","message":"Solicitud completada exitosamente: inventario.carrito.obtener","service":"ms-inventory","timestamp":"2026-04-22T22:20:29.822Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Ejecutando cron: verificando carritos abandonados...","service":"ms-inventory","timestamp":"2026-04-22T22:30:00.014Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Cron completado: no hay carritos abandonados nuevos","service":"ms-inventory","timestamp":"2026-04-22T22:30:01.396Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Ejecutando cron: verificando carritos abandonados...","service":"ms-inventory","timestamp":"2026-04-22T22:40:00.010Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Cron completado: no hay carritos abandonados nuevos","service":"ms-inventory","timestamp":"2026-04-22T22:40:01.036Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Ejecutando cron: verificando carritos abandonados...","service":"ms-inventory","timestamp":"2026-04-22T22:50:00.008Z","traceId":null}
+{"context":"InventarioCronService","level":"info","message":"Cron completado: no hay carritos abandonados nuevos","service":"ms-inventory","timestamp":"2026-04-22T22:50:01.010Z","traceId":null}
